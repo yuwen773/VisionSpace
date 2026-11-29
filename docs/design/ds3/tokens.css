@@ -1,4 +1,19 @@
-/* Candidate derived from DESIGN.md; not a production CSS mapping. */
+/*
+ * VDS-30 派生候选件（历史参考），**不是生产映射**，也不参与任何构建。
+ *
+ * VDS-31 已按 Q9 明确派生流程并把结果落到生产：
+ *   唯一数值源 = DESIGN.md 根 YAML
+ *   生产语义层 = frontend/src/styles/vs-tokens.css（`.theme-pop` / `.theme-aurora` 两个 class）
+ *   一致性自检 = cd frontend && npm run check:vs-tokens
+ *
+ * 与生产实现的命名差异（照抄本文件会写错名字）：
+ *   --vs-muted        → --vs-ink-muted
+ *   --vs-placeholder  → --vs-ink-placeholder
+ *   --vs-on-accent    → --vs-ink-on-accent
+ *   另有生产新增的 --vs-ink-disabled（Gate A Q13），本文件没有。
+ * 主题选择器也不同：本文件用 `[data-theme="dark"]` 脚手架，生产挂在 `.theme-*` 类上；
+ * 其余材质、阴影、玻璃与光学边缘令牌见 vs-tokens.css / vs-materials.css。
+ */
 :root {
   --vs-canvas: #F7F7FC;
   --vs-surface: #FFFFFF;

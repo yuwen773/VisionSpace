@@ -27,7 +27,7 @@
 ### 2.1 Q10 收口：生产与 Harness 只剩一个来源
 
 - 极光主题原语（233 条声明）原本**内联在 `global.css`**，而 `design-tokens.css` 另存了一份
-  更旧的副本（159 条，少 71 条、多 4 条无人引用的 `--color-nebula-*`），只有
+  更旧的副本（159 条，缺 75 条、多 4 条无人引用的 `--color-nebula-*`），只有
   `harness-src/main.ts` 引用旧副本。这就是生产与验收 harness 长期跑在两套极光色板上的原因。
 - 现在：令牌块移入 `design-tokens.css`（唯一来源），`global.css` 不再持有任何令牌；
   新增 `styles/tokens.css` 作为**唯一加载入口**，生产与 harness 都只 import 它。

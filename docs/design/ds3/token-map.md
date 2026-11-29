@@ -289,6 +289,7 @@ Token 改名不只是 CSS 的事。以下位置在运行时**按名字读取 CSS
 | 项 | 状态 | 落地位置 |
 |---|---|---|
 | 极光令牌唯一来源（Q10） | **已完成** | 令牌从 `global.css` 移入 `design-tokens.css`；生产与 harness 共用 `styles/tokens.css` |
+| 派生候选件 `ds3/tokens.css`（Q9） | **已收口** | 该文件降为历史参考并就地注明命名差异；生产语义层是 `vs-tokens.css`，由 `check:vs-tokens` 对 DESIGN.md YAML 校验 |
 | `--vs-*` 语义层 | **已完成** | `styles/vs-tokens.css`（`:root` 59 条 + 每套主题 41 条） |
 | `readThemeColors()`（§8 第一行） | **已完成** | 改读 `--vs-*`；主题未挂载时返回 null，开发/测试缺令牌抛错，生产回退并只警告一次 |
 | 旧令牌（`--color-*` 等） | **保留** | 由 `design-tokens*.css` 继续提供，值未变；页面迁移（VDS-33..36）时逐页替换 |

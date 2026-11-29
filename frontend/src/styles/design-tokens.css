@@ -4,13 +4,13 @@
  *
  * VDS-31A / Q10：本文件是极光主题原语的**唯一来源**。
  * 原先这份令牌内联在 global.css 里，而本文件另存了一份更旧的副本
- * （少 71 个令牌，多 4 个无人引用的 nebula 令牌），只有验收 harness 引用旧副本 ——
+ * （缺 75 个令牌，多 4 个无人引用的 nebula 令牌），只有验收 harness 引用旧副本 ——
  * 生产与 harness 因此长期跑在两套不同的极光色板上。现在两边都只从这里取。
  *
  * 修改规则：
  * - 只放原语（色板、间距、圆角、阴影、字号、缓动、层级），不放页面语义。
  * - 语义层在 vs-tokens.css（--vs-*），两套主题共用同一份语义契约。
- * - 新增/改名须同时更新 docs/design/ds3/token-usage.md 与 token 自检用例。
+ * - 新增/改名须同时更新 docs/design/ds3/vds31-usage.md 与 frontend/scripts/check-vs-tokens.mjs。
  */
 
 .theme-aurora {
