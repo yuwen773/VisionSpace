@@ -128,7 +128,8 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 原则：不引入新 UI 框架，不预先重写全部组件，一页一任务。
 
 1. **Token 层**：以 `DESIGN.md` 根 YAML 为唯一数值源，在 `.theme-pop`（`design-tokens-ziyan.css`）与 `.theme-aurora`（**`global.css` 的 `.theme-aurora` 块**，不是 `design-tokens.css`）上派生 `--vs-*`，并同步 `--ant-*` 覆盖；class 与 `data-theme` 属性两种挂载都要覆盖（Q11）。旧 `--color-*`/`--gradient-*`/`--shadow-glow-*`/`--pattern-*` 标记弃用但不立即删。同时先修 Q10（harness 令牌副本漂移）。
-2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求并删掉 `award-page.css:7` 的重复 `@import`（Noto Serif SC 当前被请求两次）；引入 Inter 400/500/600（或按裁决用系统栈）；删除自托管的 `KaushanScript-Regular.otf`（87KB）与三条重复 `@font-face`。注意替换面不止 token：`Noto Serif SC` 还被 `ExplorePage`/`LandingPage`/`UserCenterPage` 的页面级 `--*-serif` 与 `admin-theme.css`/`award-page.css` 引用（是新规范要废弃的“巨型衬线标题”来源），`Nunito` 写死在 `DashboardPage` 的 ECharts `fontFamily` 里，`Fredoka`（`--font-display`）有 51 个消费点 —— 逐点清单与运行时加载事实见 `token-map.md` §3.1/§3.2。
+2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求并删掉 `award-page.css:7` 的重复 `@import`（Noto Serif SC 当前被请求两次）；引入 Inter 400/500/600（或按裁决用系统栈）；删除自托管的 `KaushanScript-Regular.otf`（89,168 字节）与三条重复 `@font-face`。
+   **必须作为原子单元一次提交**：token 层定义 + `antd-theme-ziyan.css` + 51 个 `var(--font-display)` 消费点 + harness 副本。理由：pop 的 antd 覆盖有 11 处 `--font-display` 而 aurora 有 0 处（用的是 `--font-body`），先换 token 层会让 antd 组件继续渲染 Fredoka，错位最明显的恰好是 pop 主题管辖的表面；且孤儿文件仍会进 `dist-harness`，只改生产会让两个构建漂移。逐点清单见 `token-map.md` §3.1/§3.2/§3.3。
 3. **共享层**：GlobalHeader（含移动底部导航）→ `GlassSurface` / `FilterChip` / `ImageCard` / 状态三件套 → 高频控件（Button/IconButton/Input/Search/Dropdown/Dialog/Drawer）；同时替换旧氛围层 `EditorialAtmosphere`、`GrainientBackground`、`DomeGallery`（见 §5）。
 4. **页面层**（按 `surfaces.md` 分批）：Explore 与 PictureDetail 优先 → 空间/SpaceMind → Auth/UserCenter → Admin 单独审计。
 5. **验收**：每页同视口对照参考图，1440×900 与 390px 双主题为默认；文本 ≥4.5:1、必要非文本 ≥3:1、键盘焦点/Esc/读屏名称、触摸目标；玻璃按最差底图验证，失败即升填充不透明度或落 G0。**改前/改后对照直接复用已有的 `npm run shots:theme`（`frontend/e2e/theme-baseline.mjs`）**，不新建截图体系。

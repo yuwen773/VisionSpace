@@ -121,7 +121,7 @@
 | `Noto Serif SC` | **页面级**：`ExplorePage.vue:1070` `--ex-serif`、`LandingPage.vue:595` `--lp-serif`、`UserCenterPage.vue:392` `--uc-serif`、`award-page.css:24` `--aw-serif`、`admin-theme.css:87` `--admin-serif`，另 `AuthShell.vue:241,553` 直接写 `font-family`；另有三处 `--font-display` | **页面级衬线变量是新规范明确要废弃的“巨型衬线标题”来源**，替换时必须逐个改，不能只删字体链接 |
 | `Noto Sans SC` | `admin-theme.css:86`、`ExplorePage.vue:1071`、`LandingPage.vue:596`、`UserCenterPage.vue:393` | **保留**（中文正文主力） |
 | `JetBrains Mono` | `DashboardPage.vue:424`、`ExplorePage.vue:1072`、`LandingPage.vue:597`、`UserCenterPage.vue:394`、`--font-mono`（三处 token 文件） | **保留**（等宽仅代码与真实技术标识） |
-| `KaushanScript` | `--font-brand`（三处 token 文件）→ 实际用于 `GlobalHeader.vue:762`、`GlobalFooter.vue:100`、`AuthShell.vue:168` | **REPLACE（需删资产）**：**不是**死引用——它自托管在 `src/assets/font/KaushanScript-Regular.otf`（87KB，SIL OFL），三处 `@font-face`（`global.css:13`、`global-ziyan.css:9`、`design-tokens-ziyan.css:294`）**在构建产物里重复 3 次**指向同一资产。新规范无品牌字体 → 删资产 + 删 3 条 `@font-face` + 改 3 个使用点 |
+| `KaushanScript` | `--font-brand`（**3 处定义**：`global.css:187`、`design-tokens-ziyan.css:189`、`design-tokens.css:208`）→ **3 处使用**：`GlobalHeader.vue:762`、`GlobalFooter.vue:100`、`AuthShell.vue:168` | **REPLACE（需删资产）**：**不是**死引用——它自托管在 `src/assets/font/KaushanScript-Regular.otf`（89,168 字节，SIL OFL），三条 `@font-face`（`global.css:13-21`、`global-ziyan.css:9-16`、`design-tokens-ziyan.css:294-300`）**在构建产物里重复 3 次**指向同一资产。新规范无品牌字体 → 删资产 + 删 3 条 `@font-face` + 删 3 处定义 + 改 3 处使用 = **10 处编辑**。注意 `design-tokens.css:208` 是孤儿文件里的定义，但它仍会进 `dist-harness` 构建（`harness-src/vite.config.ts:29` 的 `outDir`）→ 只清理生产会让 harness 构建与生产漂移，与 Q10 是同一件事，两处必须同一次提交改完 |
 
 ### 3.2 运行时字体加载事实（依据生产构建产物 `frontend/dist`，2026-11-29 13:11）
 
@@ -130,6 +130,16 @@
 - **Fredoka 不是廉价删除**：`var(--font-display)` 有 **51 个消费点**，分布在 25 个文件（21 个 `.vue` + 4 个 CSS，含 `antd-theme-ziyan.css` 11 处）。若只在新规范里标注 Deprecated 而不改这 51 处，字族仍会被下载，换字体省不下任何东西——这是 VDS-31 的工作量来源，不是一次改链接。
 - **Self-hosting 现状**：只有 KaushanScript 是本地资产；无 `@fontsource/*` 依赖、无子集化，除 `font-display: swap` 外无字体调优。Google 按 `unicode-range` 分片，中文字族只下载覆盖实际渲染字形的分片 → 字节成本按页计，但**样式表请求是固定的**。
 - 若引入 Inter，注意 CSP：`dist/index.html:4` 的 `style-src` 已放行 `fonts.googleapis.cn` / `fonts.googleapis.com` / `fonts.gstatic.cn`，`font-src` 放行 `fonts.gstatic.com` / `fonts.gstatic.cn`。改用自托管则可同时移除这些外部域名（安全面收窄），但需自行处理子集化与缓存。
+
+### 3.3 字体替换的原子单元（硬性排序规则）
+
+字体替换**不能**拆成“先换 token 层、后清理消费点”两步，原因有三：
+
+1. **两个主题不对称**：`antd-theme-ziyan.css`（pop）有 11 处 `var(--font-display)`，`antd-theme.css`（aurora）**0 处**——aurora 的 antd 覆盖用的是 `var(--font-body)`（7 处）。即 Fredoka 只经由 pop 主题进入 Ant 的按钮/标签/菜单内部。先改 token 层会让 antd 组件继续渲染 Fredoka，而其余元素已换成新字体，**错位最明显的恰好是 pop 主题管辖的表面**。
+2. **消费点分散**：`var(--font-display)` 共 51 处 / 25 个文件，横跨 antd 覆盖、agent、analyze 与业务页面，任何“漏改”都会在某个角落留下旧字体。
+3. **harness 与生产双构建**：孤儿文件 `design-tokens.css` 仍会进 `dist-harness`（`harness-src/vite.config.ts:29`），只改生产会让两个构建漂移（Q10）。
+
+因此原子单元 = **token 层定义 + `antd-theme-ziyan.css` + 51 个消费点 + harness 副本**，一次提交一起动。
 
 另注：`index.html` 该 `<link>` 上方已有注释记录过一次事故——“css2 对不认识的字族整条报错，品牌字体因此全部回退成系统字体”。因此新增 Inter 时**必须一次性把字族列表写对**，多一个不存在的字族会让整条请求 404，全站字体一起回落。
 
