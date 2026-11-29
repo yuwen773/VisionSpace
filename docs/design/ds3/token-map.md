@@ -17,13 +17,26 @@
 
 现状来源：
 
-| 文件 | 选择器 | 规模 | 特征 |
+| 文件 | 选择器 | 规模 | 角色 |
 |---|---|---|---|
-| `frontend/src/styles/design-tokens.css` | `.theme-aurora` | 273 行 / 约 180 个变量 | `--color-*`（蓝紫 10 级色阶 + nebula/star）、`--space-*`(rem)、`--radius-*`(rem)、`--shadow-*`（含 glow）、`--font-*`/`--text-*`/`--leading-*`、`--gradient-*`、`--glass-*`、`--z-*`、`--transition-*`、`--ease-*`、`--container-*` |
-| `frontend/src/styles/design-tokens-ziyan.css` | `.theme-pop` | 约 190 个变量 | 同名主干 + `--bg-*`/`--border-*`/`--container-*` 混用 + `--color-gray-50..900` + `--color-{violet,rose,sky,mint,coral,grape,sunshine,off-white}` 亮色族 + `--pattern-dots/grid` + `--shadow-pop*` |
+| `frontend/src/styles/global.css` 第 22–349 行的 `.theme-aurora` 块 | `.theme-aurora` | **222 个唯一变量** | **极光主题的生产令牌源**（`main.ts:16` 引入） |
+| `frontend/src/styles/design-tokens-ziyan.css` | `.theme-pop` | **197 个变量** | **紫漾主题的生产令牌源**（经 `global-ziyan.css:6` 的 `@import` 引入） |
+| `frontend/src/styles/design-tokens.css` | `.theme-aurora` | 273 行 / 151 个变量 | **非生产**：只被 `frontend/harness-src/main.ts:16`（图表渲染隔离验收入口）引入 |
 | `global.css` / `global-ziyan.css` | 页面级全局样式 | — | 主题内基础排版与布局 |
-| `antd-theme.css` / `antd-theme-ziyan.css` | `.theme-aurora` / `.theme-pop` | — | Ant Design `--ant-*` 变量覆盖 |
-| `admin-theme.css` / `code-theme.css` / `signature.css` / `award-page.css` | 局部 | — | 管理端 / 代码块 / 签名 / 获奖页专属 |
+| `antd-theme.css` / `antd-theme-ziyan.css` | `.theme-aurora` / `.theme-pop` | 22 / 17 个 `--ant-*` | Ant Design 变量覆盖 |
+| `admin-theme.css` / `code-theme.css` / `signature.css` / `award-page.css` | 局部 | 106 / 0 / 100 / 36 个 | 管理端 / 代码块 / 签名 / 获奖页专属 |
+
+> **陷阱**：`design-tokens.css` 文件名看起来是极光令牌源，实际不是。极光的生产令牌内联在 `global.css` 里；`design-tokens.css` 只是 harness 用的副本且已漂移（见 §1.1）。VDS-31 派生 `--vs-*` 时**必须改 `global.css` 的 `.theme-aurora` 块**与 `design-tokens-ziyan.css`，改 `design-tokens.css` 不生效。
+
+### 1.1 `design-tokens.css` 与生产副本的漂移
+
+以 `design-tokens.css`（harness 副本）为基准对比 `global.css`（生产副本）：
+
+- **仅存在于副本**：4 个 nebula 变量（`--color-nebula-blue/purple/pink/cyan`）——生产环境根本没用到。
+- **仅存在于生产**：75 个变量（如 `--color-primary`、`--color-coral*`、`--color-sunshine*`、`--color-mint*`、`--color-violet*`、`--color-gray-*`、`--bg-*`、`--border-*`、`--pattern-*`）。
+- **取值漂移 7 处**：`--color-{success,warning,error,info}-bg` 的 alpha（`.15` vs `.12`）、`--shadow-glow-purple`（具体值 vs `var(--shadow-glow-md)`）、`--shadow-glow-pink`、`--font-mono`（`'Fira Code'` vs `'SF Mono','Consolas'`）。
+
+影响：harness 的双主题验收按 `design-tokens.css` 取色，与生产实际渲染的极光色板不同 → **双主题验收读到的可能不是线上真实颜色**。登记为 Q10。
 
 新规范来源：`DESIGN.md` 根 YAML（唯一数值源）+ `docs/design/ds3/tokens.css`（派生候选，非生产映射）。
 
@@ -71,12 +84,15 @@
 
 | 现状（工程事实） | 新规范 | 判定 |
 |---|---|---|
-| `frontend/src/composables/useTheme.ts`：`ThemeType = 'aurora' \| 'pop'`，通过 `<html>` 上的 class 切换；`localStorage` key `ycloud-theme`；无用户选择时跟随 `prefers-color-scheme`（深→aurora / 浅→pop），默认值 `'pop'` | `docs/design/ds3/tokens.css` 用 `:root`（浅）+ `[data-theme="dark"]`（深）；`lab.html` 用 `document.documentElement.dataset.theme` | **ADAPT** |
+| `frontend/src/composables/useTheme.ts`：`ThemeType = 'aurora' \| 'pop'`；**同时**做两件事——`<html>` 的 class 切换（`classList.add('theme-aurora'\|'theme-pop')`，L63-64）与 `data-theme` 属性（`setAttribute('data-theme', theme)`，L75/L104）；localStorage key `ycloud-theme`；无用户选择时跟随 `prefers-color-scheme`（深→aurora / 浅→pop），默认值 `'pop'` | `docs/design/ds3/tokens.css` 用 `:root`（浅）+ `[data-theme="dark"]`（深）；`lab.html` 用 `document.documentElement.dataset.theme` | **ADAPT** |
 | 主题 id 与显示名：`aurora` = 极光（暗）、`pop` = 紫漾（浅） | 新规范命名：紫漾 = Light、极光 = Dark | **KEEP**（id 与中文名一致，仅 Light/Dark 标注需补） |
 | `THEMES` 描述文案：“暗色科技风格”“梦幻紫粉风格” | 新规范描述为“克制光影、现代无衬线、内容优先” | **ADAPT**（文案） |
 | 无首访强制主题规则 | 落地页首访强制极光（历史约定） | **ADAPT**（需产品确认是否保留） |
 
-要点：`docs/design/ds3/tokens.css` 的 `:root` + `[data-theme="dark"]` 是**实验脚手架**，不能直接落到生产——它会让浅色 token 在 `pop` 之外也生效。落地时应把新 token 挂到既有 `.theme-pop` / `.theme-aurora` 两个 class 上，保留 `useTheme` 现有 class 机制、localStorage key 与系统偏好回退（避免两套切换机制并存）。`data-theme` 属性仅在 lab 内使用。
+要点：
+
+- `docs/design/ds3/tokens.css` 的 `:root` + `[data-theme="dark"]` 是**实验脚手架**，不能直接落到生产——它会让浅色 token 在 `pop` 之外也生效。落地时应把新 token 挂到既有的 `.theme-pop` / `.theme-aurora` 两个 class 上，保留 `useTheme` 现有机制、localStorage key 与系统偏好回退（避免两套切换机制并存）。`data-theme` 属性仅在 lab 内使用。
+- **但 `data-theme` 属性在生产里是活的**：`code-theme.css`（代码高亮）与 `components/agent/AgentMessageList.vue`、`components/agent/LeftSidebar.vue` 都用 `[data-theme='aurora'|'pop']` 选择器。因此新 `--vs-*` 落地时，**class 与属性两种挂载方式都要覆盖**；若要收敛成只用 class，必须同步改这些选择器，否则代码高亮与 Agent 动画会静默失效。
 
 ## 3. 字体与排版
 

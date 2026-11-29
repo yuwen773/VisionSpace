@@ -12,8 +12,8 @@
 | 仓库 | `yuwen773/VisionSpace`，基线 `origin/main` = `a6ac811`（PR #191 后） |
 | 后端 | Spring Boot 3.5.16 / Java 21 / MyBatis Plus / PostgreSQL 18 + Redis 7（本轮未触及） |
 | 前端 | Vue 3.5 + Vite 6 + Ant Design Vue 4.2.6 + Pinia + ECharts 6；图标 `lucide-vue-next` |
-| 主题 | `useTheme.ts`：`aurora`（极光/暗）+ `pop`（紫漾/浅），`<html>` class 切换，localStorage `ycloud-theme`，无用户选择时跟随 `prefers-color-scheme` |
-| Token | `styles/design-tokens.css`（`.theme-aurora`，273 行 ≈180 变量）+ `styles/design-tokens-ziyan.css`（`.theme-pop`，≈190 变量）；另有 `global*.css`、`antd-theme*.css`、`admin-theme.css`、`code-theme.css`、`signature.css`、`award-page.css` |
+| 主题 | `useTheme.ts`：`aurora`（极光/暗）+ `pop`（紫漾/浅）；`<html>` 的 class **与** `data-theme` 属性**同时**切换（class L63-64，属性 L75/L104）；localStorage `ycloud-theme`，无用户选择时跟随 `prefers-color-scheme` |
+| Token | 极光生产令牌**内联在 `styles/global.css` 第 22–349 行的 `.theme-aurora` 块（222 个唯一变量）**；紫漾生产令牌是 `styles/design-tokens-ziyan.css`（`.theme-pop`，197 个变量，经 `global-ziyan.css:6` 的 `@import` 引入）。另有 `global*.css`、`antd-theme*.css`（`--ant-*` 22/17 个）、`admin-theme.css`、`code-theme.css`、`signature.css`、`award-page.css`。**注意 `design-tokens.css` 不是极光令牌源**——它只被 `frontend/harness-src/main.ts`（图表渲染隔离验收入口）引入，且与生产副本已漂移（见 §7-Q10） |
 | Ant Design | **无 `ConfigProvider` token 配置**（`main.ts` 仅 `import Antd, { message }` + `reset.css`），主题靠 `--ant-*` CSS 变量覆盖 |
 | 字体 | `index.html` 引入 `Fredoka` / `Nunito` / `JetBrains Mono` / `Noto Serif SC` / `Noto Sans SC` |
 | 组件 | `frontend/src/components/` 共 53 个 `.vue`；页面 19 个（`pages/*.vue`） |
@@ -49,7 +49,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 
 | 领域 | 判定分布 | 关键结论 |
 |---|---|---|
-| CSS Variables | 以 REPLACE 为主 | 蓝色 10 级色阶、星空/nebula 渐变、霓虹 glow、Pop Art 纹理、Fredoka/KaushanScript 全部 **DEPRECATE**；`--space-*` 值等价只需改名（ADAPT）；`--radius-*` **取值位移**（旧 md=8px→新 md=12px）不可只改名 |
+| CSS Variables | 以 REPLACE 为主 | 蓝色 10 级色阶、星空/nebula 渐变、霓虹 glow、Pop Art 纹理、Fredoka/KaushanScript 全部 **DEPRECATE**；`--space-*` 值等价只需改名（ADAPT）；`--radius-*` **取值位移**（旧 md=8px→新 md=12px）不可只改名。**改哪里**：极光改 `global.css` 的 `.theme-aurora` 块（不是 `design-tokens.css`，见 Q10），紫漾改 `design-tokens-ziyan.css` |
 | 主题切换 | KEEP + ADAPT | 保留 `useTheme` 的 class 机制 / localStorage / 系统偏好回退；交付包的 `:root`+`[data-theme]` 只是实验脚手架，**不得**直接落生产（否则浅色 token 会在 pop 之外泄漏） |
 | 字体与排版 | REPLACE | Inter + Noto Sans SC；Inter 是否引入为新增外部字体请求 → 待裁决 |
 | 全局布局 | ADAPT | 沿用 `GlobalHeader`/`GlobalFooter` 与现有路由；移动端需从抽屉菜单补底部导航（缺口） |
@@ -119,7 +119,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 
 原则：不引入新 UI 框架，不预先重写全部组件，一页一任务。
 
-1. **Token 层**：在 `.theme-pop` / `.theme-aurora` 上派生 `--vs-*`（以 `DESIGN.md` 根 YAML 为唯一数值源），同步 `--ant-*` 覆盖；旧 `--color-*`/`--gradient-*`/`--shadow-glow-*`/`--pattern-*` 标记弃用但不立即删。
+1. **Token 层**：以 `DESIGN.md` 根 YAML 为唯一数值源，在 `.theme-pop`（`design-tokens-ziyan.css`）与 `.theme-aurora`（**`global.css` 的 `.theme-aurora` 块**，不是 `design-tokens.css`）上派生 `--vs-*`，并同步 `--ant-*` 覆盖；class 与 `data-theme` 属性两种挂载都要覆盖（Q11）。旧 `--color-*`/`--gradient-*`/`--shadow-glow-*`/`--pattern-*` 标记弃用但不立即删。同时先修 Q10（harness 令牌副本漂移）。
 2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求；引入 Inter 400/500/600（或按裁决用系统栈）。
 3. **共享层**：GlobalHeader（含移动底部导航）→ `GlassSurface` / `FilterChip` / `ImageCard` / 状态三件套 → 高频控件（Button/IconButton/Input/Search/Dropdown/Dialog/Drawer）。
 4. **页面层**（按 `surfaces.md` 分批）：Explore 与 PictureDetail 优先 → 空间/SpaceMind → Auth/UserCenter → Admin 单独审计。
@@ -139,6 +139,8 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | Q7 | **旧侧车文档处置**：`docs/design/` 下的旧档案馆规范侧车（`components.md`、`interaction-patterns.md`、`accessibility.md`、`surfaces/*` 等）仍留在本地且未被 Git 跟踪 | 中 | 本轮不删（避免丢失未入库的本地工作）；VDS-31 归档或删除，避免与新规范并存 |
 | Q8 | **Logo**：仅图稿，无 SVG / 16px 清晰度 / 单色 / 商标检查 | 低（不阻塞组件工作） | 正式矢量资产另行收口 |
 | Q9 | `docs/design/ds3/tokens.css` 为手写派生件，与官方 `export css-vars` 口径不同（缺 typography/components） | 低 | 明确派生流程以根 YAML 为准 |
+| Q10 | **极光令牌有两个副本且已漂移**：生产源是 `global.css` 的 `.theme-aurora` 块（222 变量），`design-tokens.css`（151 变量）只服务 `frontend/harness-src` 的图表渲染验收。漂移实证：4 个 nebula 变量只存在于副本、75 个变量只存在于生产、7 处取值不同（4 个 `*-bg` 的 alpha `.15` vs `.12`、`--shadow-glow-purple`、`--shadow-glow-pink`、`--font-mono`） | 中：harness 的双主题验收读的可能是**已失效的**极光色板 | VDS-31 第一步先让 harness 复用生产令牌（或删除副本、改为引用 `global.css` 的变量），再派生 `--vs-*`；顺带把 `design-tokens.css` 这个误导性文件名处理掉 |
+| Q11 | **`data-theme` 属性在生产里是活的**：`code-theme.css`、`AgentMessageList.vue`、`LeftSidebar.vue` 都用 `[data-theme='aurora'\|'pop']` 选择器。新 token 若只挂 class 会让代码高亮与 Agent 动画静默失效 | 低（只要落地时覆盖两种挂载即可） | VDS-31 派生 `--vs-*` 时同时覆盖 class 与属性；或统一收敛为 class 并同步改这些选择器 |
 
 **本轮已做出的最小修正/决策**（均可回退，均未触碰业务代码）：
 
