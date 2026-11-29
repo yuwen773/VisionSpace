@@ -118,10 +118,18 @@
 |---|---|---|
 | `Fredoka` | `--font-display`：`global.css:184`、`design-tokens.css:205`、`design-tokens-ziyan.css:186` | 整条废弃（新规范禁手写体/装饰字） |
 | `Nunito` | `--font-body`（同上三处）、`award-page.css:25` `--aw-sans`、`pages/admin/DashboardPage.vue:436,512`（ECharts `fontFamily`） | 改指 `--vs-type-*` 栈；ECharts 两处是 JS 内字面量，不会随 token 自动变 |
-| `Noto Serif SC` | **页面级**：`ExplorePage.vue:1070` `--ex-serif`、`LandingPage.vue:595` `--lp-serif`、`AuthShell.vue:241,553` 直接写 `font-family`；另有三处 `--font-display` | **页面级衬线变量是新规范明确要废弃的“巨型衬线标题”来源**，替换时必须逐个改，不能只删字体链接 |
-| `Noto Sans SC` | `admin-theme.css:85`、`ExplorePage.vue:1071`、`LandingPage.vue:596`、`UserCenterPage.vue:393` | **保留**（中文正文主力） |
+| `Noto Serif SC` | **页面级**：`ExplorePage.vue:1070` `--ex-serif`、`LandingPage.vue:595` `--lp-serif`、`UserCenterPage.vue:392` `--uc-serif`、`award-page.css:24` `--aw-serif`、`admin-theme.css:87` `--admin-serif`，另 `AuthShell.vue:241,553` 直接写 `font-family`；另有三处 `--font-display` | **页面级衬线变量是新规范明确要废弃的“巨型衬线标题”来源**，替换时必须逐个改，不能只删字体链接 |
+| `Noto Sans SC` | `admin-theme.css:86`、`ExplorePage.vue:1071`、`LandingPage.vue:596`、`UserCenterPage.vue:393` | **保留**（中文正文主力） |
 | `JetBrains Mono` | `DashboardPage.vue:424`、`ExplorePage.vue:1072`、`LandingPage.vue:597`、`UserCenterPage.vue:394`、`--font-mono`（三处 token 文件） | **保留**（等宽仅代码与真实技术标识） |
-| `KaushanScript` | `--font-brand`（三处 token 文件） | **已是死引用**——该字族从未出现在 css2 请求里（index.html 注释说明因 css2 对未知字族整条报错而被移除），实际回退系统字体；新规范无品牌字体，直接删 |
+| `KaushanScript` | `--font-brand`（三处 token 文件）→ 实际用于 `GlobalHeader.vue:762`、`GlobalFooter.vue:100`、`AuthShell.vue:168` | **REPLACE（需删资产）**：**不是**死引用——它自托管在 `src/assets/font/KaushanScript-Regular.otf`（87KB，SIL OFL），三处 `@font-face`（`global.css:13`、`global-ziyan.css:9`、`design-tokens-ziyan.css:294`）**在构建产物里重复 3 次**指向同一资产。新规范无品牌字体 → 删资产 + 删 3 条 `@font-face` + 改 3 个使用点 |
+
+### 3.2 运行时字体加载事实（依据生产构建产物 `frontend/dist`，2026-11-29 13:11）
+
+- **五个字族在生产构建里都是真实网络请求**：`dist/index.html:36` 的 css2 `<link>` 原样保留，位于 `<head>`、无条件、渲染阻塞。Google `css2` 会为**请求到的每个字族**返回 `@font-face`，无论有没有规则用到 → 该样式表请求恒发。
+- **Noto Serif SC 被请求了两次**：`award-page.css:7` 的 `@import url('https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:...')` 在构建产物 `dist/assets/index-*.css` 中**原样保留**（Vite 不内联外部绝对 URL），多一次样式表请求与一次 `@font-face` 解析。这与 `index.html` 注释里记录的 KaushanScript 属同类缺陷，只是从未在 Noto Serif SC 上修掉。
+- **Fredoka 不是廉价删除**：`var(--font-display)` 有 **51 个消费点**，分布在 25 个文件（21 个 `.vue` + 4 个 CSS，含 `antd-theme-ziyan.css` 11 处）。若只在新规范里标注 Deprecated 而不改这 51 处，字族仍会被下载，换字体省不下任何东西——这是 VDS-31 的工作量来源，不是一次改链接。
+- **Self-hosting 现状**：只有 KaushanScript 是本地资产；无 `@fontsource/*` 依赖、无子集化，除 `font-display: swap` 外无字体调优。Google 按 `unicode-range` 分片，中文字族只下载覆盖实际渲染字形的分片 → 字节成本按页计，但**样式表请求是固定的**。
+- 若引入 Inter，注意 CSP：`dist/index.html:4` 的 `style-src` 已放行 `fonts.googleapis.cn` / `fonts.googleapis.com` / `fonts.gstatic.cn`，`font-src` 放行 `fonts.gstatic.com` / `fonts.gstatic.cn`。改用自托管则可同时移除这些外部域名（安全面收窄），但需自行处理子集化与缓存。
 
 另注：`index.html` 该 `<link>` 上方已有注释记录过一次事故——“css2 对不认识的字族整条报错，品牌字体因此全部回退成系统字体”。因此新增 Inter 时**必须一次性把字族列表写对**，多一个不存在的字族会让整条请求 404，全站字体一起回落。
 
