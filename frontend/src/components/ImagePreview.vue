@@ -1,90 +1,89 @@
 <template>
   <Teleport to="body">
     <dialog
+      v-if="open"
       ref="dialog"
       class="image-preview-overlay"
       aria-label="全屏图片预览"
       @click.self="close"
       @cancel.prevent="close"
     >
-      <template v-if="open">
-        <!-- Close button -->
-        <button type="button" class="image-preview-close" @click="close" aria-label="关闭">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
+      <!-- Close button -->
+      <button type="button" class="image-preview-close" @click="close" aria-label="关闭">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <!-- Image container -->
+      <div class="image-preview-container" @click.stop @wheel.prevent="handleWheel">
+        <img
+          :src="url"
+          :alt="alt"
+          class="image-preview-img"
+          :style="{ transform: imageTransform }"
+          :class="{ dragging: isDragging }"
+          @mousedown.prevent="startDrag"
+          @mousemove="onDrag"
+          @mouseup="endDrag"
+          @mouseleave="endDrag"
+          draggable="false"
+        />
+      </div>
+
+      <!-- Toolbar -->
+      <div class="image-preview-toolbar" @click.stop>
+        <button class="toolbar-btn" @click="zoomOut" title="缩小" aria-label="缩小">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            <line x1="8" y1="11" x2="14" y2="11" />
+          </svg>
+        </button>
+        <span class="zoom-level">{{ zoomPercent }}</span>
+        <button class="toolbar-btn" @click="zoomIn" title="放大" aria-label="放大">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            <line x1="11" y1="8" x2="11" y2="14" />
+            <line x1="8" y1="11" x2="14" y2="11" />
           </svg>
         </button>
 
-        <!-- Image container -->
-        <div class="image-preview-container" @click.stop @wheel.prevent="handleWheel">
-          <img
-            :src="url"
-            :alt="alt"
-            class="image-preview-img"
-            :style="{ transform: imageTransform }"
-            :class="{ dragging: isDragging }"
-            @mousedown.prevent="startDrag"
-            @mousemove="onDrag"
-            @mouseup="endDrag"
-            @mouseleave="endDrag"
-            draggable="false"
-          />
-        </div>
+        <div class="toolbar-divider" />
 
-        <!-- Toolbar -->
-        <div class="image-preview-toolbar" @click.stop>
-          <button class="toolbar-btn" @click="zoomOut" title="缩小" aria-label="缩小">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              <line x1="8" y1="11" x2="14" y2="11" />
-            </svg>
-          </button>
-          <span class="zoom-level">{{ zoomPercent }}</span>
-          <button class="toolbar-btn" @click="zoomIn" title="放大" aria-label="放大">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              <line x1="11" y1="8" x2="11" y2="14" />
-              <line x1="8" y1="11" x2="14" y2="11" />
-            </svg>
-          </button>
+        <button class="toolbar-btn" @click="reset" title="重置" aria-label="重置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
 
-          <div class="toolbar-divider" />
+        <div class="toolbar-divider" />
 
-          <button class="toolbar-btn" @click="reset" title="重置" aria-label="重置">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-            </svg>
-          </button>
-
-          <div class="toolbar-divider" />
-
-          <button class="toolbar-btn" @click="rotate" title="旋转90°" aria-label="旋转90度">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="23 4 23 10 17 10" />
-              <polyline points="1 20 1 14 7 14" />
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-            </svg>
-          </button>
-        </div>
-      </template>
+        <button class="toolbar-btn" @click="rotate" title="旋转90°" aria-label="旋转90度">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10" />
+            <polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+        </button>
+      </div>
     </dialog>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watchPostEffect } from 'vue'
+import { ref, computed, watch, watchPostEffect } from 'vue'
 
 interface Props {
   open: boolean
@@ -173,16 +172,21 @@ function endDrag() {
   isDragging.value = false
 }
 
+watch(
+  () => props.open,
+  (open) => {
+    // Close while the dialog is still connected so the browser restores its invoker.
+    if (!open) dialog.value?.close()
+  },
+  { flush: 'sync' },
+)
+
 watchPostEffect(() => {
   const preview = dialog.value
-  if (!preview) return
-  if (props.open && !preview.open) {
-    reset()
-    endDrag()
-    preview.showModal()
-  } else if (!props.open && preview.open) {
-    preview.close()
-  }
+  if (!props.open || !preview || preview.open) return
+  reset()
+  endDrag()
+  preview.showModal()
 })
 </script>
 
