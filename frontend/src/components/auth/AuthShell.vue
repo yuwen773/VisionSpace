@@ -22,7 +22,7 @@
         </router-link>
       </header>
 
-      <div class="auth-body">
+      <main id="main-content" class="auth-body" tabindex="-1">
         <p class="auth-eyebrow">
           <span class="auth-rule" aria-hidden="true"></span>
           {{ eyebrow }}
@@ -38,7 +38,7 @@
         <div class="auth-switch">
           <slot name="footer" />
         </div>
-      </div>
+      </main>
 
       <footer class="auth-meta">
         <span>&copy; 2026 VisionSpace</span>
@@ -398,7 +398,7 @@ withDefaults(
 .auth-slot :deep(.auth-link),
 .auth-switch :deep(.auth-link) {
   position: relative;
-  color: var(--auth-accent);
+  color: color-mix(in srgb, var(--auth-accent) 64%, var(--color-text-primary));
   font-weight: 600;
   text-decoration: none;
   transition: color 0.25s ease;
@@ -424,7 +424,7 @@ withDefaults(
 
 .auth-slot :deep(.auth-link:focus-visible),
 .auth-switch :deep(.auth-link:focus-visible) {
-  outline: 2px solid var(--auth-accent);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
   border-radius: 2px;
 }

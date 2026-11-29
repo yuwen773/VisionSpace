@@ -18,6 +18,19 @@ describe('认证表单输入行', () => {
     expect(wrapper.get('label').text()).toBe('账号')
   })
 
+  it('关联当前错误并在清除后移除状态', async () => {
+    const wrapper = mountField({ error: '请输入账号' })
+    const input = wrapper.get('input')
+    expect(input.attributes('aria-invalid')).toBe('true')
+    expect(input.attributes('aria-describedby')).toBe('account-error')
+    expect(wrapper.get('#account-error').text()).toBe('请输入账号')
+
+    await wrapper.setProps({ error: undefined })
+    expect(input.attributes('aria-invalid')).toBeUndefined()
+    expect(input.attributes('aria-describedby')).toBeUndefined()
+    expect(wrapper.find('#account-error').exists()).toBe(false)
+  })
+
   it('输入时把值交给父组件', async () => {
     const wrapper = mountField({})
     await wrapper.get('input').setValue('yuwen')

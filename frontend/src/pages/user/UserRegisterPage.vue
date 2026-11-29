@@ -7,15 +7,19 @@
     quote-second="都有归处"
   >
     <a-form
+      id="register-form"
       :model="formState"
       name="register"
       autocomplete="on"
       class="auth-form"
       @finish="handleSubmit"
+      @validate="updateFieldError"
+      @finish-failed="focusFirstError"
     >
-      <a-form-item name="userAccount" :rules="[{ required: true, message: '请输入账号' }]">
+      <a-form-item help="" name="userAccount" :rules="[{ required: true, message: '请输入账号' }]">
         <AuthTextField
           id="register-account"
+          :error="errors.userAccount"
           v-model="formState.userAccount"
           label="账号"
           placeholder="设置你的账号"
@@ -24,6 +28,7 @@
       </a-form-item>
 
       <a-form-item
+        help=""
         name="userPassword"
         :rules="[
           { required: true, message: '请输入密码' },
@@ -32,6 +37,7 @@
       >
         <AuthTextField
           id="register-password"
+          :error="errors.userPassword"
           v-model="formState.userPassword"
           label="密码"
           type="password"
@@ -41,15 +47,17 @@
       </a-form-item>
 
       <a-form-item
+        help=""
         name="checkPassword"
         :rules="[
           { required: true, message: '请输入确认密码' },
           { min: 8, message: '确认密码不能小于8位' },
-          { validator: validateConfirmPassword, trigger: 'change' },
+          { validator: validateConfirmPassword },
         ]"
       >
         <AuthTextField
           id="register-confirm"
+          :error="errors.checkPassword"
           v-model="formState.checkPassword"
           label="确认密码"
           type="password"
@@ -76,6 +84,7 @@ import { reactive, ref } from 'vue'
 import { userRegisterUsingPost } from '@/api/userController.ts'
 import { message } from 'ant-design-vue'
 import router from '@/router'
+import { useAuthValidation } from '@/composables/useAuthValidation'
 import AuthShell from '@/components/auth/AuthShell.vue'
 import AuthTextField from '@/components/auth/AuthTextField.vue'
 import AuthSubmitButton from '@/components/auth/AuthSubmitButton.vue'
@@ -87,6 +96,7 @@ const formState = reactive<API.UserRegisterRequest>({
 })
 
 const submitting = ref(false)
+const { errors, updateFieldError, focusFirstError } = useAuthValidation('register-form')
 
 /** 确认密码随输入实时校验，不必等到提交才提示 */
 const validateConfirmPassword = async (_rule: unknown, value: string) => {

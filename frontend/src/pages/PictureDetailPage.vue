@@ -55,7 +55,7 @@
         </div>
       </nav>
 
-      <main v-if="!loadError" class="detail-grid">
+      <div v-if="!loadError" class="detail-grid">
         <!-- 作品：让画面占据主位 -->
         <section class="stage" aria-label="作品画面">
           <button
@@ -238,7 +238,7 @@
             </div>
           </template>
         </aside>
-      </main>
+      </div>
 
       <section v-else class="state-page" role="alert">
         <span class="state-icon">

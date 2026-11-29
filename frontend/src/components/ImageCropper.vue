@@ -243,6 +243,8 @@
 </template>
 
 <script setup lang="ts">
+import { VueCropper } from 'vue-cropper'
+import 'vue-cropper/dist/index.css'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { uploadPictureUsingPost } from '@/api/pictureController.ts'

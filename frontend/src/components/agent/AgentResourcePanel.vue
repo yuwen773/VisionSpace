@@ -82,15 +82,22 @@
 
       <!-- 图片 Tab -->
       <div v-else-if="activeTab === 'image'" class="image-grid">
-        <div
-          v-for="(img, index) in images"
-          :key="index"
-          class="image-item"
-          @click="emit('previewImage', img.url)"
-        >
-          <img :src="img.url" :alt="img.title || '图片'" loading="lazy" />
+        <div v-for="(img, index) in images" :key="index" class="image-item">
+          <button
+            type="button"
+            class="image-item-preview"
+            :aria-label="'预览图片：' + (img.title || index + 1)"
+            @click="emit('previewImage', img.url)"
+          >
+            <img :src="img.url" :alt="img.title || '图片'" loading="lazy" />
+          </button>
           <div class="image-overlay">
-            <button class="overlay-btn" @click.stop="emit('downloadImage', img.url)">
+            <button
+              type="button"
+              class="overlay-btn"
+              aria-label="下载图片"
+              @click="emit('downloadImage', img.url)"
+            >
               <svg
                 width="14"
                 height="14"
@@ -337,6 +344,20 @@ const totalCount = computed(() => props.images.length + props.links.length)
   background: var(--color-bg-tertiary);
 }
 
+.image-item-preview {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.image-item-preview:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
 .image-item img {
   width: 100%;
   height: 100%;
@@ -357,9 +378,11 @@ const totalCount = computed(() => props.images.length + props.links.length)
   justify-content: center;
   opacity: 0;
   transition: opacity 0.2s ease;
+  pointer-events: none;
 }
 
-.image-item:hover .image-overlay {
+.image-item:hover .image-overlay,
+.image-item:focus-within .image-overlay {
   opacity: 1;
 }
 
@@ -376,6 +399,7 @@ const totalCount = computed(() => props.images.length + props.links.length)
   color: white;
   cursor: pointer;
   transition: background 0.15s ease;
+  pointer-events: auto;
 }
 
 .overlay-btn:hover {

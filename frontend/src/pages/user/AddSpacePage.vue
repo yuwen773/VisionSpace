@@ -52,7 +52,7 @@
     </header>
 
     <!-- 主内容区 -->
-    <main class="main-content">
+    <div class="main-content">
       <!-- 标题区 -->
       <section class="hero-section">
         <h1 class="page-title">
@@ -274,7 +274,7 @@
           </div>
         </section>
       </div>
-    </main>
+    </div>
 
     <!-- 底部装饰 -->
     <div class="bottom-decoration">

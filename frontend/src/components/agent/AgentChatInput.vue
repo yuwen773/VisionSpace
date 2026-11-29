@@ -23,13 +23,18 @@
         >
           <!-- Image preview -->
           <template v-if="att.previewUrl">
-            <div class="img-preview" @click="openPreview(att.previewUrl!)">
+            <button
+              type="button"
+              class="img-preview"
+              :aria-label="'预览附件：' + att.name"
+              @click="openPreview(att.previewUrl!)"
+            >
               <img :src="att.previewUrl" :alt="att.name" />
-              <div v-if="att.status === 'uploading'" class="upload-state">
+              <span v-if="att.status === 'uploading'" class="upload-state">
                 <span class="upload-spinner" aria-hidden="true"></span>
-              </div>
-              <div v-else-if="att.status === 'error'" class="upload-state error">上传失败</div>
-              <div v-else class="img-zoom-hint">
+              </span>
+              <span v-else-if="att.status === 'error'" class="upload-state error">上传失败</span>
+              <span v-else class="img-zoom-hint" aria-hidden="true">
                 <svg
                   width="12"
                   height="12"
@@ -43,8 +48,8 @@
                   <circle cx="11" cy="11" r="8" />
                   <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-              </div>
-            </div>
+              </span>
+            </button>
             <button
               v-if="att.status === 'error'"
               class="retry-badge"
@@ -300,7 +305,8 @@ const autoResize = () => {
 }
 
 const handleKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  // Safari can report isComposing=false on the Enter that confirms a candidate.
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
     e.preventDefault()
     handleSend()
   }
@@ -549,6 +555,7 @@ onUnmounted(() => {
 
 /* -- Image preview (larger) -- */
 .img-preview {
+  padding: 0;
   width: 64px;
   height: 64px;
   border-radius: 10px;
@@ -566,7 +573,13 @@ onUnmounted(() => {
   transform: scale(1.04);
 }
 
-.img-preview:hover .img-zoom-hint {
+.img-preview:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.img-preview:hover .img-zoom-hint,
+.img-preview:focus-visible .img-zoom-hint {
   opacity: 1;
 }
 

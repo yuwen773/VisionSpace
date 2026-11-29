@@ -14,6 +14,16 @@ const { sockets } = vi.hoisted(() => ({
 vi.mock('@/stores/userLogin.ts', () => ({
   useLoginUserStore: () => ({ loginUser: { id: '101', userName: 'owner' } }),
 }))
+vi.mock('vue-cropper', () => ({
+  VueCropper: {
+    template: '<div />',
+    methods: {
+      getCropBlob(callback: (blob: Blob) => void) {
+        callback(new Blob(['image']))
+      },
+    },
+  },
+}))
 vi.mock('@/api/pictureController.ts', () => ({ uploadPictureUsingPost: vi.fn() }))
 vi.mock('ant-design-vue', () => ({ message: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }))
 vi.mock('@/utils/pictureEditWebSocket.ts', () => ({
@@ -40,14 +50,6 @@ describe('图片协作的连接编辑权', () => {
       props: { picture: { id: 1 }, space: { spaceType: 1 } },
       global: {
         stubs: {
-          'vue-cropper': {
-            template: '<div />',
-            methods: {
-              getCropBlob(callback: (blob: Blob) => void) {
-                callback(new Blob(['image']))
-              },
-            },
-          },
           teleport: true,
         },
       },

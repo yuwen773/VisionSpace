@@ -1,5 +1,14 @@
 <template>
   <div id="basicLayout" :class="{ 'full-screen-layout': $route.meta.fullScreen }">
+    <a
+      v-if="$route.name !== 'UserCenter'"
+      class="layout-skip-link"
+      href="#main-content"
+      @click.prevent="mainContent?.focus()"
+    >
+      跳到主要内容
+    </a>
+
     <!-- 背景装饰 -->
     <div class="background-decoration">
       <div class="gradient-orb orb-1"></div>
@@ -15,7 +24,10 @@
 
       <!-- 主要内容区域 -->
       <a-layout>
-        <a-layout-content
+        <main
+          ref="mainContent"
+          id="main-content"
+          tabindex="-1"
           class="layout-content"
           :class="{ 'full-width-content': $route.meta.fullWidth || $route.meta.fullScreen }"
         >
@@ -29,7 +41,7 @@
               </transition>
             </router-view>
           </div>
-        </a-layout-content>
+        </main>
       </a-layout>
 
       <!-- 底部 -->
@@ -39,8 +51,11 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import GlobalHeader from '@/components/GlobalHeader.vue'
 import GlobalFooter from '@/components/GlobalFooter.vue'
+
+const mainContent = ref<HTMLElement | null>(null)
 </script>
 
 <style lang="less" scoped>
@@ -72,6 +87,26 @@ import GlobalFooter from '@/components/GlobalFooter.vue'
       display: flex;
       flex-direction: column;
     }
+  }
+}
+
+.layout-skip-link {
+  position: fixed;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  z-index: calc(var(--z-sticky) + 2);
+  transform: translateY(calc(-100% - 12px));
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+
+  &:focus {
+    transform: none;
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
 }
 

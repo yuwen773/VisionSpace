@@ -1,9 +1,15 @@
 <template>
   <Teleport to="body">
-    <Transition name="image-preview">
-      <div v-if="open" class="image-preview-overlay" @click="close">
+    <dialog
+      ref="dialog"
+      class="image-preview-overlay"
+      aria-label="全屏图片预览"
+      @click.self="close"
+      @cancel.prevent="close"
+    >
+      <template v-if="open">
         <!-- Close button -->
-        <button class="image-preview-close" @click.stop="close" aria-label="关闭">
+        <button type="button" class="image-preview-close" @click="close" aria-label="关闭">
           <svg
             width="20"
             height="20"
@@ -72,13 +78,13 @@
             </svg>
           </button>
         </div>
-      </div>
-    </Transition>
+      </template>
+    </dialog>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watchPostEffect } from 'vue'
 
 interface Props {
   open: boolean
@@ -91,7 +97,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  alt: '',
+  alt: '预览图片',
   minZoom: 0.1,
   maxZoom: 5,
   zoomStep: 0.25,
@@ -102,6 +108,7 @@ const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
 }>()
 
+const dialog = ref<HTMLDialogElement | null>(null)
 const scale = ref(1)
 const rotation = ref(0)
 const translateX = ref(0)
@@ -166,49 +173,53 @@ function endDrag() {
   isDragging.value = false
 }
 
-function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && props.open) {
-    close()
+watchPostEffect(() => {
+  const preview = dialog.value
+  if (!preview) return
+  if (props.open && !preview.open) {
+    reset()
+    endDrag()
+    preview.showModal()
+  } else if (!props.open && preview.open) {
+    preview.close()
   }
-}
-
-onMounted(() => {
-  if (props.open) document.addEventListener('keydown', handleKeydown)
 })
-onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
-
-watch(
-  () => props.open,
-  (val) => {
-    if (val) {
-      reset()
-      document.addEventListener('keydown', handleKeydown)
-    } else {
-      document.removeEventListener('keydown', handleKeydown)
-    }
-  },
-)
 </script>
 
 <style scoped>
 .image-preview-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(12px);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overscroll-behavior: contain;
+  overflow: auto;
+  cursor: zoom-out;
+}
+
+.image-preview-overlay[open] {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: zoom-out;
+}
+
+.image-preview-overlay::backdrop {
+  background: color-mix(in srgb, var(--color-bg-primary) 88%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 .image-preview-close {
   position: absolute;
   top: 20px;
   right: 20px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(0, 0, 0, 0.5);
@@ -295,14 +306,17 @@ watch(
   background: rgba(255, 255, 255, 0.2);
 }
 
-.image-preview-enter-active {
-  transition: opacity 0.25s ease;
+.image-preview-close:focus-visible,
+.toolbar-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
-.image-preview-leave-active {
-  transition: opacity 0.2s ease;
-}
-.image-preview-enter-from,
-.image-preview-leave-to {
-  opacity: 0;
+
+@media (prefers-reduced-motion: reduce) {
+  .image-preview-img,
+  .image-preview-close,
+  .toolbar-btn {
+    transition: none;
+  }
 }
 </style>

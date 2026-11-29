@@ -1,6 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import BasicLayout from '@/layout/BasicLayout.vue'
-import AdminLayout from '@/layout/AdminLayout.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,7 +19,7 @@ const router = createRouter({
     // 用户端路由（BasicLayout 包裹）
     {
       path: '/',
-      component: BasicLayout,
+      component: () => import('@/layout/BasicLayout.vue'),
       children: [
         {
           path: '',
@@ -105,7 +103,7 @@ const router = createRouter({
     // 管理端路由（AdminLayout 包裹）
     {
       path: '/admin',
-      component: AdminLayout,
+      component: () => import('@/layout/AdminLayout.vue'),
       redirect: '/admin/dashboard',
       children: [
         {

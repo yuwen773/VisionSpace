@@ -103,7 +103,7 @@
       </header>
 
       <!-- ============ 索引 + 记录 ============ -->
-      <div id="uc-body" class="uc-body">
+      <div id="uc-body" class="uc-body" tabindex="-1">
         <nav
           ref="railRef"
           class="index-rail"

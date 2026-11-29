@@ -11,14 +11,16 @@
       class="message-images"
       :class="`grid-${Math.min(displayImages.length, 4)}`"
     >
-      <div
+      <button
         v-for="(img, i) in displayImages"
         :key="i"
+        type="button"
         class="img-thumb"
+        :aria-label="'预览附件 ' + (i + 1)"
         @click="openPreview(img.url)"
       >
         <img :src="img.url" alt="附件图片" />
-        <div class="img-zoom-hint">
+        <span class="img-zoom-hint" aria-hidden="true">
           <svg
             width="12"
             height="12"
@@ -32,8 +34,8 @@
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-        </div>
-      </div>
+        </span>
+      </button>
       <div v-if="extraCount > 0" class="img-more">+{{ extraCount }}</div>
     </div>
 
@@ -193,6 +195,8 @@ const displayTime = computed(() => {
 }
 
 .img-thumb {
+  border: 0;
+  padding: 0;
   position: relative;
   width: 48px;
   height: 48px;
@@ -209,7 +213,13 @@ const displayTime = computed(() => {
   transform: scale(1.05);
 }
 
-.img-thumb:hover .img-zoom-hint {
+.img-thumb:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.img-thumb:hover .img-zoom-hint,
+.img-thumb:focus-visible .img-zoom-hint {
   opacity: 1;
 }
 

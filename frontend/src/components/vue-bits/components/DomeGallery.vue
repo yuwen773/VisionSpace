@@ -18,7 +18,12 @@
       '--item-height': 'calc(var(--circ) / var(--segments-y))',
     }"
   >
-    <main ref="mainRef" class="dome-gallery-main">
+    <div
+      ref="mainRef"
+      class="dome-gallery-main"
+      @keydown.esc="closeEnlargedImage"
+      @focusout="onGalleryFocusOut"
+    >
       <div
         class="dome-gallery-perspective"
         :style="{
@@ -28,6 +33,7 @@
       >
         <div
           ref="sphereRef"
+          :inert="Boolean(focusedElement)"
           class="dome-gallery-sphere"
           style="transform-style: preserve-3d; transform: translateZ(calc(var(--radius) * -1))"
         >
@@ -53,12 +59,15 @@
               transform: `rotateY(calc(var(--rot-y) * (var(--offset-x) + ((var(--item-size-x) - 1) / 2)) + var(--rot-y-delta, 0deg))) rotateX(calc(var(--rot-x) * (var(--offset-y) - ((var(--item-size-y) - 1) / 2)) + var(--rot-x-delta, 0deg))) translateZ(var(--radius))`,
             }"
           >
-            <div
+            <button
+              type="button"
               class="dome-gallery-tile-inner"
-              role="button"
-              tabindex="0"
-              :aria-label="item.alt || 'Open image'"
+              :tabindex="i === activeTile ? 0 : -1"
+              :disabled="!item.src"
+              :aria-label="item.alt || '查看图片'"
               @click="onTileClick"
+              @focus="onTileFocus($event, i)"
+              @keydown="onTileKeydown"
               @pointerup="onTilePointerUp"
               @touchend="onTileTouchEnd"
               :style="{
@@ -75,14 +84,14 @@
                 draggable="false"
                 :alt="item.alt"
                 class="dome-gallery-img"
-                loading="lazy"
+                :loading="keyboardBrowsing && i === activeTile ? 'eager' : 'lazy'"
                 decoding="async"
                 :style="{
                   backfaceVisibility: 'hidden',
                   filter: 'var(--image-filter, none)',
                 }"
               />
-            </div>
+            </button>
           </div>
         </div>
       </div>
@@ -118,6 +127,15 @@
       />
 
       <div ref="viewerRef" class="dome-gallery-viewer" :style="{ padding: 'var(--viewer-pad)' }">
+        <button
+          v-if="focusedElement"
+          ref="closePreviewRef"
+          type="button"
+          class="dome-preview-close"
+          @click="closeEnlargedImage"
+        >
+          关闭预览
+        </button>
         <div ref="scrimRef" class="dome-gallery-scrim" :style="{ backdropFilter: 'blur(3px)' }" />
         <div
           ref="frameRef"
@@ -125,12 +143,12 @@
           :style="{ borderRadius: 'var(--enlarge-radius, 32px)' }"
         />
       </div>
-    </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, computed, ref, useTemplateRef, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, computed, ref, useTemplateRef, watch } from 'vue'
 
 interface ImageItem {
   src: string
@@ -219,6 +237,8 @@ const sphereRef = useTemplateRef<HTMLDivElement>('sphereRef')
 const viewerRef = useTemplateRef<HTMLDivElement>('viewerRef')
 const scrimRef = useTemplateRef<HTMLDivElement>('scrimRef')
 const frameRef = useTemplateRef<HTMLDivElement>('frameRef')
+const closePreviewRef = useTemplateRef<HTMLButtonElement>('closePreviewRef')
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 const rotation = ref({ x: 0, y: 0 })
 const startRotation = ref({ x: 0, y: 0 })
@@ -229,12 +249,10 @@ const isOpening = ref(false)
 const focusedElement = ref<HTMLElement | null>(null)
 const originalTilePosition = ref<DOMRect | null>(null)
 const scrollLocked = ref(false)
-const openStartedAt = ref(0)
 const lastDragEndAt = ref(0)
 
 let inertiaAnimationFrame: number | null = null
 let resizeObserver: ResizeObserver | null = null
-let keydownHandler: ((e: KeyboardEvent) => void) | null = null
 let autoRotateAnimationFrame: number | null = null
 let lastAutoRotateTime = 0
 
@@ -304,6 +322,66 @@ function buildItems(pool: (string | ImageItem)[], seg: number) {
 }
 
 const items = computed(() => buildItems(imagesSource.value, props.segments))
+const uniqueTileIndices = computed(() => {
+  const sources = new Set<string>()
+  return items.value.flatMap(({ src }, index) => {
+    if (!src || sources.has(src)) return []
+    sources.add(src)
+    return [index]
+  })
+})
+const selectedTile = ref<number>()
+const activeTile = computed(() =>
+  selectedTile.value !== undefined && items.value[selectedTile.value]?.src
+    ? selectedTile.value
+    : uniqueTileIndices.value[0],
+)
+const keyboardBrowsing = ref(false)
+
+function onGalleryFocusOut(event: FocusEvent) {
+  if (!(event.relatedTarget instanceof Node) || !mainRef.value?.contains(event.relatedTarget)) {
+    keyboardBrowsing.value = false
+  }
+}
+
+function onTileFocus(event: FocusEvent, index: number) {
+  const button = event.currentTarget as HTMLButtonElement
+  selectedTile.value = index
+  if (!button.matches(':focus-visible')) return
+
+  keyboardBrowsing.value = true
+  stopInertia()
+  const tile = items.value[index]
+  if (!tile) return
+  const { rotateX, rotateY } = computeItemBaseRotation(
+    tile.x,
+    tile.y,
+    tile.sizeX,
+    tile.sizeY,
+    props.segments,
+  )
+  rotation.value = { x: -rotateX, y: wrapAngleSigned(-rotateY) }
+  applyTransform(rotation.value.x, rotation.value.y)
+}
+
+function onTileKeydown(event: KeyboardEvent) {
+  const step = ['ArrowRight', 'ArrowDown'].includes(event.key)
+    ? 1
+    : ['ArrowLeft', 'ArrowUp'].includes(event.key)
+      ? -1
+      : 0
+  if (!step) return
+  event.preventDefault()
+  const indices = uniqueTileIndices.value
+  if (!indices.length) return
+  const selectedSource =
+    activeTile.value === undefined ? undefined : items.value[activeTile.value]?.src
+  const position = indices.findIndex((index) => items.value[index]?.src === selectedSource)
+  const next = indices[(position + step + indices.length) % indices.length]
+  sphereRef.value
+    ?.querySelectorAll<HTMLButtonElement>('.dome-gallery-tile-inner')
+    [next]?.focus({ preventScroll: true })
+}
 
 function computeItemBaseRotation(
   offsetX: number,
@@ -397,7 +475,12 @@ const autoRotateStep = (now: number) => {
   lastAutoRotateTime = now
 
   const canSpin =
-    !isDragging.value && !isOpening.value && !focusedElement.value && inertiaAnimationFrame === null
+    !reducedMotion.matches &&
+    !keyboardBrowsing.value &&
+    !isDragging.value &&
+    !isOpening.value &&
+    !focusedElement.value &&
+    inertiaAnimationFrame === null
 
   if (canSpin && deltaMs > 0) {
     const nextY = wrapAngleSigned(rotation.value.y + deltaMs * AUTO_ROTATE_SPEED_DEG_PER_MS)
@@ -491,7 +574,6 @@ const onDragEnd = (e: MouseEvent | TouchEvent) => {
 const openItemFromElement = (el: HTMLElement) => {
   if (isOpening.value) return
   isOpening.value = true
-  openStartedAt.value = performance.now()
   lockScroll()
 
   const parent = el.parentElement
@@ -548,13 +630,16 @@ const openItemFromElement = (el: HTMLElement) => {
   overlay.style.zIndex = '30'
   overlay.style.willChange = 'transform, opacity'
   overlay.style.transformOrigin = 'top left'
-  overlay.style.transition = `transform ${props.enlargeTransitionMs}ms ease, opacity ${props.enlargeTransitionMs}ms ease`
+  const duration = reducedMotion.matches ? 1 : props.enlargeTransitionMs
+  overlay.style.transition = `transform ${duration}ms ease, opacity ${duration}ms ease`
 
   const rawSrc = parent.dataset.src || el.querySelector('img')?.src || ''
   const img = document.createElement('img')
+  img.alt = el.querySelector('img')?.alt || '图片预览'
   img.src = rawSrc
   overlay.appendChild(img)
   viewerRef.value?.appendChild(overlay)
+  void nextTick(() => closePreviewRef.value?.focus({ preventScroll: true }))
 
   const tx0 = tileR.left - frameR.left
   const ty0 = tileR.top - frameR.top
@@ -563,6 +648,7 @@ const openItemFromElement = (el: HTMLElement) => {
   overlay.style.transform = `translate(${tx0}px, ${ty0}px) scale(${sx0}, ${sy0})`
 
   requestAnimationFrame(() => {
+    if (!overlay.isConnected) return
     overlay.style.opacity = '1'
     overlay.style.transform = 'translate(0px, 0px) scale(1,1)'
     rootRef.value?.setAttribute('data-enlarging', 'true')
@@ -585,7 +671,7 @@ const openItemFromElement = (el: HTMLElement) => {
       overlay.style.width = `${frameR.width}px`
       overlay.style.height = `${frameR.height}px`
       void overlay.offsetWidth
-      overlay.style.transition = `left ${props.enlargeTransitionMs}ms ease, top ${props.enlargeTransitionMs}ms ease, width ${props.enlargeTransitionMs}ms ease, height ${props.enlargeTransitionMs}ms ease`
+      overlay.style.transition = `left ${duration}ms ease, top ${duration}ms ease, width ${duration}ms ease, height ${duration}ms ease`
       const centeredLeft = frameR.left - mainR.left + (frameR.width - newRect.width) / 2
       const centeredTop = frameR.top - mainR.top + (frameR.height - newRect.height) / 2
       requestAnimationFrame(() => {
@@ -605,7 +691,6 @@ const openItemFromElement = (el: HTMLElement) => {
 }
 
 const closeEnlargedImage = () => {
-  if (performance.now() - openStartedAt.value < 250) return
   const el = focusedElement.value
   if (!el) return
   const parent = el.parentElement
@@ -622,6 +707,7 @@ const closeEnlargedImage = () => {
     el.style.visibility = ''
     el.style.zIndex = '0'
     focusedElement.value = null
+    void nextTick(() => el.focus({ preventScroll: true }))
     rootRef.value?.removeAttribute('data-enlarging')
     scrimRef.value?.classList.add('dome-scrim-hidden')
     scrimRef.value?.classList.remove('dome-scrim-visible')
@@ -650,7 +736,8 @@ const closeEnlargedImage = () => {
 
   const animatingOverlay = document.createElement('div')
   animatingOverlay.className = 'enlarge-closing'
-  animatingOverlay.style.cssText = `position:absolute;left:${overlayRelativeToRoot.left}px;top:${overlayRelativeToRoot.top}px;width:${overlayRelativeToRoot.width}px;height:${overlayRelativeToRoot.height}px;z-index:9999;border-radius: var(--enlarge-radius, 32px);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:all ${props.enlargeTransitionMs}ms ease-out;pointer-events:none;margin:0;transform:none;`
+  const duration = reducedMotion.matches ? 1 : props.enlargeTransitionMs
+  animatingOverlay.style.cssText = `position:absolute;left:${overlayRelativeToRoot.left}px;top:${overlayRelativeToRoot.top}px;width:${overlayRelativeToRoot.width}px;height:${overlayRelativeToRoot.height}px;z-index:9999;border-radius: var(--enlarge-radius, 32px);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:all ${duration}ms ease-out;pointer-events:none;margin:0;transform:none;`
 
   const originalImg = overlay.querySelector('img')
   if (originalImg) {
@@ -683,21 +770,25 @@ const closeEnlargedImage = () => {
       el.style.visibility = ''
       el.style.opacity = '0'
       el.style.zIndex = '0'
-      focusedElement.value = null
       rootRef.value?.removeAttribute('data-enlarging')
       scrimRef.value?.classList.add('dome-scrim-hidden')
       scrimRef.value?.classList.remove('dome-scrim-visible')
       requestAnimationFrame(() => {
         parent.style.transition = ''
-        el.style.transition = 'opacity 300ms ease-out'
+        el.style.transition = reducedMotion.matches ? 'none' : 'opacity 300ms ease-out'
         requestAnimationFrame(() => {
           el.style.opacity = '1'
-          setTimeout(() => {
-            el.style.transition = ''
-            el.style.opacity = ''
-            isOpening.value = false
-            unlockScroll()
-          }, 300)
+          setTimeout(
+            () => {
+              el.style.transition = ''
+              el.style.opacity = ''
+              isOpening.value = false
+              focusedElement.value = null
+              unlockScroll()
+              void nextTick(() => el.focus({ preventScroll: true }))
+            },
+            reducedMotion.matches ? 0 : 300,
+          )
         })
       })
     })
@@ -815,13 +906,6 @@ onMounted(() => {
   if (scrim) {
     scrim.addEventListener('click', closeEnlargedImage)
   }
-
-  keydownHandler = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      closeEnlargedImage()
-    }
-  }
-  window.addEventListener('keydown', keydownHandler)
 })
 
 onUnmounted(() => {
@@ -847,12 +931,7 @@ onUnmounted(() => {
   window.removeEventListener('touchmove', onDragMove)
   window.removeEventListener('mouseup', onDragEnd)
   window.removeEventListener('touchend', onDragEnd)
-
-  if (keydownHandler) {
-    window.removeEventListener('keydown', keydownHandler)
-  }
-
-  document.body.classList.remove('overflow-hidden')
+  unlockScroll()
 })
 
 watch(rotation, (newRotation) => {
@@ -916,7 +995,42 @@ watch(rotation, (newRotation) => {
   cursor: pointer;
   pointer-events: auto;
   transform: translateZ(0);
-  outline: none;
+  border: 0;
+  padding: 0;
+}
+
+.dome-gallery-tile-inner:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--color-text-primary);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--color-bg-primary);
+  pointer-events: none;
+}
+
+.dome-preview-close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 31;
+  min-height: 44px;
+  padding-inline: 12px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  border: 1px solid currentColor;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.dome-preview-close:hover,
+.dome-preview-close:active {
+  background: var(--color-bg-secondary);
+}
+
+.dome-preview-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 .dome-gallery-img {
@@ -1009,6 +1123,14 @@ watch(rotation, (newRotation) => {
   height: 100%;
   aspect-ratio: 1 / 1;
   display: flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dome-gallery-tile,
+  .dome-gallery-tile-inner,
+  .dome-gallery-scrim {
+    transition: none;
+  }
 }
 
 @media (max-width: 1px) {

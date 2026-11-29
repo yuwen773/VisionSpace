@@ -496,7 +496,10 @@ const universeImages = [
   'photo-1465056836041-7f43ac27dcb5',
 ]
 
-const domeImages = universeImages.map((id) => img(id, 800))
+const domeImages = universeImages.map((id, index) => ({
+  src: img(id, 800),
+  alt: '视觉宇宙作品 ' + (index + 1),
+}))
 
 const chatImages = [
   { id: 'photo-1475924156734-496f6cac6ec1', alt: '暖色黄昏的水面', tag: 'WARM · 01' },

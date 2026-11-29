@@ -7,10 +7,8 @@ import '@/utils/copy-code'
 import '@/styles/code-theme.css'
 
 // 引入antDesignVue
-import Antd, { message } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
 import 'ant-design-vue/dist/reset.css'
-import VueCropper from 'vue-cropper'
-import 'vue-cropper/dist/index.css'
 
 // 引入主题管理 - 预加载两个主题的 CSS
 import '@/styles/global.css'
@@ -28,8 +26,6 @@ const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
-app.use(Antd)
-app.use(VueCropper)
 
 // 初始化主题（必须在 mount 之前，避免 FOUC）
 const { initTheme } = useTheme()

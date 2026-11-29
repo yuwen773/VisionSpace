@@ -7,6 +7,8 @@
     :placeholder="placeholder"
     size="large"
     :autocomplete="autocomplete"
+    :aria-invalid="error ? 'true' : undefined"
+    :aria-describedby="error ? `${id}-error` : undefined"
   >
     <template v-if="type === 'password'" #suffix>
       <button
@@ -21,6 +23,7 @@
       </button>
     </template>
   </a-input>
+  <p v-if="error" :id="`${id}-error`" class="field-error">{{ error }}</p>
 </template>
 
 <script setup lang="ts">
@@ -38,6 +41,7 @@ const props = withDefaults(
     type?: 'text' | 'password'
     placeholder?: string
     autocomplete?: string
+    error?: string
     /** 无障碍文案里的对象名，省略时用 label */
     revealLabel?: string
   }>(),
@@ -61,6 +65,13 @@ const inputType = computed(() =>
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--color-text-secondary);
+}
+
+.field-error {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-error);
 }
 
 /* 自绘的密码可见性切换：antd 自带图标 tabindex=-1，键盘无法操作 */

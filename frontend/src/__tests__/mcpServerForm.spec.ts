@@ -1,22 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { config, shallowMount } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import McpServerForm from '@/components/agent/settings/McpServerForm.vue'
 
-// 只验证能力开关如何影响模板与默认类型，不需要真实的 Ant Design 组件：
-// 全局不注册 Antd，未解析的 a-* 标签会原样渲染，正好可以直接断言属性。
-config.global.renderStubDefaultSlot = true
-
-const textareaStub = defineComponent({
-  props: { value: { type: String, default: '' } },
-  setup: (props) => () => h('textarea', { value: props.value }),
-})
-
 function mountForm(props: { mode: 'create'; initMode?: 'form' | 'json'; stdioDisabled: boolean }) {
-  return shallowMount(McpServerForm, {
-    props,
-    global: { stubs: { 'a-textarea': textareaStub } },
-  })
+  return mount(McpServerForm, { props })
 }
 
 describe('MCP 服务表单与部署能力一致', () => {
@@ -43,7 +31,7 @@ describe('MCP 服务表单与部署能力一致', () => {
 
   it('STDIO 被禁用时默认落到远程类型，不展示本地进程字段', () => {
     const wrapper = mountForm({ mode: 'create', stdioDisabled: true })
-    const labels = wrapper.findAll('a-form-item').map((item) => item.attributes('label'))
+    const labels = wrapper.findAll('label').map((item) => item.text())
 
     expect(wrapper.text()).toContain('当前部署不支持 STDIO')
     expect(labels).toContain('URL')

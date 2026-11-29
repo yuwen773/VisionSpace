@@ -5,35 +5,73 @@
       class="layout-scrim"
       :class="{ show: !leftCollapsed || rightExpanded }"
       aria-hidden="true"
+      @mousedown.prevent
       @click="emit('closeOverlays')"
     />
 
     <!-- 左栏：历史列表 -->
-    <aside class="layout-left" :class="{ collapsed: leftCollapsed }">
+    <aside
+      id="agent-history-panel"
+      ref="leftPanel"
+      class="layout-left"
+      :class="{ collapsed: leftCollapsed }"
+      :inert="leftCollapsed"
+      aria-label="对话历史"
+    >
       <slot name="left" />
     </aside>
 
     <!-- 中间：消息+输入 -->
-    <main class="layout-center">
+    <div class="layout-center">
       <slot name="center" />
-    </main>
+    </div>
 
     <!-- 右栏：资源面板 -->
-    <aside class="layout-right" :class="{ expanded: rightExpanded }">
+    <aside
+      id="agent-resource-panel"
+      ref="rightPanel"
+      class="layout-right"
+      :class="{ expanded: rightExpanded }"
+      :inert="!rightExpanded"
+      aria-label="资源"
+    >
       <slot name="right" />
     </aside>
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { ref, watch } from 'vue'
+
+const props = defineProps<{
   leftCollapsed?: boolean
   rightExpanded?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'closeOverlays'): void
+  (e: 'restoreFocus', panel: 'left' | 'right'): void
 }>()
+
+const leftPanel = ref<HTMLElement | null>(null)
+const rightPanel = ref<HTMLElement | null>(null)
+
+watch(
+  () => props.leftCollapsed,
+  (collapsed) => {
+    if (collapsed && leftPanel.value?.contains(document.activeElement)) {
+      emit('restoreFocus', 'left')
+    }
+  },
+)
+watch(
+  () => props.rightExpanded,
+  (expanded) => {
+    if (!expanded && rightPanel.value?.contains(document.activeElement)) {
+      emit('restoreFocus', 'right')
+    }
+  },
+)
 </script>
 
 <style scoped>
@@ -88,6 +126,13 @@ const emit = defineEmits<{
 
 .layout-right.expanded {
   width: 340px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout-left,
+  .layout-right {
+    transition: none;
+  }
 }
 
 @media (max-width: 1280px) {

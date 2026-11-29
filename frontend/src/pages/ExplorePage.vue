@@ -166,25 +166,29 @@
               :style="{
                 animationDelay: `${(((pictureIndex.get(String(picture.id)) ?? 0) % 12) * 0.05).toFixed(2)}s`,
               }"
-              role="link"
-              tabindex="0"
-              :aria-label="`查看作品：${picture.name}`"
-              @click="handlePictureClick(picture)"
-              @keydown="onCardKeydown($event, picture)"
             >
               <div class="item-image-wrap" :style="{ paddingBottom: pictureAspectRatio(picture) }">
                 <div v-if="!isLoaded(picture)" class="item-skeleton"></div>
+                <span v-else-if="isFailed(picture)" class="item-fallback">图片加载失败</span>
                 <img
-                  :src="pictureImageSrc(picture)"
                   :alt="picture.name"
                   class="item-image"
                   :class="{ loaded: isLoaded(picture), 'is-error': isFailed(picture) }"
-                  loading="lazy"
+                  :data-priority-id="picture.id"
+                  :fetchpriority="String(picture.id) === priorityImage ? 'high' : undefined"
+                  :loading="eagerImages.has(String(picture.id)) ? 'eager' : 'lazy'"
+                  :src="initialImagePolicyReady ? pictureImageSrc(picture) : undefined"
                   decoding="async"
                   @load="onImageLoad(picture.id)"
                   @error="onImageError(picture.id)"
                 />
                 <div class="item-overlay">
+                  <RouterLink
+                    class="item-link"
+                    :to="{ name: 'PictureDetail', params: { id: picture.id } }"
+                    :aria-label="'查看作品：' + picture.name"
+                    @click="reportPictureClick($event, picture)"
+                  />
                   <span class="item-index mono">{{ pictureNumber(picture.id) }}</span>
                   <div class="overlay-content">
                     <h3 class="item-title">{{ picture.name }}</h3>
@@ -201,7 +205,7 @@
                       :class="{ 'is-liked': isLiked(picture) }"
                       :aria-pressed="isLiked(picture)"
                       :aria-label="isLiked(picture) ? '取消喜欢' : '喜欢'"
-                      @click.stop="toggleLike(picture)"
+                      @click="toggleLike(picture)"
                     >
                       <svg
                         width="15"
@@ -222,7 +226,7 @@
                       type="button"
                       class="action-btn"
                       aria-label="复制作品链接"
-                      @click.stop="sharePicture(picture)"
+                      @click="sharePicture(picture)"
                     >
                       <svg
                         width="15"
@@ -398,7 +402,7 @@
 
 <script setup lang="ts">
 import EditorialAtmosphere from '@/components/EditorialAtmosphere.vue'
-import { computed, onMounted, onUnmounted, ref, type ComponentPublicInstance } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ActionSourceEnum,
@@ -467,6 +471,32 @@ let loadToken = 0
 const loadedImages = ref<Set<string>>(new Set())
 const failedImages = ref<Set<string>>(new Set())
 const likedIds = ref<Set<string>>(new Set())
+const eagerImages = ref(new Set<string>())
+const priorityImage = ref<string>()
+const initialImagePolicyReady = ref(false)
+
+watch(
+  () => pictureList.value.length,
+  (count) => {
+    if (!count || !galleryRef.value || initialImagePolicyReady.value) return
+    let largestVisibleArea = 0
+    for (const image of galleryRef.value.querySelectorAll<HTMLImageElement>('[data-priority-id]')) {
+      const id = image.dataset.priorityId
+      if (!id) continue
+      const rect = image.getBoundingClientRect()
+      const width = Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0)
+      const height = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)
+      if (width <= 0 || height <= 0) continue
+      eagerImages.value.add(id)
+      if (width * height > largestVisibleArea) {
+        largestVisibleArea = width * height
+        priorityImage.value = id
+      }
+    }
+    initialImagePolicyReady.value = true
+  },
+  { flush: 'post' },
+)
 
 // 检索结果分页（公开图库接口）
 const PAGE_SIZE = 24
@@ -865,22 +895,12 @@ const goToUpload = () => {
   router.push('/add_picture')
 }
 
-const handlePictureClick = async (picture: ExplorePicture) => {
+const reportPictureClick = (event: MouseEvent, picture: ExplorePicture) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   const numericId = toId(String(picture.id))
   if (numericId !== undefined) {
-    await reportAction(numericId, ActionTypeEnum.CLICK, ActionSourceEnum.HOME_RECOMMEND)
+    void reportAction(numericId, ActionTypeEnum.CLICK, ActionSourceEnum.HOME_RECOMMEND)
   }
-  router.push(`/picture/${picture.id}`)
-}
-
-/**
- * 卡片获得焦点时按回车/空格才进入详情，避免卡片内按钮的按键冒泡触发跳转
- */
-const onCardKeydown = (event: KeyboardEvent, picture: ExplorePicture) => {
-  if (event.target !== event.currentTarget) return
-  if (event.key !== 'Enter' && event.key !== ' ') return
-  event.preventDefault()
-  handlePictureClick(picture)
 }
 
 /**
@@ -1553,8 +1573,6 @@ onUnmounted(() => {
 
 .gallery-item {
   position: relative;
-  outline: none;
-  cursor: pointer;
   animation: ex-item-in 0.7s var(--ex-ease) both;
 }
 
@@ -1592,7 +1610,7 @@ onUnmounted(() => {
   box-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.85);
 }
 
-.gallery-item:focus-visible .item-image-wrap {
+.gallery-item:has(.item-link:focus-visible) .item-image-wrap {
   outline: 2px solid var(--ex-violet);
   outline-offset: 3px;
 }
@@ -1637,8 +1655,22 @@ onUnmounted(() => {
 }
 
 .gallery-item:hover .item-image,
-.gallery-item:focus-visible .item-image {
+.gallery-item:has(.item-link:focus-visible) .item-image {
   transform: scale(1.05);
+}
+
+.item-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.item-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-primary);
 }
 
 .item-overlay {
@@ -1659,7 +1691,6 @@ onUnmounted(() => {
 }
 
 .gallery-item:hover .item-overlay,
-.gallery-item:focus-visible .item-overlay,
 .gallery-item:focus-within .item-overlay {
   opacity: 1;
 }
@@ -1712,6 +1743,8 @@ onUnmounted(() => {
 }
 
 .action-btn {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 34px;
@@ -1760,9 +1793,21 @@ onUnmounted(() => {
     );
   }
 
-  .item-index,
-  .overlay-actions {
+  .item-index {
     display: none;
+  }
+
+  .overlay-actions {
+    position: absolute;
+    inset-inline-end: 14px;
+    inset-block-start: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .overlay-actions:focus-within {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .item-title {
@@ -2216,7 +2261,7 @@ onUnmounted(() => {
   }
 
   .gallery-item:hover .item-image,
-  .gallery-item:focus-visible .item-image {
+  .gallery-item:has(.item-link:focus-visible) .item-image {
     transform: none;
   }
 }

@@ -7,15 +7,19 @@
     quote-second="寻找共鸣"
   >
     <a-form
+      id="login-form"
       :model="formState"
       name="login"
       autocomplete="on"
       class="auth-form"
       @finish="handleSubmit"
+      @validate="updateFieldError"
+      @finish-failed="focusFirstError"
     >
-      <a-form-item name="userAccount" :rules="[{ required: true, message: '请输入账号' }]">
+      <a-form-item help="" name="userAccount" :rules="[{ required: true, message: '请输入账号' }]">
         <AuthTextField
           id="login-account"
+          :error="errors.userAccount"
           v-model="formState.userAccount"
           label="账号"
           placeholder="输入你的账号"
@@ -24,6 +28,7 @@
       </a-form-item>
 
       <a-form-item
+        help=""
         name="userPassword"
         :rules="[
           { required: true, message: '请输入密码' },
@@ -32,6 +37,7 @@
       >
         <AuthTextField
           id="login-password"
+          :error="errors.userPassword"
           v-model="formState.userPassword"
           label="密码"
           type="password"
@@ -58,6 +64,7 @@ import { useLoginUserStore } from '@/stores/userLogin.ts'
 import { userLoginUsingPost } from '@/api/userController.ts'
 import { message } from 'ant-design-vue'
 import router from '@/router'
+import { useAuthValidation } from '@/composables/useAuthValidation'
 import AuthShell from '@/components/auth/AuthShell.vue'
 import AuthTextField from '@/components/auth/AuthTextField.vue'
 import AuthSubmitButton from '@/components/auth/AuthSubmitButton.vue'
@@ -69,6 +76,7 @@ const formState = reactive<API.UserLoginRequest>({
 
 const loginUserStore = useLoginUserStore()
 const submitting = ref(false)
+const { errors, updateFieldError, focusFirstError } = useAuthValidation('login-form')
 
 const handleSubmit = async (values: any) => {
   if (submitting.value) return

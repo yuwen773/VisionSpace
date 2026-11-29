@@ -4,6 +4,7 @@
       :left-collapsed="leftCollapsed"
       :right-expanded="resourcePanelVisible"
       @close-overlays="closeOverlays"
+      @restore-focus="restorePanelFocus"
     >
       <!-- 左栏 -->
       <template #left>
@@ -22,8 +23,11 @@
         <!-- 左折叠按钮组 -->
         <div v-if="leftCollapsed" class="collapsed-actions">
           <button
+            ref="leftPanelToggle"
             class="toggle-left-btn"
-            @click="leftCollapsed = false"
+            aria-expanded="false"
+            aria-controls="agent-history-panel"
+            @click="expandPanel($event, 'left')"
             aria-label="展开侧边栏"
             title="展开侧边栏"
           >
@@ -64,9 +68,12 @@
 
         <!-- 右栏切换按钮 -->
         <button
+          ref="rightPanelToggle"
           class="toggle-right-btn"
+          :aria-expanded="resourcePanelVisible"
+          aria-controls="agent-resource-panel"
           :class="{ active: resourcePanelVisible }"
-          @click="resourcePanelVisible = !resourcePanelVisible"
+          @click="expandPanel($event, 'right')"
           aria-label="切换资源面板"
           title="资源面板"
         >
@@ -188,7 +195,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import AgentChatLayout from '@/components/agent/AgentChatLayout.vue'
 import type { HistoryItem } from '@/components/agent/LeftSidebar.vue'
@@ -259,6 +266,27 @@ const currentThreadId = ref('')
 // 窄屏默认收起历史栏，避免侧栏抽屉把消息区压成窄缝
 const leftCollapsed = ref(isNarrowViewport())
 const resourcePanelVisible = ref(false)
+const leftPanelToggle = ref<HTMLButtonElement | null>(null)
+const rightPanelToggle = ref<HTMLButtonElement | null>(null)
+
+async function expandPanel(event: MouseEvent, panel: 'left' | 'right') {
+  const control = event.currentTarget as HTMLButtonElement
+  const target = control.getAttribute('aria-controls')
+  if (panel === 'left') {
+    leftCollapsed.value = false
+  } else {
+    resourcePanelVisible.value = !resourcePanelVisible.value
+    if (!resourcePanelVisible.value) return
+  }
+  await nextTick()
+  if (target) document.getElementById(target)?.querySelector('button')?.focus()
+}
+
+async function restorePanelFocus(panel: 'left' | 'right') {
+  await nextTick()
+  const toggle = panel === 'left' ? leftPanelToggle.value : rightPanelToggle.value
+  toggle?.focus()
+}
 const panelImages = ref<ImageResource[]>([])
 const panelLinks = ref<LinkResource[]>([])
 const todoListExpanded = ref(false)
