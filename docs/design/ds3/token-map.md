@@ -1,0 +1,149 @@
+# 新旧设计系统映射 · DS3 候选
+
+状态：`CANDIDATE_BASELINE` · 2026-11-29 · 依据 `DESIGN.md`（DS3 候选契约）与仓库真实前端源码核对。
+
+判定口径：
+
+- **KEEP** — 现状可保留，按新规范改名或换值即可。
+- **ADAPT** — 需适配（保留结构，改视觉/参数/断点）。
+- **REPLACE** — 需替换（语义或结构不同，不能直接改名）。
+- **DEPRECATE** — 后续废弃（新规范明确否决或无使用场景）。
+
+本文件只建立映射，**不迁移任何业务代码**。实现属于 VDS-31。
+
+---
+
+## 1. CSS Variables / Token
+
+现状来源：
+
+| 文件 | 选择器 | 规模 | 特征 |
+|---|---|---|---|
+| `frontend/src/styles/design-tokens.css` | `.theme-aurora` | 273 行 / 约 180 个变量 | `--color-*`（蓝紫 10 级色阶 + nebula/star）、`--space-*`(rem)、`--radius-*`(rem)、`--shadow-*`（含 glow）、`--font-*`/`--text-*`/`--leading-*`、`--gradient-*`、`--glass-*`、`--z-*`、`--transition-*`、`--ease-*`、`--container-*` |
+| `frontend/src/styles/design-tokens-ziyan.css` | `.theme-pop` | 约 190 个变量 | 同名主干 + `--bg-*`/`--border-*`/`--container-*` 混用 + `--color-gray-50..900` + `--color-{violet,rose,sky,mint,coral,grape,sunshine,off-white}` 亮色族 + `--pattern-dots/grid` + `--shadow-pop*` |
+| `global.css` / `global-ziyan.css` | 页面级全局样式 | — | 主题内基础排版与布局 |
+| `antd-theme.css` / `antd-theme-ziyan.css` | `.theme-aurora` / `.theme-pop` | — | Ant Design `--ant-*` 变量覆盖 |
+| `admin-theme.css` / `code-theme.css` / `signature.css` / `award-page.css` | 局部 | — | 管理端 / 代码块 / 签名 / 获奖页专属 |
+
+新规范来源：`DESIGN.md` 根 YAML（唯一数值源）+ `docs/design/ds3/tokens.css`（派生候选，非生产映射）。
+
+| 现有 Token | 新 Token | 判定 | 说明 |
+|---|---|---|---|
+| `--color-bg-primary/secondary/tertiary/elevated/hover/active` | `--vs-canvas` / `--vs-surface` / `--vs-raised` | **REPLACE** | 三层底色语义重划；hover/active 属交互态，新规范落在组件状态而非底色 token |
+| `--bg-primary/secondary/tertiary/card/hover/active`（紫漾侧同义异名） | 同上 | **REPLACE** | 同一语义两种命名，必须收敛到一套 |
+| `--color-text-primary` | `--vs-ink` | REPLACE | 值换新（`#17182A` / `#F5F5FC`） |
+| `--color-text-secondary` | `--vs-muted` | REPLACE | 同上 |
+| `--color-text-tertiary` | `--vs-placeholder` | REPLACE | 新规范把“占位/弱提示”提到一等语义 |
+| `--color-text-disabled` | （无对应） | **待裁决** | 新规范明确“禁用态不能用来呈现仍需阅读的唯一信息”，未给禁用 token。需在 VDS-31 补 `--vs-ink-disabled` 或统一走 `opacity` |
+| `--color-text-inverse` / `--color-text-on-primary` | `--vs-on-accent` | REPLACE | 语义收敛为“强调色上的文字” |
+| `--color-border-subtle/default/strong` | `--vs-rule` | REPLACE | 装饰分割线 |
+| （无） | `--vs-control-border` | **ADAPT（新增）** | 新规范要求“必要可辨识控件边界”独立于装饰分割 |
+| （无） | `--vs-focus` | **ADAPT（新增）** | 2px 焦点轮廓专用色，现靠浏览器默认或 `--ant-*` 混用 |
+| `--color-primary-50..900`（蓝） | `--vs-accent` | **REPLACE** | 蓝色主色 `#2268f5` → 紫 `#6D28D9`（浅）/ `#C4B5FD`（深） |
+| `--color-secondary-50..900`（紫） | `--vs-accent-hover/pressed` | REPLACE | 10 级色阶无使用场景，折叠为 3 态 |
+| `--color-accent-pink/cyan/purple(-light/-dark)` | （无） | **DEPRECATE** | 新规范“紫色为唯一常规交互强调色”，青/蓝/粉只允许出现在品牌艺术或功能状态 |
+| `--color-nebula-*` / `--color-star-*` | （无） | **DEPRECATE** | 星空装饰方向被新规范否决 |
+| `--gradient-aurora/aurora-subtle/deep-space/cosmic/mesh/card/card-hover/glow-*` | （无，材质层另算） | **DEPRECATE** | “全屏发光 / 紫色滤镜”属 MUST NOT |
+| `--gradient-pop/cream/rose/violet/sunset`（紫漾） | （无） | **DEPRECATE** | 同上 |
+| `--pattern-dots/pattern-dots-subtle/pattern-grid` | （无） | **DEPRECATE** | 旧 Pop Art 纹理，与“内容优先”冲突 |
+| `--shadow-glow-sm/md/lg/purple/cyan/pink` | （无） | **DEPRECATE** | 霓虹光晕不能代替边界（`DESIGN.md` Elevation & Depth） |
+| `--shadow-sm/md/lg/xl/2xl/inner` | S1/S2/S3（`materials.md`） | **REPLACE** | 新候选：`0 2px 8px` / `0 8px 24px` / `0 16px 40px`，浅深两套 rgba |
+| `--shadow-pop/pop-lg`（紫漾） | 同上 | REPLACE | 同上 |
+| `--glass-bg` / `--glass-bg-light` | G1/G2/G3 的 `rgba(var(--glass-rgb), α)` | **REPLACE** | 现为固定深蓝底；新规范主题内填色必须跟随 `--vs-surface`/`--vs-canvas` |
+| `--glass-blur` (20px/180%) / `--glass-blur-light` (12px/150%) | G1 `blur(8px) saturate(115%)`、G2 `blur(16px) saturate(125%)`、G3 `blur(12px) saturate(140%)` | **REPLACE** | 新规范限定四级材质，禁止叠套 blur |
+| `--space-1..32`（rem，4px 基数） | `--vs-space-4..80`（px，4px 基数） | **ADAPT** | 数值等价，直接换算；命名字改为语义（`space-4`=4px … `space-80`=80px），旧 `space-32`=128px 无对应 |
+| `--radius-xs..3xl/full`（rem） | `--vs-radius-none/xs/sm/md/lg/xl/brand/pill`（px） | **REPLACE** | **取值位移**：旧 md=8px → 新 md=12px；旧 sm=6px → 新 sm=8px；旧 lg=12px → 新 lg=16px；旧 xl=16px → 新 xl=24px；旧 2xl=24px → 新 brand=32px；9999px → pill=999px。不可只改名 |
+| `--text-xs..7xl`（12–72px 七级） | `--vs-type-caption/body/body-large/title/section-title/page-title/hero(-mobile)` | **REPLACE** | 新规范上限 hero 44/32、page-title 24/32；旧 36–72px 巨型层级整体废弃 |
+| `--font-display: Fredoka` / `--font-brand: KaushanScript` | （无） | **DEPRECATE** | 新规范禁止手写体/品牌装饰字 |
+| `--font-body: Nunito` | `--vs-type-*`（Inter + Noto Sans SC） | **REPLACE** | 字体族与字重分级都变 |
+| `--font-heading` / `--font-semibold` / `--font-bold` / `--font-extrabold` | `--vs-type-*` 内联字重（400/500/600） | REPLACE | 700+ 仅限有限品牌场景 |
+| `--font-mono: JetBrains Mono` | `--vs-type-code` | **KEEP** | 同字体，13px/20px |
+| `--leading-tight..loose` | 写在 `--vs-type-*` 内 | KEEP（合并） | 合并进排版 token |
+| `--transition-fast/base/slow/slower` | hover 120 / pressed 80 / focus 150 / 状态 200 / 浮层进 200 出 150 | **ADAPT** | `fast(150)`/`base(200)` 可留；需补 120/80 与浮层退出 150 |
+| `--ease-in/out/in-out/spring/bounce` | 同名 | **KEEP** | 新规范推荐 ease-out，现有 `--ease-out` 可用；spring/bounce 无使用场景（可选保留） |
+| `--z-dropdown..tooltip` | 同名 | **KEEP** | 与 Ant Design 层级一致，无需变 |
+| `--container-sm..2xl` | 同名 | **KEEP** | 桌面边距由 Layout 规则约束，容器宽度不变 |
+| `--color-success/warning/error/info`(+light/bg) | `--vs-success/warning/danger/info` | **REPLACE**（值） / KEEP（语义） | 值全换：浅 `#047857/#92400E/#B91C1C/#1D4ED8`，深 `#6EE7B7/#FCD34D/#FCA5A5/#93C5FD`；`error` → `danger` 改名 |
+| （无） | `--vs-accent-soft` | **ADAPT（新增）** | 选中态 chip 底色，浅 `#EDE5FF` / 深 `#352653` |
+| （无） | `--glass-rgb` / `--shadow-rgb` | **ADAPT（新增）** | 材质层需要 RGB 三元组才能拼 `rgba()`；注意 `--glass-rgb` 是**填充色**，不是底图透光率 |
+
+## 2. 主题切换机制
+
+| 现状（工程事实） | 新规范 | 判定 |
+|---|---|---|
+| `frontend/src/composables/useTheme.ts`：`ThemeType = 'aurora' \| 'pop'`，通过 `<html>` 上的 class 切换；`localStorage` key `ycloud-theme`；无用户选择时跟随 `prefers-color-scheme`（深→aurora / 浅→pop），默认值 `'pop'` | `docs/design/ds3/tokens.css` 用 `:root`（浅）+ `[data-theme="dark"]`（深）；`lab.html` 用 `document.documentElement.dataset.theme` | **ADAPT** |
+| 主题 id 与显示名：`aurora` = 极光（暗）、`pop` = 紫漾（浅） | 新规范命名：紫漾 = Light、极光 = Dark | **KEEP**（id 与中文名一致，仅 Light/Dark 标注需补） |
+| `THEMES` 描述文案：“暗色科技风格”“梦幻紫粉风格” | 新规范描述为“克制光影、现代无衬线、内容优先” | **ADAPT**（文案） |
+| 无首访强制主题规则 | 落地页首访强制极光（历史约定） | **ADAPT**（需产品确认是否保留） |
+
+要点：`docs/design/ds3/tokens.css` 的 `:root` + `[data-theme="dark"]` 是**实验脚手架**，不能直接落到生产——它会让浅色 token 在 `pop` 之外也生效。落地时应把新 token 挂到既有 `.theme-pop` / `.theme-aurora` 两个 class 上，保留 `useTheme` 现有 class 机制、localStorage key 与系统偏好回退（避免两套切换机制并存）。`data-theme` 属性仅在 lab 内使用。
+
+## 3. 字体与排版
+
+| 现状 | 新规范 | 判定 |
+|---|---|---|
+| `frontend/index.html` 引入 Google Fonts：`Fredoka`、`Nunito`、`JetBrains Mono`、`Noto Serif SC`、`Noto Sans SC`（`fonts.googleapis.cn`） | Inter 优先（拉丁）+ Noto Sans SC / PingFang SC / Microsoft YaHei 承载中文；等宽仅用于代码 | **ADAPT** |
+| `--font-display` 衬线（`Noto Serif SC`）用于标题 | 禁止大衬线、等宽眉标 | **DEPRECATE** |
+| 页面字号阶梯 `--text-xs..7xl` | `--vs-type-*` 语义层级（caption 12 / body 14 / body-large 16 / title 16 / section-title 18 / page-title 24 / hero 44、移动 hero 32） | **REPLACE** |
+| `Noto Serif SC` / `Fredoka` / `Nunito` 的网络请求 | 新规范“不得默认下载额外大字体包” | **DEPRECATE**（移除请求） |
+| — | Inter 400/500/600 | **待裁决**：Inter 是新增外部字体请求，需确认首屏性能预算与许可（OFL）后再引入；否则先用系统 UI 栈 `system-ui` 兜底 |
+
+## 4. 全局布局
+
+| 现状 | 新规范 | 判定 |
+|---|---|---|
+| `components/GlobalHeader.vue` + `components/GlobalFooter.vue`；页头吸顶（`.layout-header`），`#basicLayout` 用 `overflow-x: clip` 防止横向裁切 | 单一定局导航：品牌左 / 探索·空间·SpaceMind 中 / 用户操作右；默认高 60px，悬浮外边距 12–24px；Workspace 可贴顶；<768 底部导航 | **ADAPT** |
+| 现有导航项：首页、探索、✦ SpaceMind、创建图片、创建空间、私人空间、团队空间、用户菜单、主题切换 | 新规范要求导航只显示真实可用入口，创作类附加入口需产品授权 | **ADAPT**（保留现有真实功能入口；“创建图片/创建空间”是否留在全局导航待产品确认） |
+| 19 个页面路由（`pages/*.vue`），Explore / SpaceDetail / PictureDetail / MySpace / AgentChat / UserCenter / Auth / Admin 等 | `surfaces.md` 九类表面契约，与现有路由一一对应 | **KEEP**（路由与权限契约不变） |
+| 桌面侧栏 224px / 可折叠 64px | 新规范数值一致 | **KEEP** |
+| — | 移动底部导航（探索、空间、SpaceMind、我的） | **ADAPT（缺口）**：`GlobalHeader.vue` 现有移动端为抽屉菜单，不是底部导航 |
+
+## 5. Ant Design Vue 主题配置
+
+| 现状 | 新规范 | 判定 |
+|---|---|---|
+| `ant-design-vue@4.2.6`；**无** `ConfigProvider` token 配置（`main.ts` 只 `import Antd, { message }` + `reset.css`） | 组件走新 token | **ADAPT** |
+| 主题靠 CSS 变量覆盖：`styles/antd-theme.css`（`.theme-aurora`，`--ant-primary-color: #2268f5`）+ `styles/antd-theme-ziyan.css`（`.theme-pop`） | `--vs-*` 为唯一数值源 | **REPLACE**（主色值）+ **ADAPT**（机制） |
+| `--ant-*` 覆盖只覆盖部分组件 | 需要覆盖浮层（Modal / Drawer / Message / Tooltip / Select 下拉） | **待验证**：antd 4.2.6 的 CSS 变量方案对浮层内部样式覆盖不完整，可能需要引入 `ConfigProvider` + `darkAlgorithm`（深色主题）作为补充；需在 VDS-31 用实测确认，本轮未验证 |
+| `message` 直接从 antd 引入 | Toast 只承载辅助信息 | **KEEP**（用法约束） |
+
+## 6. 共享组件
+
+现状：`frontend/src/components/` 共 53 个 `.vue`。**不新建 UI 框架**，优先复用 antd + 既有组件。
+
+| 目标组件 | 现状可复用实现 | 判定 | VDS-31 最小动作 |
+|---|---|---|---|
+| Button | antd `a-button`（无自有封装） | KEEP（antd）+ ADAPT（token） | 用 `--vs-*` 覆盖尺寸 40px / 触摸 44px、圆角 `--vs-radius-md`、状态色 |
+| IconButton | antd `a-button` + `lucide-vue-next` | KEEP | 补 `aria-label` 规范与 24/44px 命中区 |
+| Input / Search | antd `a-input`；`pages/ExplorePage.vue` 内联搜索 | KEEP | 统一 44px（表单）/ 48px（搜索，pill 圆角）；搜索区用 G1 |
+| Filter Chips | antd `a-tag` / `a-radio-group` 可用；**无**统一 chip 封装 | **ADAPT（新增）** | 补 `FilterChip`：选中 = `--vs-accent-soft` 底 + `--vs-accent` 字，pill 圆角，32px |
+| Glass Surface | 无组件；仅 CSS 变量 `--glass-*` | **REPLACE + ADAPT（新增）** | 补 `GlassSurface`（level G0–G3 变体 + `backdrop-filter` 不支持时自动落到实体 surface） |
+| Dropdown / Popover | antd `a-dropdown` / `a-popover` | KEEP | 覆盖为 G2；核对 Esc/外点关闭与焦点归还（Ant 4.2.6 已知陷阱：横向菜单需 `disabled-overflow`，Drawer 用 `root-class-name`） |
+| Dialog / Drawer | antd `a-modal` / `a-drawer`；`components/ShareModal.vue`、`components/agent/settings/SettingsModal.vue` 自绘 | KEEP（antd）+ ADAPT（局部自绘 Modal） | 覆盖为 G2 或高不透明度 G0；移动端全屏/底部面板 |
+| Image Card | 业务卡散落在 `pages/ExplorePage.vue` 等处，**无**统一封装 | **ADAPT（新增）** | 补 `ImageCard`：12px 圆角、无常驻外卡壳、固定宽高比、失败占位与重试 |
+| Toast | antd `message`（`main.ts` 已引入） | KEEP | 补“不承载唯一重要信息”的使用约束 |
+| Skeleton / Empty / Error | antd `a-skeleton` / `a-empty` 可用；业务侧有零散空态文案 | **ADAPT（新增薄封装）** | 补三件套统一形态；**不得**出现假作品、假统计 |
+
+其他既有组件保持原样，不在本轮范围：`GlobalHeader`、`GlobalFooter`、`ImagePreview`、`PictureUpload`/`UrlPictureUpload`、`BatchEditPicture`、`ImageCropper`、`ImageOutPainting`、`auth/*`、`agent/*`、`admin/*`、`user-center/*`、`analyze/*`。
+
+## 7. 页面局部样式
+
+| 现状 | 新规范 | 判定 |
+|---|---|---|
+| 76 个 `.vue` 中 **50 个**含硬编码 hex/rgba 字面量（例：`components/agent/AgentChatInput.vue`、`AgentMessageList.vue`、`AssetResultCard.vue`、`message/*.vue`、`RecoveryBanner.vue`） | “不得在 `.vue` 内新增 hex/rgb 字面量（布局尺寸除外）”，用语义 token | **ADAPT（缺口，量级最大）** |
+| `styles/signature.css`、`award-page.css`、`code-theme.css`、`admin-theme.css` 等专属样式 | 管理端 G0 高密度、代码块保留等宽 | KEEP（按各自表面契约适配） |
+| 旧 `docs/design/` 下的本地侧车文档（`components.md`、`interaction-patterns.md`、`accessibility.md`、`surfaces/*` 等，未被 Git 跟踪、描述的是旧档案馆规范） | 新规范以 `docs/design/ds3/` 为准 | **DEPRECATE**（旧侧车；本轮不删，避免丢失未入库的本地工作，待 VDS-31 归档处理） |
+
+迁移量级参考：**50/76 个 `.vue` 文件**含硬编码颜色；Token 层是全量替换，组件层是局部替换，页面层是逐页任务（VDS-31）。
+
+## 8. 主题色板对照（摘要）
+
+| 角色 | 现行实现 | DS3 候选（浅 / 深） | 判定 |
+|---|---|---|---|
+| 画布 | `#030712` / `#faf7ff` | `#F7F7FC` / `#0D1020` | REPLACE |
+| 表面 | `#0a0f1a` / `#ffffff` | `#FFFFFF` / `#171B2D` | REPLACE |
+| 主文字 | `#f8fafc` / `#1e1b4b` | `#17182A` / `#F5F5FC` | REPLACE |
+| 强调 | `#2268f5`（蓝） | `#6D28D9`（紫）/ `#C4B5FD` | REPLACE |
+| 危险 | `#ef4444` | `#B91C1C` / `#FCA5A5` | REPLACE |
+
+对照表为映射用摘要，**唯一数值源仍是 `DESIGN.md` 根 YAML**；实施时不得反向从本表取色。
