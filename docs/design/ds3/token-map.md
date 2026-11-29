@@ -11,6 +11,24 @@
 
 本文件只建立映射，**不迁移任何业务代码**。实现属于 VDS-31。
 
+## 0. 已冻结的产品裁决（2026-11-29，Gate A）
+
+以下裁决已定案，本映射据此更新。裁决原文与影响见 [VDS-30 验证报告](VDS-30-verification-report.md) §7。
+
+| 裁决 | 对本映射的影响 |
+|---|---|
+| **G3 保留现有参数**，用于品牌艺术、装饰性光学表面与有限关键交互；**不得未经验证直接承载文字**（普通 4.5:1 / 大字号 3:1 / 非文本 3:1），不满足则用局部实体底色、遮罩或回退 G0/G2 | §6 的 GlassSurface 组件必须暴露"是否承载文字"的显式约束；§4 的 ImageCard 等容器不得默认用 G3 |
+| **Inter 批准引入，优先自托管 WOFF2，不新增运行时 Google Fonts 依赖**；保留中文无衬线与 JetBrains Mono；渐进移除 Fredoka / Nunito / 旧编辑式衬线 / KaushanScript；**生产 Token、Ant Design 字体映射、消费点与 Harness 必须一致**；**允许安全的过渡兼容别名，不强制无意义的批量改名** | §3 的字体改动面因此可分批：允许保留 `--font-display` 等旧名作为指向新栈的过渡别名，51 个消费点可分批迁移，不必一次性改名 |
+| **移动端底部导航批准为目标设计**，<768px 优先"探索/空间/SpaceMind/我的"四入口，抽屉保留用于次级功能；**该项纳入 VDS-32，不在 VDS-31 实施** | §4 的移动底部导航条目从 VDS-31 范围移出；VDS-31 的 GlobalHeader 只做主题与 Token 适配 |
+| **根 DESIGN.md 替换为 DS3 候选契约**，旧规范仅保留历史参考、不并行生效；不擅自删除未跟踪的本地文件；正式规范与参考图均须 Git 跟踪 | 本轮已完成（`docs/design/ds3/**` 已纳入跟踪，路径避开本地未跟踪文件） |
+| 接受当前 24 条 `orphaned-tokens` warnings | 不再作为阻塞项 |
+| **Q10 Harness 漂移优先修复** | VDS-31 范围 A 的第一项 |
+| 保留主题 class、`data-theme`、localStorage 与初始化语义 | §2 的挂载方式与时序为冻结约束，不得改动 |
+| **Q12** 在测试与开发环境严格验证 Token；生产保留安全的主题回退 | §8 的 `readThemeColors()` 改为：测试/开发环境读取失败即抛错，生产回退到安全主题值 |
+| **Q13 补齐禁用态语义 Token** | 新增 `--vs-ink-disabled`，同时承接 `--ant-text-color-quaternary` |
+| Logo 暂定版本不阻塞后续开发 | 视觉资产工作不进入 VDS-31 范围 A/B/C |
+| 不新增常驻 CI 门禁 | 一致性校验只落在既有测试与开发环境，不新增 CI 门禁 |
+
 ---
 
 ## 1. CSS Variables / Token
@@ -47,7 +65,7 @@
 | `--color-text-primary` | `--vs-ink` | REPLACE | 值换新（`#17182A` / `#F5F5FC`） |
 | `--color-text-secondary` | `--vs-muted` | REPLACE | 同上 |
 | `--color-text-tertiary` | `--vs-placeholder` | REPLACE | 新规范把“占位/弱提示”提到一等语义 |
-| `--color-text-disabled` | （无对应） | **待裁决（Q13）** | 新规范明确“禁用态不能用来呈现仍需阅读的唯一信息”，未给禁用 token。同一个缺口在 antd 侧也存在（`--ant-text-color-quaternary`，见 §5.1）。需在 VDS-31 补 `--vs-ink-disabled` 或统一走 `opacity` |
+| `--color-text-disabled` | （无对应） | **ADAPT（新增 `--vs-ink-disabled`）** | **已裁决（Q13）**：补齐禁用态语义 Token。同时承接 antd 的 `--ant-text-color-quaternary`（见 §5.1）。新规范仍要求“禁用态不能用来呈现仍需阅读的唯一信息” |
 | `--color-text-inverse` / `--color-text-on-primary` | `--vs-on-accent` | REPLACE | 语义收敛为“强调色上的文字” |
 | `--text-primary/secondary/tertiary/inverse`（**仅 pop**，值是**颜色**） | `--vs-ink` / `--vs-muted` / `--vs-placeholder` / `--vs-on-accent` | REPLACE | **命名空间陷阱**：pop 的 `--text-*` 同时装颜色与字号（`--text-xs..6xl` 是字号），aurora 的 `--text-*` 只有字号。批量改名极易串。另：pop 的 `--text-secondary` 是饱和紫 `#5b21b6` 而非中性灰 → 是语义变化，不是改名 |
 | `--bg-primary/secondary/tertiary/card/hover/active`（pop 独有的第二套命名） | `--vs-canvas` / `--vs-surface` / `--vs-raised` | REPLACE | 与 aurora 的 `--color-bg-*` 是同一语义的两种命名，必须收敛成一套 |
@@ -108,7 +126,7 @@
 | `--font-display` 衬线（`Noto Serif SC`）用于标题 | 禁止大衬线、等宽眉标 | **DEPRECATE** |
 | 页面字号阶梯 `--text-xs..7xl` | `--vs-type-*` 语义层级（caption 12 / body 14 / body-large 16 / title 16 / section-title 18 / page-title 24 / hero 44、移动 hero 32） | **REPLACE** |
 | `Noto Serif SC` / `Fredoka` / `Nunito` 的网络请求 | 新规范“不得默认下载额外大字体包” | **DEPRECATE**（移除请求） |
-| — | Inter 400/500/600 | **待裁决**：Inter 是新增外部字体请求，需确认首屏性能预算与许可（OFL）后再引入；否则先用系统 UI 栈 `system-ui` 兜底 |
+| — | Inter 400/500/600 | **已裁决（Q4）**：批准引入 Inter，**优先自托管 WOFF2**，不新增运行时 Google Fonts 依赖；落地前核对许可证、资产体积、缓存与真实渲染 |
 
 ### 3.1 字体替换的实际改动面
 
@@ -121,7 +139,7 @@
 | `Noto Serif SC` | **页面级**：`ExplorePage.vue:1070` `--ex-serif`、`LandingPage.vue:595` `--lp-serif`、`UserCenterPage.vue:392` `--uc-serif`、`award-page.css:24` `--aw-serif`、`admin-theme.css:87` `--admin-serif`，另 `AuthShell.vue:241,553` 直接写 `font-family`；另有三处 `--font-display` | **页面级衬线变量是新规范明确要废弃的“巨型衬线标题”来源**，替换时必须逐个改，不能只删字体链接 |
 | `Noto Sans SC` | `admin-theme.css:86`、`ExplorePage.vue:1071`、`LandingPage.vue:596`、`UserCenterPage.vue:393` | **保留**（中文正文主力） |
 | `JetBrains Mono` | `DashboardPage.vue:424`、`ExplorePage.vue:1072`、`LandingPage.vue:597`、`UserCenterPage.vue:394`、`--font-mono`（三处 token 文件） | **保留**（等宽仅代码与真实技术标识） |
-| `KaushanScript` | `--font-brand`（**3 处定义**：`global.css:187`、`design-tokens-ziyan.css:189`、`design-tokens.css:208`）→ **3 处使用**：`GlobalHeader.vue:762`、`GlobalFooter.vue:100`、`AuthShell.vue:168` | **REPLACE（需删资产）**：**不是**死引用——它自托管在 `src/assets/font/KaushanScript-Regular.otf`（89,168 字节，SIL OFL），三条 `@font-face`（`global.css:13-21`、`global-ziyan.css:9-16`、`design-tokens-ziyan.css:294-300`）**在构建产物里重复 3 次**指向同一资产。新规范无品牌字体 → 删资产 + 删 3 条 `@font-face` + 删 3 处定义 + 改 3 处使用 = **10 处编辑**。注意 `design-tokens.css:208` 是孤儿文件里的定义，但它仍会进 `dist-harness` 构建（`harness-src/vite.config.ts:29` 的 `outDir`）→ 只清理生产会让 harness 构建与生产漂移，与 Q10 是同一件事，两处必须同一次提交改完 |
+| `KaushanScript` | `--font-brand`（**3 处定义**：`global.css:187`、`design-tokens-ziyan.css:189`、`design-tokens.css:208`）→ **3 处使用**：`GlobalHeader.vue:762`、`GlobalFooter.vue:100`、`AuthShell.vue:168` | **REPLACE（需删资产）**：**不是**死引用——它自托管在 `src/assets/font/KaushanScript-Regular.otf`（89,168 字节，SIL OFL），三条 `@font-face`（`global.css:13-21`、`global-ziyan.css:9-16`、`design-tokens-ziyan.css:294-300`）**在构建产物里重复 3 次**指向同一资产。新规范无品牌字体 → 删资产 + 删 3 条 `@font-face` + 删 3 处定义 + 改 3 处使用 = **10 处编辑**。注意 `design-tokens.css:208` 是孤儿文件里的定义，但它仍会进 `dist-harness` 构建（`harness-src/vite.config.ts:29` 的 `outDir`）→ 只清理生产会让 harness 构建与生产漂移，与 Q10 是同一件事，两处必须同一次提交改完。**允许过渡别名（Q4）**：可先把 `--font-brand` 改指新字体栈、保留旧名一段时间，再分批删除资产与 `@font-face`，无需一次性清干净 |
 
 ### 3.2 运行时字体加载事实（依据生产构建产物 `frontend/dist`，2026-11-29 13:11）
 
@@ -141,6 +159,13 @@
 
 因此原子单元 = **token 层定义 + `antd-theme-ziyan.css` + 51 个消费点 + harness 副本**，一次提交一起动。
 
+**但裁决允许过渡别名（Q4）**，因此上条不必理解为“必须一次性搬完 51 处”。可接受的两段式路径：
+
+1. **第一步（原子，必须）**：在生产与 harness 的 token 层把 `--font-display` / `--font-body` / `--font-brand` 改指新字体栈（Inter 自托管 + 中文无衬线 + JetBrains Mono），并让 `antd-theme-ziyan.css` 的 11 处与 `--font-body` 的 7 处读到新栈。此时字体外观已在所有主题一致落地，51 个消费点**不需要改名**——它们读的是变量，值已变。
+2. **第二步（可分批）**：把 51 个消费点从 `--font-display` 迁移到新的语义名，并逐步删除旧别名、Fredoka/Nunito/Noto Serif SC 的请求与 KaushanScript 资产。
+
+两段之间不允许出现“生产已换、harness 未换”或“token 层已换、antd 覆盖仍指向旧栈”的中间态——那正是 Q10 与本页 §3.3 第 1 条描述的漂移。
+
 另注：`index.html` 该 `<link>` 上方已有注释记录过一次事故——“css2 对不认识的字族整条报错，品牌字体因此全部回退成系统字体”。因此新增 Inter 时**必须一次性把字族列表写对**，多一个不存在的字族会让整条请求 404，全站字体一起回落。
 
 ## 4. 全局布局
@@ -151,7 +176,7 @@
 | 现有导航项：首页、探索、✦ SpaceMind、创建图片、创建空间、私人空间、团队空间、用户菜单、主题切换 | 新规范要求导航只显示真实可用入口，创作类附加入口需产品授权 | **ADAPT**（保留现有真实功能入口；“创建图片/创建空间”是否留在全局导航待产品确认） |
 | 19 个页面路由（`pages/*.vue`），Explore / SpaceDetail / PictureDetail / MySpace / AgentChat / UserCenter / Auth / Admin 等 | `surfaces.md` 九类表面契约，与现有路由一一对应 | **KEEP**（路由与权限契约不变） |
 | 桌面侧栏 224px / 可折叠 64px | 新规范数值一致 | **KEEP** |
-| — | 移动底部导航（探索、空间、SpaceMind、我的） | **ADAPT（缺口）**：`GlobalHeader.vue` 现有移动端为抽屉菜单，不是底部导航 |
+| — | 移动底部导航（探索、空间、SpaceMind、我的） | **已裁决（Q5）：目标设计已批准，但归 VDS-32，不在 VDS-31 实施。** `GlobalHeader.vue` 现有移动端为抽屉菜单；VDS-31 只做主题与 Token 适配，不改导航形态。VDS-32 需注意安全区、软键盘、登录态与全屏预览场景 |
 
 ## 5. Ant Design Vue 主题配置
 
@@ -179,7 +204,7 @@
 | `--ant-text-color` | `#f8fafc` / `var(--text-primary)` | `--vs-ink` | 值换 |
 | `--ant-text-color-secondary` | `#cbd5e1` / `var(--text-secondary)` | `--vs-muted` | 值换；pop 现状是饱和紫，非中性灰 |
 | `--ant-text-color-tertiary` | `#94a3b8` / `var(--text-tertiary)` | `--vs-placeholder` | 值换 |
-| `--ant-text-color-quaternary` | `#64748b` / （pop 未定义） | **无对应** | 禁用/最弱文本，DS3 未给该语义 → 与本仓库自己的 `--color-text-disabled` 是**同一个缺口**，见 §1 与 Q13 |
+| `--ant-text-color-quaternary` | `#64748b` / （pop 未定义） | `--vs-ink-disabled` | **已裁决（Q13）**：补齐禁用态语义 Token，与仓库自己的 `--color-text-disabled` 是同一个缺口，两处一起收口 |
 | `--ant-bg-color` | `#030712` / `var(--bg-primary)` | `--vs-canvas` | 值换 |
 | `--ant-bg-color-container` | `#0a0f1a` / `var(--bg-card)` | `--vs-surface` | 值换 |
 | `--ant-bg-color-elevated` | `#111827` / `var(--bg-secondary)` | `--vs-raised` | 值换 |
@@ -203,7 +228,7 @@
 | IconButton | antd `a-button` + `lucide-vue-next` | KEEP | 补 `aria-label` 规范与 24/44px 命中区 |
 | Input / Search | antd `a-input`；`pages/ExplorePage.vue` 内联搜索 | KEEP | 统一 44px（表单）/ 48px（搜索，pill 圆角）；搜索区用 G1 |
 | Filter Chips | antd `a-tag` / `a-radio-group` 可用；**无**统一 chip 封装 | **ADAPT（新增）** | 补 `FilterChip`：选中 = `--vs-accent-soft` 底 + `--vs-accent` 字，pill 圆角，32px |
-| Glass Surface | 无组件；仅 CSS 变量 `--glass-*` | **REPLACE + ADAPT（新增）** | 补 `GlassSurface`（level G0–G3 变体 + `backdrop-filter` 不支持时自动落到实体 surface） |
+| Glass Surface | 无组件；仅 CSS 变量 `--glass-*` | **REPLACE + ADAPT（新增）** | 补 `GlassSurface`（level G0–G3 变体 + `backdrop-filter` 不支持时自动落到实体 surface）。**承载文字时必须暴露 G3 约束**：G3 未经验证不得承载文字（普通 4.5:1 / 大字号 3:1 / 非文本 3:1），不满足时用局部实体底色、遮罩或回退 G0/G2——见 [materials.md](materials.md) 的 G3 判定规则与实测边界 |
 | Dropdown / Popover | antd `a-dropdown` / `a-popover` | KEEP | 覆盖为 G2；核对 Esc/外点关闭与焦点归还（Ant 4.2.6 已知陷阱：横向菜单需 `disabled-overflow`，Drawer 用 `root-class-name`） |
 | Dialog / Drawer | antd `a-modal` / `a-drawer`；`components/ShareModal.vue`、`components/agent/settings/SettingsModal.vue` 自绘 | KEEP（antd）+ ADAPT（局部自绘 Modal） | 覆盖为 G2 或高不透明度 G0；移动端全屏/底部面板 |
 | Image Card | 业务卡散落在 `pages/ExplorePage.vue` 等处，**无**统一封装 | **ADAPT（新增）** | 补 `ImageCard`：12px 圆角、无常驻外卡壳、固定宽高比、失败占位与重试 |
@@ -240,7 +265,7 @@ Token 改名不只是 CSS 的事。以下位置在运行时**按名字读取 CSS
 
 | 位置 | 读取的旧 token | 后果 | 判定 |
 |---|---|---|---|
-| `frontend/src/composables/diagramRenderers.ts:209-222` `readThemeColors()` | `--color-bg-secondary`、`--color-bg-tertiary`、`--color-text-primary`、`--color-primary-500`、`--color-border-default`（7 处 `pick()`） | Mermaid/mxGraph 图表取不到主题色 → 回退到**硬编码浅色**（`#ffffff`/`#333333`/`#9370db`），深色主题下图表配色错误 | **REPLACE**：必须同步改为 `--vs-*`；这是最容易被漏掉的一处 |
+| `frontend/src/composables/diagramRenderers.ts:209-222` `readThemeColors()` | `--color-bg-secondary`、`--color-bg-tertiary`、`--color-text-primary`、`--color-primary-500`、`--color-border-default`（7 处 `pick()`） | Mermaid/mxGraph 图表取不到主题色 → 回退到**硬编码浅色**（`#ffffff`/`#333333`/`#9370db`），深色主题下图表配色错误 | **REPLACE**：必须同步改为 `--vs-*`。**已裁决（Q12）**：测试与开发环境读取失败即抛错；生产环境保留安全的主题回退（不抛错，回退到当前主题的安全值） |
 | `frontend/e2e/theme-baseline.mjs` | 不读 token，只截图 | 无直接影响 | **KEEP**：VDS-31 的“改前/改后”对照直接复用 `npm run shots:theme`（`--with-web-fonts` 默认关闭远程网页字体，离线可重复） |
 
 补充事实：`readThemeColors()` 读的是 `document.documentElement`，而 `.theme-aurora`/`.theme-pop` 的 class 正是挂在 `<html>` 上，因此当前读取有效；新 token 若改为挂在别的元素上会静默失效。

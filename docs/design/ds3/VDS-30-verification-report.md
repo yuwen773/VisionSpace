@@ -67,10 +67,12 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 
 | 底图 / 主题 | G0 | G1 | G2 | G3 |
 |---|---|---|---|---|
-| explore / 浅 | 6.81 ✅ | 5.36 ✅ | 5.82 ✅ | **2.95 ❌** |
-| explore / 深 | 9.74 ✅ | 6.84 ✅ | 8.55 ✅ | 4.39 ⚠️（仅大字号） |
-| landing / 浅 | 6.81 ✅ | 6.60 ✅ | 6.69 ✅ | 5.80 ✅ |
-| landing / 深 | 9.74 ✅ | 6.89 ✅ | 7.80 ✅ | 3.42 ⚠️（仅大字号） |
+| explore / 浅 | 6.81 ✅ | 5.36 ✅ | 5.82 ✅ | **2.95 ❌ 低于 3:1** |
+| explore / 深 | 9.74 ✅ | 6.84 ✅ | 8.55 ✅ | 4.39 ⚠️（未达 4.5:1；逐处验证后可用于大字号文字） |
+| landing / 浅 | 6.81 ✅ | 6.60 ✅ | 6.69 ✅ | 5.80 ✅（仍需按实际底图复测） |
+| landing / 深 | 9.74 ✅ | 6.89 ✅ | 7.80 ✅ | 3.42 ⚠️（未达 4.5:1；逐处验证后可用于大字号文字） |
+
+> ⚠️ **2.95:1 的正确解读**：该值**低于 3:1**，因此**既不满足普通文字的 4.5:1，也不满足大字号文字的 3:1** —— 浅色主题 + 复杂图片底图下，G3 **不得承载任何文字**，必须改用局部实体底色、遮罩，或回退 G0/G2。本报告此前在 Q1 选项 (a) 中写"G3 仅限品牌主视觉与 ≥24px 大字"，按此实测该选项不成立，已按裁决更正。
 
 其余检查：
 
@@ -90,7 +92,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | `10-glass-over-explore-dark.png` | 同底图深色主题 |
 | `07-mobile-light-390.png` | 390px 移动视口 |
 
-**判断**：G0/G1/G2 的实际 CSS 效果与已认可参考（`foundations/02-glass.png`）一致，可信。**G3 按规范取值在复杂底图上不满足 4.5:1**（浅色 2.95:1），与规范自身"G3 不承载长正文"的文字说明方向一致，但 `materials.md` 未给出 G3 的数值下限 → 需裁决（见 §7-Q1）。
+**判断**：G0/G1/G2 的实际 CSS 效果与已认可参考（`foundations/02-glass.png`）一致，可信。**G3 按规范取值在复杂底图上不满足 4.5:1**（浅色最差 2.95:1，且**低于 3:1**，即大字号文字亦不满足），与规范自身"G3 不承载长正文"的说明方向一致，但 `materials.md` 此前未给出 G3 的数值下限 → 已裁决并写入 `materials.md`（见 §7-Q1）。
 
 ## 5. 可复用组件清单
 
@@ -121,37 +123,57 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 |---|---|---|
 | `components/EditorialAtmosphere.vue`（模糊光斑 + 网格 + 噪点 + 暗角） | `LandingPage` / `ExplorePage` / `SpaceDetailPage` / `AddPicturePage` | **REPLACE** |
 | `components/backgrounds/GrainientBackground.vue`（Vue Bits，持续动画渐变） | `components/auth/AuthShell.vue` | **REPLACE** |
-| `components/vue-bits/components/DomeGallery.vue`（Vue Bits，WebGL 3D 穹顶） | `pages/LandingPage.vue` | **REPLACE / 待裁决**（与“不得常驻 WebGL”“LCP ≤2.5s”冲突，需实测） |
+| `components/vue-bits/components/DomeGallery.vue`（Vue Bits，WebGL 3D 穹顶） | `pages/LandingPage.vue` | **REPLACE（归 VDS-31 范围 C，按实测决定保留品牌艺术或删除）**——与“不得常驻 WebGL”“LCP ≤2.5s”冲突，需实测 |
 
-## 6. VDS-31 最小实施范围
+## 6. VDS-31 最小实施范围（已按裁决收窄）
 
-原则：不引入新 UI 框架，不预先重写全部组件，一页一任务。
+**VDS-31 只做三块**，原则：不引入新 UI 框架，不预先重写全部组件，不新建截图体系。
 
-1. **Token 层**：以 `DESIGN.md` 根 YAML 为唯一数值源，在 `.theme-pop`（`design-tokens-ziyan.css`）与 `.theme-aurora`（**`global.css` 的 `.theme-aurora` 块**，不是 `design-tokens.css`）上派生 `--vs-*`，并同步 `--ant-*` 覆盖；class 与 `data-theme` 属性两种挂载都要覆盖（Q11）。旧 `--color-*`/`--gradient-*`/`--shadow-glow-*`/`--pattern-*` 标记弃用但不立即删。同时先修 Q10（harness 令牌副本漂移）。
-2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求并删掉 `award-page.css:7` 的重复 `@import`（Noto Serif SC 当前被请求两次）；引入 Inter 400/500/600（或按裁决用系统栈）；删除自托管的 `KaushanScript-Regular.otf`（89,168 字节）与三条重复 `@font-face`。
-   **必须作为原子单元一次提交**：token 层定义 + `antd-theme-ziyan.css` + 51 个 `var(--font-display)` 消费点 + harness 副本。理由：pop 的 antd 覆盖有 11 处 `--font-display` 而 aurora 有 0 处（用的是 `--font-body`），先换 token 层会让 antd 组件继续渲染 Fredoka，错位最明显的恰好是 pop 主题管辖的表面；且孤儿文件仍会进 `dist-harness`，只改生产会让两个构建漂移。逐点清单见 `token-map.md` §3.1/§3.2/§3.3。
-3. **共享层**：GlobalHeader（含移动底部导航）→ `GlassSurface` / `FilterChip` / `ImageCard` / 状态三件套 → 高频控件（Button/IconButton/Input/Search/Dropdown/Dialog/Drawer）；同时替换旧氛围层 `EditorialAtmosphere`、`GrainientBackground`、`DomeGallery`（见 §5）。
-4. **页面层**（按 `surfaces.md` 分批）：Explore 与 PictureDetail 优先 → 空间/SpaceMind → Auth/UserCenter → Admin 单独审计。
-5. **验收**：每页同视口对照参考图，1440×900 与 390px 双主题为默认；文本 ≥4.5:1、必要非文本 ≥3:1、键盘焦点/Esc/读屏名称、触摸目标；玻璃按最差底图验证，失败即升填充不透明度或落 G0。**改前/改后对照直接复用已有的 `npm run shots:theme`（`frontend/e2e/theme-baseline.mjs`）**，不新建截图体系。
-6. **不做**：不新增常驻 CI 门禁、不改分支保护、不自动合并或部署、不把概念稿的虚构统计/会员/第三方登录/医疗分析转为需求。
+**A. Token、主题、字体、Ant Design 映射及 Harness 一致性**
 
-## 7. 未决问题与阻塞项
+1. **先修 Q10**：harness 复用生产令牌，消除 `design-tokens.css` 副本漂移（`dist` 与 `dist-harness` 两个构建必须同步）。
+2. **Token 层**：以 `DESIGN.md` 根 YAML 为唯一数值源，在 `.theme-pop`（`design-tokens-ziyan.css`）与 `.theme-aurora`（**`global.css` 的 `.theme-aurora` 块**）上派生 `--vs-*`；class 与 `data-theme` 属性两种挂载都要覆盖（Q11）；主题 class、`data-theme`、localStorage 与初始化时序不变。
+3. **字体**：按 Q4 引入自托管 Inter WOFF2（不新增运行时 Google Fonts 依赖），移除 `award-page.css:7` 的重复 `@import`；渐进移除 Fredoka / Nunito / Noto Serif SC / KaushanScript（允许过渡别名，两段式落地见 `token-map.md` §3.3）。生产 Token、Ant Design 字体映射、51 个消费点与 Harness 保持一致。
+4. **Ant Design 映射**：按 `token-map.md` §5.1 逐项改 `--ant-*` 引用；浮层（Modal/Drawer/Message/Select 下拉）的覆盖度在此步实测，决定是否需要 `ConfigProvider`（Q3）。
+5. **禁用态**：补 `--vs-ink-disabled`，同时承接 `--ant-text-color-quaternary`（Q13）。
+6. **JS 侧 Token 读取**：`readThemeColors()` 改为读 `--vs-*`；测试/开发环境读取失败即抛错，生产保留安全回退（Q12）。
 
-| # | 问题 | 影响 | 建议裁决 |
-|---|---|---|---|
-| Q1 | **G3 无正文可读性**：`materials.md` 的 G3 取值（浅 .60 / 深 .65）在复杂底图上最差 2.95:1（浅）。 | 高：直接决定 G3 能否承载文字 | 二选一：(a) 规范写明 **G3 仅限品牌主视觉与 ≥24px 大字**，不承载正文；(b) 提高 G3 填充不透明度至 ≥0.75 并复测。倾向 (a)，与“每个可视区域最多一处 G3”一致 |
-| Q2 | 24 条 `orphaned-tokens` 告警 | 低 | 接受并登记；VDS-31 补一份可校验的“组件↔Token”引用表 |
-| Q3 | **Ant Design 浮层主题**：4.2.6 无 `ConfigProvider`，仅 CSS 变量覆盖；Modal/Drawer/Message/Select 下拉的深色表现未验证 | 中 | VDS-31 第一步先做覆盖度实测；必要时引入 `ConfigProvider` + `darkAlgorithm` |
-| Q4 | **Inter 字体引入**：新增 Google Fonts 请求，与“不得默认下载额外大字体包”的取舍 | 中 | 确认首屏性能预算；若不允许则用 `system-ui` 兜底，`--vs-type-*` 保留 Inter 优先级的声明。补充约束：`e2e/theme-baseline.mjs` 默认**拦截远程网页字体**（保证截图离线可重复），若引入 Inter，基线截图需加 `--with-web-fonts`，否则改前/改后对照会因字体回落而失真。另注意 `index.html` 的 css2 请求**多一个不存在的字族会让整条请求 404、全站字体一起回落**（该文件已有同类事故注释），新增 Inter 时字族列表必须一次写对 |
-| Q5 | **移动底部导航**：现状是抽屉菜单，新规范要求 <768 底部导航 | 中 | 确认是否本轮实施，或在规范中标注“现有抽屉为已接受例外” |
-| Q6 | **主题命名与文案**：`useTheme.THEMES` 描述仍为“暗色科技风格/梦幻紫粉风格”，与新方向不符 | 低 | VDS-31 随 GlobalHeader 一并更新 |
-| Q7 | **旧侧车文档处置**：`docs/design/` 下的旧档案馆规范侧车（`components.md`、`interaction-patterns.md`、`accessibility.md`、`surfaces/*` 等）仍留在本地且未被 Git 跟踪；另有两处未入库的旧实验设施——`docs/design/playground/`（VDS-02 证据）与 `frontend/playground/`（VDS-02 实验场，编码的是旧规范的 A·B·C 方向） | 中 | 本轮不删（避免丢失未入库的本地工作）；VDS-31 归档或删除，避免与新规范并存。DS3 冻结后以 `docs/design/ds3/lab.html` 为唯一材质实验入口 |
-| Q8 | **Logo**：仅图稿，无 SVG / 16px 清晰度 / 单色 / 商标检查 | 低（不阻塞组件工作） | 正式矢量资产另行收口 |
-| Q9 | `docs/design/ds3/tokens.css` 为手写派生件，与官方 `export css-vars` 口径不同（缺 typography/components） | 低 | 明确派生流程以根 YAML 为准 |
-| Q10 | **极光令牌有两个副本且已漂移**：生产源是 `global.css` 的 `.theme-aurora` 块（222 变量），`design-tokens.css`（151 变量）只服务 `frontend/harness-src` 的图表渲染验收。漂移实证：4 个 nebula 变量只存在于副本、75 个变量只存在于生产、7 处取值不同（4 个 `*-bg` 的 alpha `.15` vs `.12`、`--shadow-glow-purple`、`--shadow-glow-pink`、`--font-mono`） | 中：harness 的双主题验收读的可能是**已失效的**极光色板 | VDS-31 第一步先让 harness 复用生产令牌（或删除副本、改为引用 `global.css` 的变量），再派生 `--vs-*`；顺带把 `design-tokens.css` 这个误导性文件名处理掉 |
-| Q11 | **`data-theme` 属性在生产里是活的**：`code-theme.css`、`AgentMessageList.vue`、`LeftSidebar.vue` 都用 `[data-theme='aurora'\|'pop']` 选择器。新 token 若只挂 class 会让代码高亮与 Agent 动画静默失效 | 低（只要落地时覆盖两种挂载即可） | VDS-31 派生 `--vs-*` 时同时覆盖 class 与属性；或统一收敛为 class 并同步改这些选择器 |
-| Q12 | **JS 侧按名读取旧 token**：`composables/diagramRenderers.ts:209` 的 `readThemeColors()` 运行时读 `--color-bg-secondary/tertiary`、`--color-text-primary`、`--color-primary-500`、`--color-border-default` | 中：改名后不报错，图表会静默回退到硬编码浅色（深色主题下图表配色错误） | VDS-31 改 token 时同步改这 7 处 `pick()`；建议加一条断言，读取不到新 token 时抛错而不是回退 |
-| Q13 | **弱文本语义缺口出现两次**：仓库自己的 `--color-text-disabled` 与 antd 的 `--ant-text-color-quaternary` 都无处安放（DS3 未定义禁用/最弱文本 token） | 低 | 新规范明说“禁用态不能用来呈现仍需阅读的唯一信息”，但仍需一个可读的禁用色。建议补 `--vs-ink-disabled`（不透明度或实色）并在 §5.1 映射中显式登记 |
+**B. G0–G3 玻璃材质及基础交互样式**
+
+- 按 `materials.md` 落地 G0–G3 四级材质、阴影 S1–S3 与光学边缘；`backdrop-filter` 不支持时回退实体 surface。
+- **G3 承载文字须遵守 §7-Q1 的判定规则**，不满足则用局部实体底色、遮罩或回退 G0/G2。
+- 基础交互样式：default/hover/pressed/focus-visible/disabled，以及选择态、加载态、错误态。
+
+**C. 必要的共享 UI 组件建设**
+
+- 复用现有组件与 Ant Design Vue，不引入新 UI 框架、不新增图标集。
+- 建设清单：`GlassSurface`（含 G3 文字约束）、`FilterChip`、`ImageCard`、`EmptyState` / `ErrorState` / `Skeleton` 三件套；`GlobalHeader` 仅做主题与 Token 适配。
+- 同时替换旧氛围视觉层（见 §5）：`EditorialAtmosphere`、`GrainientBackground`、`DomeGallery` —— 新规范 MUST NOT 全屏发光、全站玻璃、常驻 WebGL。
+
+**明确不在 VDS-31 范围**：全局导航形态（底部导航归 **VDS-32**）、正式业务页面迁移（归后续里程碑）、Logo 矢量资产、新增常驻 CI 门禁、Playground 重建、全仓审计、全量截图矩阵。
+
+**验收**：改前/改后对照复用已有的 `npm run shots:theme`（`frontend/e2e/theme-baseline.mjs`）；文本 ≥4.5:1、必要非文本 ≥3:1、键盘焦点/Esc/读屏名称、触摸目标；玻璃按最差底图验证。
+
+## 7. 裁决与未决项
+
+**状态：2026-11-29 产品负责人已裁决，Gate A 关闭。** 下表中"已裁决"项为本轮定案；"未决"项不阻塞 VDS-31 范围 A/B/C。
+
+| # | 问题 | 裁决 |
+|---|---|---|
+| Q1 | **G3 与文字**：G3 取值（浅 .60 / 深 .65）在复杂底图上最差 2.95:1 | **已裁决**：保留当前 G3 材质参数与光学质感。G3 用于品牌艺术、装饰性光学表面与有限关键交互；**不得未经验证直接承载文字**（普通文字 ≥4.5:1、大字号 ≥3:1、必要非文本 ≥3:1）；不满足则用局部实体底色、遮罩，或回退 G0/G2。**2.95:1 低于 3:1 → 浅色复杂底图下 G3 不得承载任何文字**（本报告 §4 与 `materials.md` 已据此更正） |
+| Q2 | 24 条 `orphaned-tokens` 告警 | **已裁决：接受**，不作为阻塞项 |
+| Q3 | **Ant Design 浮层主题**：4.2.6 无 `ConfigProvider`，仅 CSS 变量覆盖 | **未决（不阻塞）**：归 VDS-31 范围 A 实测决定；必要时引入 `ConfigProvider` + `darkAlgorithm` |
+| Q4 | **Inter 字体引入** | **已裁决**：批准引入 Inter，**优先自托管 WOFF2**，不新增运行时 Google Fonts 依赖；落地前核对许可证、资产体积、缓存与真实渲染。保留中文无衬线体系与 JetBrains Mono。渐进移除 Fredoka / Nunito / 旧编辑式衬线 / KaushanScript。**生产 Token、Ant Design 字体映射、消费点与 Harness 必须保持一致**。**允许安全的过渡兼容别名，不强制无意义的批量改名** → 字体改动可分两段落地（先改值、再迁移消费点），见 `token-map.md` §3.3 |
+| Q5 | **移动底部导航** | **已裁决**：批准为移动端目标设计（<768px 优先"探索/空间/SpaceMind/我的"四入口，抽屉保留用于次级功能），**纳入 VDS-32，不在 VDS-31 实施**；注意安全区、软键盘、登录态与全屏预览场景。VDS-31 的 GlobalHeader 只做主题与 Token 适配 |
+| Q6 | **主题命名与文案**：`useTheme.THEMES` 描述仍为"暗色科技风格/梦幻紫粉风格" | **未决（不阻塞）**：VDS-31 随 GlobalHeader 主题适配一并更新 |
+| Q7 | **DESIGN.md 治理与旧侧车处置** | **已裁决**：根 DESIGN.md 替换为 DS3 候选契约，旧规范仅保留历史参考价值、不再并行生效；**不擅自删除未跟踪的本地文件**；正式规范与参考图均须 Git 跟踪（已完成：`docs/design/ds3/**` 已纳入跟踪，路径避开本地未跟踪文件）。旧侧车与两处未入库的旧实验设施（`docs/design/playground/`、`frontend/playground/`）**保留不删**，待后续归档；DS3 冻结后以 `docs/design/ds3/lab.html` 为唯一材质实验入口 |
+| Q8 | **Logo**：仅图稿，无 SVG / 16px 清晰度 / 单色 / 商标检查 | **已裁决：暂定版本不阻塞后续开发**；正式矢量资产另行收口 |
+| Q9 | `docs/design/ds3/tokens.css` 为手写派生件，与官方 `export css-vars` 口径不同 | **未决（不阻塞）**：派生流程以根 YAML 为准，VDS-31 落地时明确 |
+| Q10 | **极光令牌两个副本已漂移**：生产源 `global.css` 的 `.theme-aurora` 块（222 变量），`design-tokens.css`（151 变量）只服务 `frontend/harness-src` | **已裁决：优先修复** → VDS-31 范围 A 的第一项：harness 复用生产令牌后，再派生 `--vs-*`；顺带处理 `design-tokens.css` 这个误导性文件名 |
+| Q11 | **`data-theme` 属性在生产里是活的** | **已裁决：保留主题 class、`data-theme`、localStorage 与初始化语义**（`useTheme` 在 mount 前初始化以避免 FOUC 的时序不变）→ VDS-31 派生 `--vs-*` 时两种挂载方式都必须覆盖 |
+| Q12 | **JS 侧按名读取旧 token**：`composables/diagramRenderers.ts:209` `readThemeColors()` | **已裁决**：测试与开发环境严格验证 Token（读取失败即抛错）；**生产保留安全的主题回退**（不抛错，回退到当前主题的安全值） |
+| Q13 | **禁用态语义缺口出现两次**：`--color-text-disabled` 与 `--ant-text-color-quaternary` | **已裁决：补齐禁用态语义 Token**（新增 `--vs-ink-disabled`，同时承接 antd 的 quaternary 文本色） |
+| — | 常驻 CI 门禁 | **已裁决：不新增**；一致性校验只落在既有测试与开发环境 |
 
 **本轮已做出的最小修正/决策**（均可回退，均未触碰业务代码）：
 
@@ -160,7 +182,9 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 3. `DESIGN.md` 与 `docs/design/ds3/README.md` 中的相对链接按新路径重写（`docs/design/X.md` → `docs/design/ds3/X.md`），仅路径调整，语义未改。
 4. `AGENTS.md` 与 `CLAUDE.md` 的设计入口改指新规范文件（避免指向未跟踪的旧文件），并标注候选状态与 Gate A/B 边界。
 
-## 8. 最终建议：**Go（附条件）**
+## 8. 最终结论：**Go**
+
+**2026-11-29 产品负责人已裁决，Gate A 关闭，VDS-30 收口。**
 
 理由：
 
@@ -169,14 +193,21 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 - 旧实现有明确落点：53 个组件中绝大多数可直接复用，迁移面集中在 Token 层与 50 个含硬编码色值的 `.vue`，路径清晰可分期。
 - 视觉方向与已认可参考一致，未发现需要重新设计视觉语言的证据。
 
-放行条件（进入 VDS-31 前需产品负责人确认）：
+裁决后的落点（已写入对应文档）：
 
-1. **冻结 G3 规则**（Q1）——决定 G3 是否允许承载文字。
-2. 确认 Inter 引入策略（Q4）与移动端形态（Q5）。
-3. 确认“根 `DESIGN.md` 换为候选契约”这一处置是否可接受（旧规范只留历史，不再并行）。
-4. Logo 维持暂定方向，不阻塞组件工作（Q8）。
+| 裁决 | 落点 |
+|---|---|
+| G3 规则与 2.95:1 更正 | `DESIGN.md` Elevation & Depth、`materials.md`「G3 承载文字的判定规则」、本报告 §4 与 §7-Q1 |
+| Inter 自托管 WOFF2 + 过渡别名 | `DESIGN.md` Typography、`token-map.md` §3.1/§3.3、§0 裁决表 |
+| 移动端底部导航归 VDS-32 | `token-map.md` §4、§0 裁决表、本报告 §6 |
+| 根 `DESIGN.md` 治理与 Git 跟踪 | 已完成：`DESIGN.md` 换为 DS3 候选契约，旧规范只留历史；`docs/design/ds3/**`（含 23 张参考图）已纳入 Git 跟踪，无断链 |
+| 接受 24 条 orphaned-tokens | 不再作为阻塞项 |
+| Q10 优先修复 / 保留主题语义 / Q12 分环境校验 / Q13 禁用态 Token | `token-map.md` §0、§1、§5.1、§8，本报告 §6-A |
+| Logo 不阻塞、不新增常驻 CI 门禁 | 留在 §6 范围外 |
 
-未满足以上条件前，**不进入 VDS-31，不迁移任何正式 UI**。
+**未决但不阻塞**：Q3（antd 浮层覆盖度）、Q6（主题文案）、Q9（派生流程口径）——均在 VDS-31 范围 A 内实测/落地，不阻塞开工。
+
+**后续**：VDS-31 只做 A（Token/主题/字体/Ant 映射/Harness 一致性）、B（G0–G3 材质与基础交互）、C（必要共享组件）；全局导航归 VDS-32，正式业务页面归后续里程碑。本轮不自动合并、不部署、不启动 VDS-31。
 
 ---
 
