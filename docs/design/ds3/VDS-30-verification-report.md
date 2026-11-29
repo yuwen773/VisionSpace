@@ -115,13 +115,21 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 
 **缺口（VDS-31 才建）**：`GlassSurface`（G0–G3 + 能力检测回退）、`FilterChip`、`ImageCard`（统一图片卡）、`EmptyState` / `ErrorState` / `Skeleton` 三件套薄封装。
 
+**需替换的旧“宇宙/氛围”视觉层**（新规范 MUST NOT 全屏发光、全站玻璃；品牌艺术单点、默认静态）：
+
+| 组件 | 使用面 | 判定 |
+|---|---|---|
+| `components/EditorialAtmosphere.vue`（模糊光斑 + 网格 + 噪点 + 暗角） | `LandingPage` / `ExplorePage` / `SpaceDetailPage` / `AddPicturePage` | **REPLACE** |
+| `components/backgrounds/GrainientBackground.vue`（Vue Bits，持续动画渐变） | `components/auth/AuthShell.vue` | **REPLACE** |
+| `components/vue-bits/components/DomeGallery.vue`（Vue Bits，WebGL 3D 穹顶） | `pages/LandingPage.vue` | **REPLACE / 待裁决**（与“不得常驻 WebGL”“LCP ≤2.5s”冲突，需实测） |
+
 ## 6. VDS-31 最小实施范围
 
 原则：不引入新 UI 框架，不预先重写全部组件，一页一任务。
 
 1. **Token 层**：以 `DESIGN.md` 根 YAML 为唯一数值源，在 `.theme-pop`（`design-tokens-ziyan.css`）与 `.theme-aurora`（**`global.css` 的 `.theme-aurora` 块**，不是 `design-tokens.css`）上派生 `--vs-*`，并同步 `--ant-*` 覆盖；class 与 `data-theme` 属性两种挂载都要覆盖（Q11）。旧 `--color-*`/`--gradient-*`/`--shadow-glow-*`/`--pattern-*` 标记弃用但不立即删。同时先修 Q10（harness 令牌副本漂移）。
 2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求；引入 Inter 400/500/600（或按裁决用系统栈）。
-3. **共享层**：GlobalHeader（含移动底部导航）→ `GlassSurface` / `FilterChip` / `ImageCard` / 状态三件套 → 高频控件（Button/IconButton/Input/Search/Dropdown/Dialog/Drawer）。
+3. **共享层**：GlobalHeader（含移动底部导航）→ `GlassSurface` / `FilterChip` / `ImageCard` / 状态三件套 → 高频控件（Button/IconButton/Input/Search/Dropdown/Dialog/Drawer）；同时替换旧氛围层 `EditorialAtmosphere`、`GrainientBackground`、`DomeGallery`（见 §5）。
 4. **页面层**（按 `surfaces.md` 分批）：Explore 与 PictureDetail 优先 → 空间/SpaceMind → Auth/UserCenter → Admin 单独审计。
 5. **验收**：每页同视口对照参考图，1440×900 与 390px 双主题为默认；文本 ≥4.5:1、必要非文本 ≥3:1、键盘焦点/Esc/读屏名称、触摸目标；玻璃按最差底图验证，失败即升填充不透明度或落 G0。**改前/改后对照直接复用已有的 `npm run shots:theme`（`frontend/e2e/theme-baseline.mjs`）**，不新建截图体系。
 6. **不做**：不新增常驻 CI 门禁、不改分支保护、不自动合并或部署、不把概念稿的虚构统计/会员/第三方登录/医疗分析转为需求。

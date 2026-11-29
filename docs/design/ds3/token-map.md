@@ -142,6 +142,18 @@
 
 其他既有组件保持原样，不在本轮范围：`GlobalHeader`、`GlobalFooter`、`ImagePreview`、`PictureUpload`/`UrlPictureUpload`、`BatchEditPicture`、`ImageCropper`、`ImageOutPainting`、`auth/*`、`agent/*`、`admin/*`、`user-center/*`、`analyze/*`。
 
+### 6.1 旧“宇宙 / 氛围”视觉层（新规范明确否决）
+
+这层是旧档案馆方向的视觉资产，与 DS3 的“内容优先、克制光影、品牌艺术单点出现”直接冲突：
+
+| 组件 | 来源与现状 | 使用面 | 判定 | 依据 |
+|---|---|---|---|---|
+| `components/EditorialAtmosphere.vue` | 固定底层 + 模糊光斑 + 细网格 + 噪点 + 暗角（`aw-aurora-1..3`），变体 `landing`/`explore`/`award` | `LandingPage`、`ExplorePage`、`SpaceDetailPage`、`AddPicturePage`（另有 `components/__tests__/EditorialAtmosphere.spec.ts`） | **REPLACE** | 新规范 MUST NOT“全屏发光”“全站玻璃”；品牌艺术只允许一处且“默认静态” |
+| `components/backgrounds/GrainientBackground.vue` | vendor 自 Vue Bits（Grainient，MIT + Commons Clause），**持续动画**渐变背景 | `components/auth/AuthShell.vue` | **REPLACE** | 认证页应安静、聚焦表单；且“不做长时间自动循环”“不得常驻大面积动态滤镜” |
+| `components/vue-bits/components/DomeGallery.vue` | vendor 自 Vue Bits，**3D 穹顶**（WebGL） | `pages/LandingPage.vue` | **REPLACE / 待裁决** | 品牌视觉单点可用，但 WebGL 3D 与“不得常驻 WebGL”“首屏性能不得回退（LCP ≤2.5s）”冲突，需实测后裁决 |
+
+注意：`GrainientBackground` 与 `DomeGallery` 是第三方 vendor 代码，许可证与来源须在替换时保留记录（`backgrounds/LICENSE.vue-bits.md`）。
+
 ## 7. 页面局部样式
 
 | 现状 | 新规范 | 判定 |
