@@ -108,7 +108,8 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 40%;
-  border-radius: inherit inherit 0 0;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
   background: var(--vs-edge-g3-highlight);
   pointer-events: none;
 }
