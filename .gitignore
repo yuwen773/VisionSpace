@@ -13,6 +13,23 @@ application-prod.yml
 !/docs/agents/domain.md
 !/docs/agents/repo-hygiene.md
 !/docs/adr/
+
+# VDS-30 设计交付包（DS3 候选规范）纳入 Git 跟踪，避免规范与参考图产生断链。
+# 只放行 ds3/ 下的候选规范与参考图，docs/design/ 其余本地文件继续忽略。
+!/docs/design/
+/docs/design/**
+!/docs/design/ds3/
+/docs/design/ds3/**
+!/docs/design/ds3/*.md
+!/docs/design/ds3/*.css
+!/docs/design/ds3/*.html
+!/docs/design/ds3/*.png
+!/docs/design/ds3/evidence/
+/docs/design/ds3/evidence/**
+!/docs/design/ds3/evidence/*.png
+!/docs/design/ds3/references/
+!/docs/design/ds3/references/*/
+!/docs/design/ds3/references/*/*.png
 /.claude/
 CLAUDE.md
 !/CLAUDE.md

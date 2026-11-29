@@ -112,6 +112,15 @@ Multi-layered architecture with cross-cutting managers:
 - **Design docs** — Plans saved to `docs/plans/` (gitignored, use `git add -f`)
 - **API regeneration** — After backend endpoint changes, regenerate `frontend/src/api` from the contract that acceptance exports to `target/openapi-contract.json`; no live backend, PostgreSQL or Redis needed. From `frontend/`: `OPENAPI_SCHEMA_PATH="$PWD/../target/openapi-contract.json" OPENAPI_SERVERS_PATH="$PWD/src" node scripts/openapi-check.mjs`. Only if that contract is missing, fall back to `npm run openapi2ts` (needs a backend on :8081)
 
+## Design system
+
+- **Root contract** — `DESIGN.md`（DESIGN.md format，官方 Google spec；当前为 Design System 3.0 候选契约 `CANDIDATE_BASELINE`，Luminous Minimalism / 光感极简主义）。任何 UI 改动前必读。
+- **Agent rules** — `AGENTS.md`（MUST / SHOULD / MAY 与冲突处理）。
+- **Sidecars** — `docs/design/ds3/`：`surfaces.md`（页面契约）、`materials.md`（G0–G3 材质与阴影）、`token-map.md`（旧 Token → 新 Token 映射）、`references.md`（参考图登记）、`visual-acceptance.md`（验收门禁）、`lab.html`（材质实验）、`VDS-30-verification-report.md`（本轮验证报告）。该目录已纳入 Git 跟踪。
+- **Two themes only** — `pop`（紫漾 Light）与 `aurora`（极光 Dark），由 `useTheme` 切换 `<html>` class。不得新增第三主题或第二主色。旧的 Fredoka / 星空霓虹 / aurora-blue 色板是兼容层，不是目标契约。
+- **Do not bulk-migrate CSS** or rewrite business pages as part of a design-doc task. When spec and code disagree, record the difference; do not decide unilaterally.
+- **Migration gate** — 候选冻结前（Gate A）只做验证，不改生产 UI、业务接口、CI 与权限；页面迁移需产品负责人确认后按 VDS-31 逐页进行。
+
 ## Agent skills
 
 ### Issue tracker
