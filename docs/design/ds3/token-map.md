@@ -110,6 +110,21 @@
 | `Noto Serif SC` / `Fredoka` / `Nunito` 的网络请求 | 新规范“不得默认下载额外大字体包” | **DEPRECATE**（移除请求） |
 | — | Inter 400/500/600 | **待裁决**：Inter 是新增外部字体请求，需确认首屏性能预算与许可（OFL）后再引入；否则先用系统 UI 栈 `system-ui` 兜底 |
 
+### 3.1 字体替换的实际改动面
+
+`index.html` 用**一条** css2 请求拉 5 个字族（Fredoka / Nunito / JetBrains Mono / Noto Serif SC / Noto Sans SC），所以“换字体”是删一个 URL 里的参数，而不是删请求。删除后必须同时处理下面这些引用点，否则会静默回退成系统字体：
+
+| 字体 | 引用点 | 处理 |
+|---|---|---|
+| `Fredoka` | `--font-display`：`global.css:184`、`design-tokens.css:205`、`design-tokens-ziyan.css:186` | 整条废弃（新规范禁手写体/装饰字） |
+| `Nunito` | `--font-body`（同上三处）、`award-page.css:25` `--aw-sans`、`pages/admin/DashboardPage.vue:436,512`（ECharts `fontFamily`） | 改指 `--vs-type-*` 栈；ECharts 两处是 JS 内字面量，不会随 token 自动变 |
+| `Noto Serif SC` | **页面级**：`ExplorePage.vue:1070` `--ex-serif`、`LandingPage.vue:595` `--lp-serif`、`AuthShell.vue:241,553` 直接写 `font-family`；另有三处 `--font-display` | **页面级衬线变量是新规范明确要废弃的“巨型衬线标题”来源**，替换时必须逐个改，不能只删字体链接 |
+| `Noto Sans SC` | `admin-theme.css:85`、`ExplorePage.vue:1071`、`LandingPage.vue:596`、`UserCenterPage.vue:393` | **保留**（中文正文主力） |
+| `JetBrains Mono` | `DashboardPage.vue:424`、`ExplorePage.vue:1072`、`LandingPage.vue:597`、`UserCenterPage.vue:394`、`--font-mono`（三处 token 文件） | **保留**（等宽仅代码与真实技术标识） |
+| `KaushanScript` | `--font-brand`（三处 token 文件） | **已是死引用**——该字族从未出现在 css2 请求里（index.html 注释说明因 css2 对未知字族整条报错而被移除），实际回退系统字体；新规范无品牌字体，直接删 |
+
+另注：`index.html` 该 `<link>` 上方已有注释记录过一次事故——“css2 对不认识的字族整条报错，品牌字体因此全部回退成系统字体”。因此新增 Inter 时**必须一次性把字族列表写对**，多一个不存在的字族会让整条请求 404，全站字体一起回落。
+
 ## 4. 全局布局
 
 | 现状 | 新规范 | 判定 |

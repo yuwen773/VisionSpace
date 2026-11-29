@@ -128,7 +128,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 原则：不引入新 UI 框架，不预先重写全部组件，一页一任务。
 
 1. **Token 层**：以 `DESIGN.md` 根 YAML 为唯一数值源，在 `.theme-pop`（`design-tokens-ziyan.css`）与 `.theme-aurora`（**`global.css` 的 `.theme-aurora` 块**，不是 `design-tokens.css`）上派生 `--vs-*`，并同步 `--ant-*` 覆盖；class 与 `data-theme` 属性两种挂载都要覆盖（Q11）。旧 `--color-*`/`--gradient-*`/`--shadow-glow-*`/`--pattern-*` 标记弃用但不立即删。同时先修 Q10（harness 令牌副本漂移）。
-2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求；引入 Inter 400/500/600（或按裁决用系统栈）。
+2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求；引入 Inter 400/500/600（或按裁决用系统栈）。注意替换面不止 token：`Noto Serif SC` 还被 `ExplorePage` 的 `--ex-serif`、`LandingPage` 的 `--lp-serif`、`AuthShell` 直接引用（页面级衬线标题来源），`Nunito` 还写死在 `DashboardPage` 的 ECharts `fontFamily` 里——逐点清单见 `token-map.md` §3.1。
 3. **共享层**：GlobalHeader（含移动底部导航）→ `GlassSurface` / `FilterChip` / `ImageCard` / 状态三件套 → 高频控件（Button/IconButton/Input/Search/Dropdown/Dialog/Drawer）；同时替换旧氛围层 `EditorialAtmosphere`、`GrainientBackground`、`DomeGallery`（见 §5）。
 4. **页面层**（按 `surfaces.md` 分批）：Explore 与 PictureDetail 优先 → 空间/SpaceMind → Auth/UserCenter → Admin 单独审计。
 5. **验收**：每页同视口对照参考图，1440×900 与 390px 双主题为默认；文本 ≥4.5:1、必要非文本 ≥3:1、键盘焦点/Esc/读屏名称、触摸目标；玻璃按最差底图验证，失败即升填充不透明度或落 G0。**改前/改后对照直接复用已有的 `npm run shots:theme`（`frontend/e2e/theme-baseline.mjs`）**，不新建截图体系。
@@ -141,7 +141,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | Q1 | **G3 无正文可读性**：`materials.md` 的 G3 取值（浅 .60 / 深 .65）在复杂底图上最差 2.95:1（浅）。 | 高：直接决定 G3 能否承载文字 | 二选一：(a) 规范写明 **G3 仅限品牌主视觉与 ≥24px 大字**，不承载正文；(b) 提高 G3 填充不透明度至 ≥0.75 并复测。倾向 (a)，与“每个可视区域最多一处 G3”一致 |
 | Q2 | 24 条 `orphaned-tokens` 告警 | 低 | 接受并登记；VDS-31 补一份可校验的“组件↔Token”引用表 |
 | Q3 | **Ant Design 浮层主题**：4.2.6 无 `ConfigProvider`，仅 CSS 变量覆盖；Modal/Drawer/Message/Select 下拉的深色表现未验证 | 中 | VDS-31 第一步先做覆盖度实测；必要时引入 `ConfigProvider` + `darkAlgorithm` |
-| Q4 | **Inter 字体引入**：新增 Google Fonts 请求，与“不得默认下载额外大字体包”的取舍 | 中 | 确认首屏性能预算；若不允许则用 `system-ui` 兜底，`--vs-type-*` 保留 Inter 优先级的声明。补充约束：`e2e/theme-baseline.mjs` 默认**拦截远程网页字体**（保证截图离线可重复），若引入 Inter，基线截图需加 `--with-web-fonts`，否则改前/改后对照会因字体回落而失真 |
+| Q4 | **Inter 字体引入**：新增 Google Fonts 请求，与“不得默认下载额外大字体包”的取舍 | 中 | 确认首屏性能预算；若不允许则用 `system-ui` 兜底，`--vs-type-*` 保留 Inter 优先级的声明。补充约束：`e2e/theme-baseline.mjs` 默认**拦截远程网页字体**（保证截图离线可重复），若引入 Inter，基线截图需加 `--with-web-fonts`，否则改前/改后对照会因字体回落而失真。另注意 `index.html` 的 css2 请求**多一个不存在的字族会让整条请求 404、全站字体一起回落**（该文件已有同类事故注释），新增 Inter 时字族列表必须一次写对 |
 | Q5 | **移动底部导航**：现状是抽屉菜单，新规范要求 <768 底部导航 | 中 | 确认是否本轮实施，或在规范中标注“现有抽屉为已接受例外” |
 | Q6 | **主题命名与文案**：`useTheme.THEMES` 描述仍为“暗色科技风格/梦幻紫粉风格”，与新方向不符 | 低 | VDS-31 随 GlobalHeader 一并更新 |
 | Q7 | **旧侧车文档处置**：`docs/design/` 下的旧档案馆规范侧车（`components.md`、`interaction-patterns.md`、`accessibility.md`、`surfaces/*` 等）仍留在本地且未被 Git 跟踪；另有两处未入库的旧实验设施——`docs/design/playground/`（VDS-02 证据）与 `frontend/playground/`（VDS-02 实验场，编码的是旧规范的 A·B·C 方向） | 中 | 本轮不删（避免丢失未入库的本地工作）；VDS-31 归档或删除，避免与新规范并存。DS3 冻结后以 `docs/design/ds3/lab.html` 为唯一材质实验入口 |
