@@ -616,10 +616,10 @@ onBeforeUnmount(() => {
 }
 
 /* ============ Progress ============ */
-/* 页头吸顶后占据顶部 72px，进度线贴着页头下沿走 */
+/* 页头吸顶后占据 --shell-header-offset（BasicLayout 提供，桌面 72px），进度线贴着页头下沿走 */
 .progress-rail {
   position: fixed;
-  top: 72px;
+  top: var(--shell-header-offset, 72px);
   left: 0;
   right: 0;
   height: 1px;
@@ -868,7 +868,7 @@ onBeforeUnmount(() => {
 
 /* ============ Hero ============ */
 .hero {
-  min-height: calc(100svh - 72px);
+  min-height: calc(100svh - var(--shell-header-offset, 72px));
   display: flex;
   flex-direction: column;
   justify-content: center;

@@ -1,269 +1,243 @@
 <template>
-  <header id="cosmic-header">
-    <!-- 背景粒子画布 -->
-    <canvas ref="particleCanvas" class="header-particles"></canvas>
+  <header class="app-header">
+    <div class="app-header__bar vs-glass vs-glass-g1 vs-shadow-1">
+      <!-- 品牌：首页入口 -->
+      <router-link to="/" class="app-header__brand vs-focus-ring" aria-label="VisionSpace 首页">
+        <img src="@/assets/logo.svg" alt="" class="app-header__logo" width="26" height="26" />
+        <span class="app-header__wordmark">VisionSpace</span>
+      </router-link>
 
-    <!-- 渐变光晕层 -->
-    <div class="header-aurora">
-      <div class="aurora-orb orb-1"></div>
-      <div class="aurora-orb orb-2"></div>
-      <div class="aurora-orb orb-3"></div>
-    </div>
-
-    <!-- 主内容 -->
-    <div class="header-content">
-      <!-- Logo 区域 -->
-      <div class="header-left">
-        <router-link to="/" class="cosmic-logo">
-          <div class="logo-container">
-            <!-- 旋转光环 -->
-            <div class="logo-ring">
-              <svg viewBox="0 0 60 60" class="ring-svg">
-                <defs>
-                  <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#a855f7" />
-                    <stop offset="50%" stop-color="#ec4899" />
-                    <stop offset="100%" stop-color="#f472b6" />
-                  </linearGradient>
-                </defs>
-                <circle
-                  cx="30"
-                  cy="30"
-                  r="28"
-                  fill="none"
-                  stroke="url(#ringGradient)"
-                  stroke-width="2"
-                  stroke-dasharray="8 4"
-                />
-              </svg>
-            </div>
-            <!-- Logo 图标 -->
-            <div class="logo-icon">
-              <img src="@/assets/logo.svg" alt="VisionSpace" class="logo-image" />
-            </div>
-            <!-- 浮动光点 -->
-            <div class="logo-particles">
-              <span class="particle p1"></span>
-              <span class="particle p2"></span>
-              <span class="particle p3"></span>
-              <span class="particle p4"></span>
-            </div>
-          </div>
-          <div class="logo-text">
-            <span class="logo-name">VisionSpace</span>
-          </div>
+      <!-- 主导航：只放真实可用的路由，顺序按 DESIGN.md（探索 / 空间 / SpaceMind） -->
+      <nav class="app-header__nav" aria-label="主导航">
+        <router-link
+          to="/explore"
+          class="nav-link vs-focus-ring"
+          :class="{ 'is-active': isExploreActive }"
+          :aria-current="isExploreActive ? 'page' : undefined"
+        >
+          探索
         </router-link>
-      </div>
 
-      <!-- 导航菜单 -->
-      <nav class="header-center">
-        <div class="nav-container">
-          <a-menu
-            v-model:selectedKeys="current"
-            mode="horizontal"
-            :items="items"
-            :ellipsis="false"
-            @click="doMenuClick"
-            class="cosmic-nav-menu"
-          />
-        </div>
+        <a-dropdown
+          :open="spaceMenuOpen"
+          :trigger="['hover', 'click']"
+          placement="bottom"
+          :overlay-style="{ paddingTop: '6px' }"
+          @open-change="spaceMenuOpen = $event"
+        >
+          <button
+            type="button"
+            class="nav-link nav-link--trigger vs-focus-ring"
+            :class="{ 'is-active': isSpaceRoute }"
+            :aria-current="isSpaceRoute ? 'page' : undefined"
+            aria-haspopup="menu"
+            :aria-expanded="spaceMenuOpen"
+            @keydown.esc="closeSpaceMenu"
+          >
+            空间
+            <ChevronDown :size="14" aria-hidden="true" />
+          </button>
+          <template #overlay>
+            <a-menu :items="spaceMenuItems" class="vs-shell-menu" @click="onSpaceMenuClick" />
+          </template>
+        </a-dropdown>
+
+        <router-link
+          to="/agent"
+          class="nav-link vs-focus-ring"
+          :class="{ 'is-active': isAgentActive }"
+          :aria-current="isAgentActive ? 'page' : undefined"
+        >
+          SpaceMind
+        </router-link>
       </nav>
 
-      <!-- 用户区域 -->
-      <div class="header-right">
-        <!-- 主题切换按钮 -->
+      <!-- 操作区 -->
+      <div class="app-header__actions">
+        <router-link
+          to="/add_picture"
+          class="icon-button vs-focus-ring app-header__create"
+          aria-label="创建图片"
+          title="创建图片"
+        >
+          <Plus :size="18" aria-hidden="true" />
+        </router-link>
+
         <button
           type="button"
-          class="theme-toggle-wrapper"
-          @click="toggleTheme"
+          class="icon-button vs-focus-ring"
           :aria-label="currentTheme === 'aurora' ? '切换到浅色主题' : '切换到极光主题'"
           :title="currentTheme === 'aurora' ? '切换到浅色主题' : '切换到极光主题'"
+          @click="toggleTheme"
         >
-          <div class="theme-toggle-pill" :class="currentTheme">
-            <span class="theme-icon-item sun"><Sun :size="14" /></span>
-            <span class="theme-icon-item moon"><Moon :size="14" /></span>
-            <div class="theme-toggle-slider"></div>
-          </div>
+          <Sun v-if="currentTheme === 'aurora'" :size="18" aria-hidden="true" />
+          <Moon v-else :size="18" aria-hidden="true" />
         </button>
 
-        <div v-if="loginUserStore.loginUser.id" class="user-section">
-          <a-dropdown :placement="'bottomRight'" class="cosmic-dropdown">
-            <button type="button" class="user-trigger" aria-label="用户菜单" aria-haspopup="menu">
-              <div class="user-avatar-wrapper">
-                <a-avatar :src="loginUserStore.loginUser.userAvatar" class="user-avatar" />
-                <span class="avatar-ring"></span>
-              </div>
-              <div class="user-info">
-                <span class="user-name">{{ loginUserStore.loginUser.userAccount ?? 'User' }}</span>
-                <span class="user-role">
-                  <span class="role-icon"
-                    ><Crown v-if="isAdmin" :size="12" /><User v-else :size="12"
-                  /></span>
-                </span>
-              </div>
-              <span class="user-arrow">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  class="arrow-icon"
-                >
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </span>
-            </button>
-            <template #overlay>
-              <div class="cosmic-dropdown-menu">
-                <!-- 用户信息头部 -->
-                <div class="dropdown-header">
-                  <div class="dropdown-avatar-wrapper">
-                    <a-avatar
-                      :src="loginUserStore.loginUser.userAvatar"
-                      :size="64"
-                      class="dropdown-avatar"
-                    />
-                    <div class="dropdown-avatar-glow"></div>
-                  </div>
-                  <div class="dropdown-user-info">
-                    <div class="dropdown-user-name">{{ loginUserStore.loginUser.userAccount }}</div>
-                    <div class="dropdown-user-role">
-                      <span class="role-badge" :class="loginUserStore.loginUser.userRole">
-                        {{ getRoleText(loginUserStore.loginUser.userRole) }}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 菜单项 -->
-                <div class="dropdown-menu-content">
-                  <a-menu @click="handleUserMenuClick" class="user-menu">
-                    <a-menu-item key="my_space" class="menu-item">
-                      <div class="menu-item-inner">
-                        <span class="menu-icon"><Home :size="16" /></span>
-                        <span class="menu-text">我的空间</span>
-                      </div>
-                      <div class="menu-item-shine"></div>
-                    </a-menu-item>
-                    <a-menu-item key="user_center" class="menu-item">
-                      <div class="menu-item-inner">
-                        <span class="menu-icon"><User :size="16" /></span>
-                        <span class="menu-text">用户中心</span>
-                      </div>
-                      <div class="menu-item-shine"></div>
-                    </a-menu-item>
-                    <a-menu-item v-if="isAdmin" key="admin" class="menu-item">
-                      <div class="menu-item-inner">
-                        <span class="menu-icon"><Settings :size="16" /></span>
-                        <span class="menu-text">后台管理</span>
-                      </div>
-                      <div class="menu-item-shine"></div>
-                    </a-menu-item>
-                    <a-menu-item v-if="isModerator" key="moderation" class="menu-item">
-                      <div class="menu-item-inner">
-                        <span class="menu-icon"><ShieldCheck :size="16" /></span>
-                        <span class="menu-text">内容处置</span>
-                      </div>
-                      <div class="menu-item-shine"></div>
-                    </a-menu-item>
-                    <a-menu-divider class="menu-divider" />
-                    <a-menu-item key="logout" class="menu-item logout-item">
-                      <div class="menu-item-inner">
-                        <span class="menu-icon"><LogOut :size="16" /></span>
-                        <span class="menu-text">退出登录</span>
-                      </div>
-                      <div class="menu-item-shine logout-shine"></div>
-                    </a-menu-item>
-                  </a-menu>
-                </div>
-              </div>
-            </template>
-          </a-dropdown>
-        </div>
-
-        <!-- 未登录状态 -->
-        <div v-else class="auth-buttons">
-          <button @click="goToLogin" class="cosmic-btn secondary">
-            <span class="btn-icon"><KeyRound :size="16" /></span>
-            <span class="btn-text">登录</span>
-            <span class="btn-glow"></span>
+        <!-- 登录态 -->
+        <a-dropdown v-if="isLoggedIn" placement="bottomRight" :trigger="['click']">
+          <button
+            type="button"
+            class="user-trigger vs-focus-ring"
+            aria-label="用户菜单"
+            aria-haspopup="menu"
+          >
+            <a-avatar :src="loginUserStore.loginUser.userAvatar" :size="28" class="user-avatar">
+              {{ avatarInitial }}
+            </a-avatar>
           </button>
-          <button @click="goToRegister" class="cosmic-btn primary">
-            <span class="btn-icon"><Sparkles :size="16" /></span>
-            <span class="btn-text">注册</span>
-            <span class="btn-glow"></span>
-          </button>
-        </div>
+          <template #overlay>
+            <div class="user-menu">
+              <div class="user-menu__identity">
+                <span class="user-menu__name">{{ loginUserStore.loginUser.userAccount }}</span>
+                <span class="user-menu__role">{{ roleText }}</span>
+              </div>
+              <a-menu :items="userMenuItems" class="vs-shell-menu" @click="onUserMenuClick" />
+            </div>
+          </template>
+        </a-dropdown>
 
-        <!-- 汉堡菜单按钮（移动端） -->
+        <!-- 匿名态 -->
+        <template v-else>
+          <router-link to="/user/login" class="text-button vs-focus-ring app-header__login"
+            >登录</router-link
+          >
+          <router-link to="/user/register" class="primary-button vs-focus-ring app-header__register"
+            >注册</router-link
+          >
+          <router-link
+            to="/user/login"
+            class="icon-button vs-focus-ring app-header__login-icon"
+            aria-label="登录"
+            title="登录"
+          >
+            <LogIn :size="18" aria-hidden="true" />
+          </router-link>
+        </template>
+
+        <!-- 移动端：次级入口抽屉 -->
         <button
+          ref="drawerTrigger"
           type="button"
-          class="hamburger-btn"
-          @click="toggleMobileMenu"
-          :class="{ active: mobileMenuVisible }"
-          :aria-label="mobileMenuVisible ? '关闭菜单' : '打开菜单'"
-          :aria-expanded="mobileMenuVisible"
+          class="icon-button vs-focus-ring app-header__drawer-trigger"
+          :aria-label="drawerOpen ? '关闭菜单' : '打开菜单'"
+          :aria-expanded="drawerOpen"
+          @click="drawerOpen = !drawerOpen"
         >
-          <span class="hamburger-line"></span>
-          <span class="hamburger-line"></span>
-          <span class="hamburger-line"></span>
+          <Menu v-if="!drawerOpen" :size="18" aria-hidden="true" />
+          <X v-else :size="18" aria-hidden="true" />
         </button>
       </div>
     </div>
 
-    <!-- 移动端抽屉菜单 -->
+    <!-- 移动端抽屉：放底部导航之外的真实入口 -->
     <a-drawer
-      v-model:open="mobileMenuVisible"
+      v-model:open="drawerOpen"
       placement="right"
-      width="280"
-      :drawerStyle="{ background: 'var(--bg-primary)' }"
-      class="mobile-drawer"
+      :width="300"
+      root-class-name="vs-shell-drawer"
+      :body-style="{ padding: '8px 12px 24px' }"
     >
       <template #title>
-        <div class="drawer-header">
-          <span class="drawer-title">菜单</span>
-        </div>
+        <span class="drawer-title">导航</span>
       </template>
-      <div class="mobile-menu-content">
-        <a-menu
-          v-model:selectedKeys="current"
-          mode="vertical"
-          :items="items"
-          @click="handleMobileMenuClick"
-          class="mobile-nav-menu"
-        />
-      </div>
-    </a-drawer>
 
-    <!-- 底部渐变边框 -->
-    <div class="header-border">
-      <div class="border-gradient"></div>
-    </div>
+      <nav class="drawer-nav" aria-label="完整菜单">
+        <p class="drawer-nav__label">浏览</p>
+        <router-link
+          v-for="item in drawerBrowseItems"
+          :key="item.to"
+          :to="item.to"
+          class="drawer-nav__item vs-focus-ring"
+          :class="{ 'is-active': item.active }"
+          :aria-current="item.active ? 'page' : undefined"
+          @click="closeDrawer"
+        >
+          <component :is="item.icon" :size="18" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </router-link>
+
+        <p class="drawer-nav__label">账户</p>
+        <template v-if="isLoggedIn">
+          <router-link to="/my_space" class="drawer-nav__item vs-focus-ring" @click="closeDrawer">
+            <Folder :size="18" aria-hidden="true" />
+            <span>我的空间</span>
+          </router-link>
+          <router-link
+            to="/user/center"
+            class="drawer-nav__item vs-focus-ring"
+            @click="closeDrawer"
+          >
+            <User :size="18" aria-hidden="true" />
+            <span>用户中心</span>
+          </router-link>
+          <router-link
+            v-if="isAdmin"
+            to="/admin"
+            class="drawer-nav__item vs-focus-ring"
+            @click="closeDrawer"
+          >
+            <Settings :size="18" aria-hidden="true" />
+            <span>后台管理</span>
+          </router-link>
+          <router-link
+            v-if="isModerator"
+            to="/moderation"
+            class="drawer-nav__item vs-focus-ring"
+            @click="closeDrawer"
+          >
+            <ShieldCheck :size="18" aria-hidden="true" />
+            <span>内容处置</span>
+          </router-link>
+          <button
+            type="button"
+            class="drawer-nav__item drawer-nav__item--danger vs-focus-ring"
+            @click="onDrawerLogout"
+          >
+            <LogOut :size="18" aria-hidden="true" />
+            <span>退出登录</span>
+          </button>
+        </template>
+        <template v-else>
+          <router-link to="/user/login" class="drawer-nav__item vs-focus-ring" @click="closeDrawer">
+            <LogIn :size="18" aria-hidden="true" />
+            <span>登录</span>
+          </router-link>
+          <router-link
+            to="/user/register"
+            class="drawer-nav__item vs-focus-ring"
+            @click="closeDrawer"
+          >
+            <UserPlus :size="18" aria-hidden="true" />
+            <span>注册</span>
+          </router-link>
+        </template>
+      </nav>
+    </a-drawer>
   </header>
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watchEffect, onMounted, onUnmounted, h } from 'vue'
+import { computed, h, nextTick, ref, watch, watchEffect } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import type { MenuProps } from 'ant-design-vue'
 import { message } from 'ant-design-vue'
-import { useRouter } from 'vue-router'
 import {
-  Sun,
-  Moon,
-  Crown,
-  User,
-  Home,
-  MessageSquare,
-  Settings,
-  LogOut,
-  KeyRound,
-  Sparkles,
-  Camera,
-  Cloud,
-  Users,
-  Rocket,
+  ChevronDown,
   Compass,
+  Folder,
+  LogIn,
+  LogOut,
+  Menu,
+  Moon,
+  Plus,
+  Settings,
   ShieldCheck,
+  Sparkles,
+  Sun,
+  User,
+  UserPlus,
+  X,
 } from 'lucide-vue-next'
 import { useLoginUserStore } from '@/stores/userLogin.ts'
 import { userLogoutUsingPost } from '@/api/userController.ts'
@@ -272,69 +246,69 @@ import { listMyTeamSpaceUsingPost } from '@/api/spaceUserController.ts'
 import { useTheme } from '@/composables/useTheme'
 
 const loginUserStore = useLoginUserStore()
+const route = useRoute()
 const router = useRouter()
-const current = ref<string[]>([])
-const particleCanvas = ref<HTMLCanvasElement | null>(null)
-const mobileMenuVisible = ref(false)
+const { currentTheme, toggleTheme } = useTheme()
 
-// 粒子动画
-let particleAnimationId: number | null = null
+const drawerOpen = ref(false)
+const drawerTrigger = ref<HTMLButtonElement | null>(null)
+const spaceMenuOpen = ref(false)
 
-// 主题管理
-const { currentTheme, THEMES, setTheme, toggleTheme } = useTheme()
-
-const filterMenus = (menus = [] as MenuProps['items']) => {
-  return menus?.filter((menu) => {
-    const key = String(menu?.key ?? '')
-    if (key.startsWith('/admin')) {
-      const loginUser = loginUserStore.loginUser
-      if (!loginUser || loginUser.userRole !== 'admin') {
-        return false
-      }
-    }
-    return true
-  })
+/*
+ * antd 的 Dropdown 默认不响应 Esc（只处理 hover/click），
+ * 这里接管打开状态，让键盘用户能用 Esc 关闭并把焦点留在触发按钮上。
+ */
+const closeSpaceMenu = () => {
+  spaceMenuOpen.value = false
 }
 
-const originItems = [
-  {
-    key: '/',
-    label: '首页',
-    icon: () => h(Home, { size: 16 }),
-  },
-  {
-    key: '/explore',
-    label: '探索',
-    icon: () => h(Compass, { size: 16 }),
-  },
-  {
-    key: '/agent',
-    label: '✦ SpaceMind',
-  },
-  {
-    key: '/add_picture',
-    label: '创建图片',
-    icon: () => h(Camera, { size: 16 }),
-  },
-  {
-    key: '/add_space',
-    label: '创建空间',
-    icon: () => h(Cloud, { size: 16 }),
-    children: [
-      {
-        key: '/add_space',
-        label: '私人空间',
-        icon: () => h(Home, { size: 16 }),
-      },
-      {
-        key: '/add_space?type=' + SPACE_TYPE_ENUM.TEAM,
-        label: '团队空间',
-        icon: () => h(Users, { size: 16 }),
-      },
-    ],
-  },
-]
+/*
+ * 抽屉关闭后把焦点还给触发按钮：antd 会把焦点留在抽屉容器上，
+ * 键盘用户会失去导航上下文（DESIGN.md：移动菜单要有键盘路径与焦点归还）。
+ */
+watch(drawerOpen, (open) => {
+  if (!open) {
+    void nextTick(() => drawerTrigger.value?.focus())
+  }
+})
 
+/** 主导航与 DESIGN.md 一致：品牌是首页入口，中间只放探索 / 空间 / SpaceMind。 */
+const isExploreActive = computed(() => route.path.startsWith('/explore'))
+const isAgentActive = computed(() => route.path.startsWith('/agent'))
+
+const isSpaceRoute = computed(() => {
+  const path = route.path
+  return (
+    path === '/my_space' ||
+    path === '/add_space' ||
+    path === '/space' ||
+    path.startsWith('/space/') ||
+    path.startsWith('/space_analyze') ||
+    path.startsWith('/spaceUserManage')
+  )
+})
+
+const isLoggedIn = computed(() => Boolean(loginUserStore.loginUser.id))
+
+/** 没有头像资源时用账号首字母，避免只留一个空色点 */
+const avatarInitial = computed(() => {
+  const account = loginUserStore.loginUser.userAccount ?? ''
+  return account.slice(0, 1).toUpperCase() || 'U'
+})
+const isAdmin = computed(() => loginUserStore.loginUser.userRole === 'admin')
+// 处置角色独立于平台管理员：管理身份本身不构成对私人内容的处置权
+const isModerator = computed(() => loginUserStore.loginUser.userRole === 'moderator')
+
+const roleText = computed(() => {
+  const roleMap: Record<string, string> = {
+    admin: '管理员',
+    moderator: '内容处置员',
+    user: '用户',
+  }
+  return roleMap[loginUserStore.loginUser.userRole ?? ''] ?? '用户'
+})
+
+/* ========== 团队空间列表（沿用既有接口与权限） ========== */
 const teamSpaceList = ref<API.SpaceUserVO[]>([])
 
 const fetchTeamSpaceList = async () => {
@@ -347,1327 +321,451 @@ const fetchTeamSpaceList = async () => {
 }
 
 watchEffect(() => {
-  if (loginUserStore.loginUser.id) {
-    fetchTeamSpaceList()
+  if (isLoggedIn.value) {
+    void fetchTeamSpaceList()
+  } else {
+    teamSpaceList.value = []
   }
 })
 
-const menuItems = computed(() => {
-  if (teamSpaceList.value.length < 1) {
-    return originItems
+const spaceMenuItems = computed<MenuProps['items']>(() => {
+  const items: NonNullable<MenuProps['items']> = [
+    {
+      key: '/my_space',
+      label: '我的空间',
+      icon: () => h(Folder, { size: 16 }),
+    },
+  ]
+
+  if (teamSpaceList.value.length > 0) {
+    items.push({
+      type: 'group',
+      label: '团队空间',
+      children: teamSpaceList.value.map((item) => ({
+        key: `/space/${item.spaceId}`,
+        label: item.space?.spaceName || '未命名空间',
+      })),
+    })
   }
 
-  const teamSpaceSubMenus = teamSpaceList.value.map((item) => ({
-    key: '/space/' + item.spaceId,
-    label: item.space?.spaceName || '未知空间',
-    icon: () => h(Rocket, { size: 16 }),
-  }))
-
-  const teamSpaceGroupMenus = {
-    key: '/space',
-    label: '我的团队',
-    icon: () => h(Users, { size: 16 }),
-    children: teamSpaceSubMenus,
-  }
-
-  return [...originItems.slice(0, -1), teamSpaceGroupMenus, ...originItems.slice(-1)]
+  items.push(
+    { type: 'divider' },
+    { key: '/add_space', label: '创建空间' },
+    { key: `/add_space?type=${SPACE_TYPE_ENUM.TEAM}`, label: '创建团队空间' },
+  )
+  return items
 })
 
-const items = computed(() => filterMenus(menuItems.value))
+const go = (key: string) => {
+  const [path, queryString] = key.split('?')
+  const query = queryString ? Object.fromEntries(new URLSearchParams(queryString).entries()) : {}
+  void router.push({ path, query })
+}
 
-const PARENT_MENU_KEYS = new Set(['add_space_submenu', 'team_space_submenu'])
+const onSpaceMenuClick = ({ key }: { key: string }) => go(key)
 
-const doMenuClick = (menuInfo: { key: string; keyPath?: string[] }) => {
-  // 如果是父菜单项（有子菜单），只展开子菜单，不导航
-  if (PARENT_MENU_KEYS.has(menuInfo.key)) {
+const userMenuItems = computed<MenuProps['items']>(() => {
+  const items: MenuProps['items'] = [
+    { key: '/my_space', label: '我的空间', icon: () => h(Folder, { size: 16 }) },
+    { key: '/user/center', label: '用户中心', icon: () => h(User, { size: 16 }) },
+  ]
+  if (isAdmin.value) {
+    items.push({ key: '/admin', label: '后台管理', icon: () => h(Settings, { size: 16 }) })
+  }
+  if (isModerator.value) {
+    items.push({ key: '/moderation', label: '内容处置', icon: () => h(ShieldCheck, { size: 16 }) })
+  }
+  items.push({ type: 'divider' })
+  items.push({ key: 'logout', label: '退出登录', icon: () => h(LogOut, { size: 16 }) })
+  return items
+})
+
+const onUserMenuClick = ({ key }: { key: string }) => {
+  if (key === 'logout') {
+    void doLogout()
     return
   }
-
-  const [url, queryString] = menuInfo.key.split('?')
-  const query = queryString ? Object.fromEntries(new URLSearchParams(queryString).entries()) : {}
-
-  router.push({
-    path: url,
-    query: query,
-  })
+  go(key)
 }
-
-// 移动端菜单
-const toggleMobileMenu = () => {
-  mobileMenuVisible.value = !mobileMenuVisible.value
-}
-
-const handleMobileMenuClick = (menuInfo: { key: string; keyPath?: string[] }) => {
-  mobileMenuVisible.value = false
-  doMenuClick(menuInfo)
-}
-
-router.afterEach((to) => {
-  if (current.value[0] !== to.fullPath) {
-    current.value = [to.fullPath]
-  }
-})
-
-const handleUserMenuClick = ({ key }: { key: string }) => {
-  if (key === 'my_space') {
-    router.push('/my_space')
-  } else if (key === 'user_center') {
-    router.push('/user/center')
-  } else if (key === 'admin') {
-    router.push('/admin')
-  } else if (key === 'moderation') {
-    router.push('/moderation')
-  } else if (key === 'logout') {
-    doLogout()
-  }
-}
-
-const isAdmin = computed(() => loginUserStore.loginUser.userRole === 'admin')
-// 处置角色独立于平台管理员：管理身份本身不构成对私人内容的处置权
-const isModerator = computed(() => loginUserStore.loginUser.userRole === 'moderator')
 
 const doLogout = async () => {
   const res = await userLogoutUsingPost()
   if (res.data.code === 0) {
     loginUserStore.setUserLogin({ userName: '未登录' })
-    message.success('👋 再见！')
+    message.success('已退出登录')
     await router.push('/user/login')
   } else {
     message.error(res.data.message)
   }
 }
 
-const getRoleText = (role?: string) => {
-  const roleMap: Record<string, string> = {
-    admin: '管理员',
-    moderator: '内容处置员',
-    user: '用户',
-  }
-  return roleMap[role ?? ''] || '用户'
+const onDrawerLogout = async () => {
+  drawerOpen.value = false
+  await doLogout()
 }
 
-const goToLogin = () => router.push('/user/login')
-const goToRegister = () => router.push('/user/register')
+const closeDrawer = () => {
+  drawerOpen.value = false
+}
 
-// 粒子动画
-let resizeCanvas: (() => void) | null = null
+/* ========== 抽屉里的完整入口 ========== */
+interface DrawerItem {
+  to: string
+  label: string
+  icon: unknown
+  active: boolean
+}
 
-const initParticles = () => {
-  const canvas = particleCanvas.value
-  if (!canvas) return
+const drawerBrowseItems = computed<DrawerItem[]>(() => {
+  const items: DrawerItem[] = [
+    {
+      to: '/explore',
+      label: '探索',
+      icon: Compass,
+      active: route.path.startsWith('/explore'),
+    },
+    {
+      to: '/agent',
+      label: 'SpaceMind',
+      icon: Sparkles,
+      active: route.path.startsWith('/agent'),
+    },
+  ]
 
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-
-  resizeCanvas = () => {
-    canvas.width = canvas.offsetWidth
-    canvas.height = canvas.offsetHeight
-  }
-  resizeCanvas()
-  window.addEventListener('resize', resizeCanvas)
-
-  interface Particle {
-    x: number
-    y: number
-    size: number
-    speedX: number
-    speedY: number
-    opacity: number
-    twinkle: number
-  }
-
-  const particles: Particle[] = []
-  const particleCount = 25
-
-  for (let i = 0; i < particleCount; i++) {
-    particles.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      size: Math.random() * 2 + 0.5,
-      speedX: (Math.random() - 0.5) * 0.3,
-      speedY: (Math.random() - 0.5) * 0.3,
-      opacity: Math.random() * 0.5 + 0.2,
-      twinkle: Math.random() * Math.PI * 2,
+  for (const teamSpace of teamSpaceList.value) {
+    items.push({
+      to: `/space/${teamSpace.spaceId}`,
+      label: teamSpace.space?.spaceName || '未命名空间',
+      icon: Folder,
+      active: route.path === `/space/${teamSpace.spaceId}`,
     })
   }
 
-  const animate = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
+  items.push(
+    {
+      to: '/add_picture',
+      label: '创建图片',
+      icon: Plus,
+      active: route.path.startsWith('/add_picture'),
+    },
+    {
+      to: '/add_space',
+      label: '创建空间',
+      icon: UserPlus,
+      active: route.path === '/add_space',
+    },
+  )
 
-    particles.forEach((p) => {
-      p.x += p.speedX
-      p.y += p.speedY
-      p.twinkle += 0.02
-
-      if (p.x < 0) p.x = canvas.width
-      if (p.x > canvas.width) p.x = 0
-      if (p.y < 0) p.y = canvas.height
-      if (p.y > canvas.height) p.y = 0
-
-      const currentOpacity = p.opacity * (0.5 + 0.5 * Math.sin(p.twinkle))
-
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(168, 85, 247, ${currentOpacity})`
-      ctx.fill()
-
-      // 光晕效果
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, p.size * 3, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(168, 85, 247, ${currentOpacity * 0.2})`
-      ctx.fill()
-    })
-
-    particleAnimationId = requestAnimationFrame(animate)
-  }
-
-  animate()
-}
-
-onMounted(() => {
-  initParticles()
-})
-
-onUnmounted(() => {
-  if (particleAnimationId) {
-    cancelAnimationFrame(particleAnimationId)
-  }
-  if (resizeCanvas) {
-    window.removeEventListener('resize', resizeCanvas)
-  }
+  return items
 })
 </script>
 
 <style lang="less" scoped>
-/* ========== 头部容器 ========== */
-#cosmic-header {
+/* ========== 外壳：吸顶容器只负责定位，视觉全部在 bar 上 ========== */
+.app-header {
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
-  height: 72px;
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--glass-border);
-}
-
-/* ========== 粒子画布 ========== */
-.header-particles {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  padding: var(--shell-header-gap) var(--shell-header-inset) 0;
   pointer-events: none;
-  opacity: 0.7;
 }
 
-/* ========== 极光光晕层 ========== */
-.header-aurora {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.aurora-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.15;
-  animation: auroraFloat 20s ease-in-out infinite;
-}
-
-.orb-1 {
-  width: 300px;
-  height: 150px;
-  background: linear-gradient(135deg, #a855f7, #ec4899);
-  top: -50px;
-  left: 10%;
-  animation-delay: 0s;
-}
-
-.orb-2 {
-  width: 250px;
-  height: 120px;
-  background: linear-gradient(135deg, #ec4899, #f472b6);
-  top: -30px;
-  right: 20%;
-  animation-delay: -7s;
-}
-
-.orb-3 {
-  width: 200px;
-  height: 100px;
-  background: linear-gradient(135deg, #a855f7, #f472b6);
-  top: -40px;
-  left: 50%;
-  animation-delay: -14s;
-}
-
-@keyframes auroraFloat {
-  0%,
-  100% {
-    transform: translateX(0) translateY(0) scale(1);
-  }
-  33% {
-    transform: translateX(30px) translateY(10px) scale(1.05);
-  }
-  66% {
-    transform: translateX(-20px) translateY(5px) scale(0.95);
-  }
-}
-
-/* ========== 主内容布局 ========== */
-.header-content {
-  position: relative;
+/* ========== 导航条：G1 轻玻璃，60px 高，圆角 16px ========== */
+.app-header__bar {
+  pointer-events: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  max-width: 1400px;
+  gap: var(--vs-space-12);
+  height: var(--shell-header-bar-height, var(--vs-header-height));
+  max-width: var(--container-2xl, 1400px);
   margin: 0 auto;
-  padding: 0 var(--space-5);
-  height: 100%;
+  padding: 0 var(--vs-space-12) 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-lg);
+  /* 玻璃填充本身由 .vs-glass-g1 提供，这里只补一层顶部高光 */
+  box-shadow:
+    var(--vs-shadow-s1),
+    inset 0 1px 0 var(--vs-edge-highlight);
 }
 
-/* ========== Logo 区域 ========== */
-.header-left {
+/* ========== 品牌 ========== */
+.app-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
+  border-radius: var(--vs-radius-sm);
+  color: var(--vs-ink);
+  text-decoration: none;
 }
 
-.cosmic-logo {
+.app-header__logo {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+
+.app-header__wordmark {
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+/* ========== 主导航 ========== */
+.app-header__nav {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  text-decoration: none;
-  transition: transform var(--transition-bounce);
-
-  &:hover {
-    transform: scale(1.03);
-
-    .logo-ring svg {
-      transform: rotate(180deg);
-    }
-
-    .particle {
-      animation-play-state: running;
-    }
-  }
-}
-
-.logo-container {
-  position: relative;
-  width: 52px;
-  height: 52px;
-}
-
-.logo-ring {
-  position: absolute;
-  inset: -4px;
-
-  .ring-svg {
-    width: 100%;
-    height: 100%;
-    animation: ringRotate 20s linear infinite;
-  }
-}
-
-.logo-icon {
-  position: absolute;
-  inset: 6px;
-
-  .logo-image {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-lg);
-    box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4);
-    transition: all var(--transition-bounce);
-  }
-}
-
-.logo-particles {
-  position: absolute;
-  inset: 0;
-
-  .particle {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    animation: particleFloat 3s ease-in-out infinite;
-
-    &.p1 {
-      background: #a855f7;
-      top: 2px;
-      left: 2px;
-      animation-delay: 0s;
-      box-shadow: 0 0 10px #a855f7;
-    }
-
-    &.p2 {
-      background: #6e35eb;
-      top: 2px;
-      right: 2px;
-      animation-delay: 0.75s;
-      box-shadow: 0 0 10px #6e35eb;
-    }
-
-    &.p3 {
-      background: #a855f7;
-      bottom: 2px;
-      left: 50%;
-      transform: translateX(-50%);
-      animation-delay: 1.5s;
-      box-shadow: 0 0 10px #a855f7;
-    }
-
-    &.p4 {
-      background: #ff6b9d;
-      bottom: 2px;
-      right: 2px;
-      animation-delay: 2.25s;
-      box-shadow: 0 0 10px #ff6b9d;
-    }
-  }
-}
-
-@keyframes ringRotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes particleFloat {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: translateY(-6px) scale(1.2);
-    opacity: 0.7;
-  }
-}
-
-.logo-text {
-  display: flex;
-  flex-direction: column;
   gap: 2px;
+  margin: 0 auto;
 }
 
-.logo-name {
-  font-family: var(--font-brand);
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f472b6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.logo-tag {
+.nav-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-
-  &::before {
-    content: '';
-    width: 16px;
-    height: 2px;
-    background: linear-gradient(90deg, var(--color-primary-strong), var(--color-accent-strong));
-    border-radius: 2px;
-  }
-}
-
-/* ========== 导航菜单 ========== */
-.header-center {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-6);
-}
-
-.nav-container {
-  position: relative;
-  z-index: 100;
-  flex: 1;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.cosmic-nav-menu {
+  height: 40px;
+  padding: 0 var(--vs-space-12);
+  border: 0;
+  border-radius: var(--vs-radius-sm);
   background: transparent;
-  border: none;
-  font-family: var(--font-display);
-  display: flex;
-  justify-content: center;
-  flex-wrap: nowrap;
-  min-width: 0;
-  flex: 1;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-state) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 
-  :deep(.ant-menu-overflow) {
-    justify-content: center;
+  &:hover {
+    background: var(--vs-raised);
+    color: var(--vs-ink);
   }
 
-  :deep(.ant-menu-overflow-item) {
-    flex-shrink: 0;
+  &:active {
+    color: var(--vs-accent-pressed);
   }
 
-  :deep(.ant-menu-item),
-  :deep(.ant-menu-submenu-title) {
-    color: var(--text-secondary);
-    font-weight: 600;
-    font-size: 15px;
-    padding: 10px 20px;
-    margin: 0 6px;
-    border-radius: var(--radius-full);
-    transition: all var(--transition-bounce);
-    position: relative;
-    overflow: visible !important;
-    white-space: nowrap;
-    flex-shrink: 0;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(236, 72, 153, 0.15));
-      opacity: 0;
-      transition: opacity var(--transition-base);
-      border-radius: inherit;
-      pointer-events: none;
-    }
-
-    &:hover {
-      color: var(--text-primary);
-      transform: translateY(-2px);
-
-      &::before {
-        opacity: 1;
-      }
-
-      .menu-icon {
-        transform: scale(1.1);
-      }
-    }
-
-    &.ant-menu-item-selected {
-      color: var(--text-primary);
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(236, 72, 153, 0.25));
-      border: 1px solid rgba(168, 85, 247, 0.4);
-      box-shadow:
-        0 0 20px rgba(168, 85, 247, 0.2),
-        inset 0 0 20px rgba(168, 85, 247, 0.1);
-
-      &::before {
-        opacity: 1;
-        background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(236, 72, 153, 0.3));
-      }
-
-      &::after {
-        content: '';
-        position: absolute;
-        bottom: 4px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 20px;
-        height: 3px;
-        background: linear-gradient(90deg, var(--color-primary-strong), var(--color-accent-strong));
-        border-radius: 2px;
-        box-shadow: 0 0 10px var(--color-primary-500);
-      }
-    }
-  }
-
-  :deep(.ant-menu-submenu-arrow) {
-    color: var(--text-tertiary);
+  &.is-active {
+    background: var(--vs-accent-soft);
+    color: var(--vs-accent);
   }
 }
 
-/* ========== 用户区域 ========== */
-.header-right {
+.nav-link--trigger {
+  font: inherit;
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+}
+
+/* ========== 操作区 ========== */
+.app-header__actions {
   display: flex;
   align-items: center;
+  gap: 4px;
   flex-shrink: 0;
 }
 
-.user-section {
-  display: flex;
+.icon-button {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vs-radius-sm);
+  background: transparent;
+  color: var(--vs-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-state) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
+
+  &:hover {
+    background: var(--vs-raised);
+    color: var(--vs-ink);
+  }
 }
 
-.cosmic-dropdown {
-  :deep(.ant-dropdown-trigger) {
-    outline: none;
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--vs-space-12);
+  border-radius: var(--vs-radius-sm);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--vs-raised);
+  }
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-sm);
+  background: var(--vs-accent);
+  color: var(--vs-ink-on-accent);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  text-decoration: none;
+  transition: background-color var(--vs-duration-hover) var(--vs-ease-out);
+
+  &:hover {
+    background: var(--vs-accent-hover);
+    color: var(--vs-ink-on-accent);
+  }
+
+  &:active {
+    background: var(--vs-accent-pressed);
   }
 }
 
 .user-trigger {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
+  background: transparent;
   cursor: pointer;
-  transition: all var(--transition-bounce);
-  background: var(--bg-secondary);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-default);
-  color: inherit;
-  font: inherit;
-  text-align: left;
 
   &:hover {
-    border-color: var(--color-primary);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-card);
-
-    .avatar-ring {
-      transform: scale(1.1) rotate(45deg);
-      opacity: 1;
-    }
-
-    .user-avatar {
-      transform: scale(1.05);
-    }
+    background: var(--vs-raised);
   }
 }
 
-.user-avatar-wrapper {
-  position: relative;
-  width: 40px;
-  height: 40px;
-
-  .user-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-lg);
-    border: 2px solid var(--border-default);
-    transition: all var(--transition-bounce);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .avatar-ring {
-    position: absolute;
-    inset: -2px;
-    border-radius: var(--radius-lg);
-    border: 2px solid transparent;
-    background: linear-gradient(135deg, var(--color-primary-strong), var(--color-secondary-strong))
-      border-box;
-    mask:
-      linear-gradient(#fff 0 0) padding-box,
-      linear-gradient(#fff 0 0);
-    mask-composite: exclude;
-    opacity: 0.5;
-    transition: all var(--transition-bounce);
-  }
+.user-avatar {
+  display: block;
 }
 
-.user-info {
+.user-menu {
+  min-width: 200px;
+  padding: var(--vs-space-8);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-surface);
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.user-menu__identity {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: var(--vs-space-8) var(--vs-space-12) var(--vs-space-8);
+  border-bottom: 1px solid var(--vs-rule);
+  margin-bottom: var(--vs-space-4);
 }
 
-.user-name {
-  font-weight: 700;
-  color: var(--text-primary);
-  font-size: 14px;
-  max-width: 100px;
+.user-menu__name {
+  color: var(--vs-ink);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.user-role {
-  font-size: 11px;
-  color: var(--text-tertiary);
+.user-menu__role {
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
 }
 
-.user-arrow {
-  color: var(--text-tertiary);
-  transition: all var(--transition-base);
+/* ========== 移动端 ========== */
+.app-header__login-icon,
+.app-header__drawer-trigger {
+  display: none;
+}
 
-  .arrow-icon {
-    width: 16px;
-    height: 16px;
+@media (max-width: 767px) {
+  .app-header__bar {
+    padding: 0 8px 0 12px;
+    gap: var(--vs-space-8);
+  }
+
+  .app-header__wordmark {
+    font-size: var(--vs-text-control);
+  }
+
+  .app-header__nav,
+  .app-header__create,
+  .app-header__login,
+  .app-header__register {
+    display: none;
+  }
+
+  .icon-button,
+  .user-trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .app-header__drawer-trigger,
+  .app-header__login-icon {
+    display: inline-flex;
   }
 }
 
-/* ========== 下拉菜单 ========== */
-.cosmic-dropdown-menu {
-  min-width: 280px;
-  background: var(--bg-card) !important;
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-
-  /* 确保 Ant Design 菜单文字可见 */
-  :deep(.ant-dropdown-menu) {
-    background: transparent !important;
-    padding: 8px;
-  }
-
-  :deep(.ant-dropdown-menu-item) {
-    color: var(--text-primary) !important;
-    border-radius: 8px;
-    padding: 10px 14px;
-
-    &:hover {
-      background: var(--bg-hover) !important;
-    }
-  }
-
-  :deep(.ant-dropdown-menu-item-divider) {
-    background: var(--border-subtle) !important;
-  }
+/* ========== 抽屉内容 ========== */
+.drawer-title {
+  color: var(--vs-ink);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-semibold);
 }
 
-.dropdown-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  background: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border-subtle);
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--color-primary),
-      var(--color-secondary),
-      transparent
-    );
-  }
-}
-
-.dropdown-avatar-wrapper {
-  position: relative;
-
-  .dropdown-avatar {
-    border: 2px solid var(--border-default);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .dropdown-avatar-glow {
-    position: absolute;
-    inset: -8px;
-    background: radial-gradient(circle, rgba(168, 85, 247, 0.2) 0%, transparent 70%);
-    filter: blur(10px);
-    z-index: -1;
-  }
-}
-
-.dropdown-user-info {
-  flex: 1;
-}
-
-.dropdown-user-name {
-  font-weight: 700;
-  color: var(--text-primary) !important;
-  font-size: 16px;
-  font-family: var(--font-display);
-}
-
-.dropdown-user-role {
-  margin-top: 4px;
-}
-
-.role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  background: rgba(168, 85, 247, 0.1);
-  color: var(--color-primary);
-  border: 1px solid rgba(168, 85, 247, 0.2);
-
-  &.admin {
-    background: rgba(168, 85, 247, 0.15);
-    color: var(--color-accent-purple);
-    border-color: rgba(168, 85, 247, 0.3);
-  }
-}
-
-.dropdown-menu-content {
-  padding: var(--space-3);
-}
-
-.user-menu {
-  background: transparent;
-  border: none;
-
-  :deep(.ant-menu-item) {
-    padding: 0;
-    background: transparent;
-  }
-}
-
-.menu-item {
-  border-radius: var(--radius-lg);
-  margin: 4px 0;
-  height: auto;
-  line-height: 1.5;
-
-  &:hover {
-    background: var(--bg-hover) !important;
-    transform: none !important;
-  }
-}
-
-.menu-item-inner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 10px 14px;
-  border-radius: var(--radius-lg);
-  position: relative;
-  overflow: hidden;
-  transition: all var(--transition-base);
-
-  .menu-icon {
-    font-size: 16px;
-    transition: transform var(--transition-bounce);
-  }
-
-  .menu-text {
-    font-weight: 600;
-    color: var(--text-primary) !important;
-    font-size: 14px;
-  }
-}
-
-.menu-item-shine {
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(168, 85, 247, 0.1), transparent);
-  transition: left 0.5s ease;
-
-  .menu-item:hover & {
-    left: 100%;
-  }
-}
-
-.menu-divider {
-  border-color: var(--glass-border);
-  margin: var(--space-2) 0;
-}
-
-/* 主题子菜单 */
-.theme-submenu {
-  :deep(.ant-menu-submenu-title) {
-    padding: 0 !important;
-    margin: 0;
-
-    &:hover {
-      background: transparent !important;
-    }
-  }
-
-  :deep(.ant-menu-sub) {
-    background: var(--bg-card) !important;
-    border-radius: var(--radius-lg);
-    padding: var(--space-2);
-    margin-top: 4px;
-    border: 1px solid var(--border-default);
-  }
-}
-
-.theme-options {
+.drawer-nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.theme-item {
+.drawer-nav__label {
+  margin: var(--vs-space-16) var(--vs-space-12) var(--vs-space-4);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
+
+  &:first-child {
+    margin-top: var(--vs-space-4);
+  }
+}
+
+.drawer-nav__item {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-  transition: all var(--transition-base);
-
-  .theme-icon {
-    font-size: 16px;
-    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.3));
-  }
-
-  .theme-name {
-    flex: 1;
-    font-weight: 600;
-    color: var(--text-primary) !important;
-    font-size: 13px;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  }
-
-  .theme-check {
-    width: 18px;
-    height: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, var(--color-primary-strong), var(--color-accent-strong));
-    border-radius: 50%;
-    color: white;
-
-    svg {
-      width: 12px;
-      height: 12px;
-    }
-  }
-
-  &.theme-active {
-    background: rgba(168, 85, 247, 0.2) !important;
-  }
-
-  &:hover:not(.theme-active) {
-    background: var(--bg-hover);
-  }
-}
-
-.logout-item {
-  &:hover {
-    background: rgba(244, 63, 94, 0.1) !important;
-
-    .menu-text {
-      color: var(--color-rose);
-    }
-
-    .logout-shine {
-      background: linear-gradient(90deg, transparent, rgba(244, 63, 94, 0.15), transparent);
-    }
-  }
-
-  .logout-shine {
-    background: linear-gradient(90deg, transparent, rgba(244, 63, 94, 0.1), transparent);
-  }
-}
-
-/* ========== 主题切换按钮 ========== */
-.theme-toggle-wrapper {
-  margin-right: var(--space-5);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.05);
-  border: 1px solid var(--glass-border);
-  transition: all var(--transition-base);
-  height: 38px;
-  width: 72px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  flex-shrink: 0;
-  color: inherit;
-
-  &:hover {
-    border-color: var(--color-primary-400);
-    box-shadow: 0 0 10px rgba(168, 85, 247, 0.1);
-  }
-}
-
-.theme-toggle-pill {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-}
-
-.theme-icon-item {
-  position: relative;
-  z-index: 2;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  opacity: 0.4;
-  filter: grayscale(1);
-
-  &.sun {
-    color: var(--color-sunshine, #f59e0b);
-  }
-
-  &.moon {
-    color: var(--color-primary);
-  }
-}
-
-.theme-toggle-slider {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 30px;
-  height: 30px;
-  background: white;
-  border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  z-index: 1;
-}
-
-/* 状态样式 */
-.theme-toggle-pill:not(.aurora) {
-  .sun {
-    opacity: 1;
-    filter: none;
-    transform: scale(1.1);
-  }
-  .theme-toggle-slider {
-    left: 0;
-  }
-}
-
-.theme-toggle-pill.aurora {
-  .moon {
-    opacity: 1;
-    filter: none;
-    transform: scale(1.1);
-  }
-  .theme-toggle-slider {
-    left: calc(100% - 30px);
-    background: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
-  }
-}
-
-/* ========== 认证按钮 ========== */
-.auth-buttons {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.cosmic-btn {
-  position: relative;
-  height: 44px;
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-full);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all var(--transition-bounce);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  outline: none;
-
-  .btn-icon {
-    font-size: 16px;
-    transition: transform var(--transition-bounce);
-  }
-
-  .btn-text {
-    position: relative;
-    z-index: 1;
-  }
-
-  .btn-glow {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    transition: opacity var(--transition-base);
-    border-radius: inherit;
-  }
-
-  &:hover {
-    transform: translateY(-3px);
-
-    .btn-icon {
-      transform: scale(1.15) rotate(10deg);
-    }
-
-    .btn-glow {
-      opacity: 1;
-    }
-  }
-
-  &.secondary {
-    background: var(--glass-bg);
-    color: var(--text-primary);
-    border: 1px solid var(--glass-border);
-    backdrop-filter: var(--glass-blur);
-
-    .btn-glow {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.2));
-    }
-
-    &:hover {
-      border-color: rgba(168, 85, 247, 0.5);
-      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.2);
-    }
-  }
-
-  &.primary {
-    /* 用 *-strong 令牌：白字需在渐变的每一段上都 ≥4.5:1 */
-    background: linear-gradient(
-      135deg,
-      var(--color-primary-strong) 0%,
-      var(--color-secondary-strong) 50%,
-      var(--color-accent-strong) 100%
-    );
-    color: white;
-    border: none;
-    box-shadow: 0 4px 20px rgba(168, 85, 247, 0.3);
-
-    .btn-glow {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05));
-    }
-
-    &:hover {
-      box-shadow:
-        0 8px 30px rgba(168, 85, 247, 0.4),
-        0 0 40px rgba(236, 72, 153, 0.2);
-    }
-  }
-}
-
-/* ========== 底部渐变边框 ========== */
-.header-border {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  overflow: hidden;
-}
-
-.border-gradient {
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(168, 85, 247, 0.6) 20%,
-    rgba(236, 72, 153, 0.8) 40%,
-    rgba(168, 85, 247, 0.6) 60%,
-    rgba(244, 114, 182, 0.4) 80%,
-    transparent 100%
-  );
-  animation: borderGlow 4s ease-in-out infinite;
-  box-shadow:
-    0 0 20px rgba(168, 85, 247, 0.5),
-    0 0 40px rgba(236, 72, 153, 0.3);
-}
-
-@keyframes borderGlow {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: scaleX(0.98);
-  }
-  50% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-/* ========== 汉堡菜单按钮 ========== */
-.hamburger-btn {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  width: 44px;
-  height: 44px;
-  padding: 10px;
-  margin-left: auto;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: all var(--transition-base);
-
-  &:hover {
-    border-color: var(--color-primary);
-    box-shadow: var(--shadow-glow-purple);
-  }
-
-  &.active {
-    .hamburger-line:nth-child(1) {
-      transform: translateY(8px) rotate(45deg);
-    }
-
-    .hamburger-line:nth-child(2) {
-      opacity: 0;
-    }
-
-    .hamburger-line:nth-child(3) {
-      transform: translateY(-8px) rotate(-45deg);
-    }
-  }
-}
-
-.hamburger-line {
-  display: block;
-  width: 20px;
-  height: 2px;
-  background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f472b6 100%);
-  border-radius: 2px;
-  transition: all var(--transition-base);
-}
-
-/* ========== 移动端抽屉 ========== */
-.mobile-drawer {
-  :deep(.ant-drawer-content) {
-    background: var(--bg-primary);
-  }
-
-  :deep(.ant-drawer-header) {
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-subtle);
-
-    .ant-drawer-title {
-      color: var(--text-primary);
-    }
-  }
-
-  :deep(.ant-drawer-close) {
-    color: var(--text-secondary);
-  }
-}
-
-.drawer-header {
-  display: flex;
-  align-items: center;
-}
-
-.drawer-title {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
-  background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f472b6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.mobile-menu-content {
-  padding: var(--space-2);
-}
-
-.mobile-nav-menu {
+  gap: var(--vs-space-12);
+  min-height: var(--vs-touch-target);
+  padding: 0 var(--vs-space-12);
+  border: 0;
+  border-radius: var(--vs-radius-sm);
   background: transparent;
-  border: none;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
 
-  :deep(.ant-menu-item) {
-    color: var(--text-primary);
-    font-weight: 600;
-    padding: 12px 16px;
-    margin: 4px 0;
-    border-radius: var(--radius-lg);
-    border: 1px solid transparent;
-
-    &:hover {
-      background: var(--bg-hover);
-      color: var(--color-primary);
-    }
-
-    &.ant-menu-item-selected {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(236, 72, 153, 0.15));
-      border-color: rgba(168, 85, 247, 0.3);
-      color: var(--color-primary);
-    }
+  &:hover {
+    background: var(--vs-raised);
   }
 
-  :deep(.ant-menu-submenu-title) {
-    color: var(--text-primary);
-    font-weight: 600;
-    padding: 12px 16px;
-    margin: 4px 0;
-    border-radius: var(--radius-lg);
-
-    &:hover {
-      background: var(--bg-hover);
-      color: var(--color-primary);
-    }
+  &.is-active {
+    background: var(--vs-accent-soft);
+    color: var(--vs-accent);
   }
 }
 
-/* ========== 响应式 ========== */
-@media (max-width: 768px) {
-  .header-center {
-    display: none;
-  }
-
-  .hamburger-btn {
-    display: flex;
-  }
-
-  .logo-text {
-    display: none;
-  }
-
-  .user-info {
-    display: none;
-  }
-
-  .theme-toggle-wrapper {
-    margin-right: var(--space-3);
-  }
-}
-
-@media (max-width: 640px) {
-  .header-content {
-    padding: 0 var(--space-4);
-  }
-
-  .auth-buttons {
-    .btn-text {
-      display: none;
-    }
-
-    .cosmic-btn {
-      padding: 0 var(--space-3);
-    }
-  }
-}
-
-/* ========== 动画 ========== */
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-</style>
-
-<style lang="less">
-/* 全局覆盖 Ant Design Menu 弹出层样式 */
-.ant-menu-submenu-popup .ant-menu-item {
-  display: flex !important;
-  align-items: center !important;
-  height: 40px !important;
+.drawer-nav__item--danger {
+  color: var(--vs-danger);
 }
 </style>
