@@ -47,8 +47,11 @@
 | `--color-text-primary` | `--vs-ink` | REPLACE | 值换新（`#17182A` / `#F5F5FC`） |
 | `--color-text-secondary` | `--vs-muted` | REPLACE | 同上 |
 | `--color-text-tertiary` | `--vs-placeholder` | REPLACE | 新规范把“占位/弱提示”提到一等语义 |
-| `--color-text-disabled` | （无对应） | **待裁决** | 新规范明确“禁用态不能用来呈现仍需阅读的唯一信息”，未给禁用 token。需在 VDS-31 补 `--vs-ink-disabled` 或统一走 `opacity` |
+| `--color-text-disabled` | （无对应） | **待裁决（Q13）** | 新规范明确“禁用态不能用来呈现仍需阅读的唯一信息”，未给禁用 token。同一个缺口在 antd 侧也存在（`--ant-text-color-quaternary`，见 §5.1）。需在 VDS-31 补 `--vs-ink-disabled` 或统一走 `opacity` |
 | `--color-text-inverse` / `--color-text-on-primary` | `--vs-on-accent` | REPLACE | 语义收敛为“强调色上的文字” |
+| `--text-primary/secondary/tertiary/inverse`（**仅 pop**，值是**颜色**） | `--vs-ink` / `--vs-muted` / `--vs-placeholder` / `--vs-on-accent` | REPLACE | **命名空间陷阱**：pop 的 `--text-*` 同时装颜色与字号（`--text-xs..6xl` 是字号），aurora 的 `--text-*` 只有字号。批量改名极易串。另：pop 的 `--text-secondary` 是饱和紫 `#5b21b6` 而非中性灰 → 是语义变化，不是改名 |
+| `--bg-primary/secondary/tertiary/card/hover/active`（pop 独有的第二套命名） | `--vs-canvas` / `--vs-surface` / `--vs-raised` | REPLACE | 与 aurora 的 `--color-bg-*` 是同一语义的两种命名，必须收敛成一套 |
+| `--border-default/subtle/strong/accent/light/bold`（pop） | `--vs-rule` / `--vs-control-border` | REPLACE | 装饰分割 vs 控件边界，新规范已拆成两个语义 |
 | `--color-border-subtle/default/strong` | `--vs-rule` | REPLACE | 装饰分割线 |
 | （无） | `--vs-control-border` | **ADAPT（新增）** | 新规范要求“必要可辨识控件边界”独立于装饰分割 |
 | （无） | `--vs-focus` | **ADAPT（新增）** | 2px 焦点轮廓专用色，现靠浏览器默认或 `--ant-*` 混用 |
@@ -93,6 +96,9 @@
 
 - `docs/design/ds3/tokens.css` 的 `:root` + `[data-theme="dark"]` 是**实验脚手架**，不能直接落到生产——它会让浅色 token 在 `pop` 之外也生效。落地时应把新 token 挂到既有的 `.theme-pop` / `.theme-aurora` 两个 class 上，保留 `useTheme` 现有机制、localStorage key 与系统偏好回退（避免两套切换机制并存）。`data-theme` 属性仅在 lab 内使用。
 - **但 `data-theme` 属性在生产里是活的**：`code-theme.css`（代码高亮）与 `components/agent/AgentMessageList.vue`、`components/agent/LeftSidebar.vue` 都用 `[data-theme='aurora'|'pop']` 选择器。因此新 `--vs-*` 落地时，**class 与属性两种挂载方式都要覆盖**；若要收敛成只用 class，必须同步改这些选择器，否则代码高亮与 Agent 动画会静默失效。
+- **首屏时序**：`main.ts:35-36` 在 `app.mount('#app')`（L45）**之前**调用 `initTheme()`，注释写明“必须在 mount 之前，避免 FOUC”。新 token 必须随 `main.ts` 的 CSS import 在首屏样式表里就位；若改成运行时注入或异步加载，会重新引入闪白。
+- **属性值的 id 仍是 `aurora`/`pop`**：`applyTheme` 写的是 `data-theme="aurora|pop"`，不是 `light|dark`。DS3 的“紫漾 Light / 极光 Dark”只是语义标签，不要把 id 改成 `light`/`dark`，否则所有 `[data-theme='aurora']` 选择器与 localStorage 存量值一起失效。
+- 另注：`initTheme()` 对系统推导出的主题调用 `applyTheme(theme, false)`，**不写入 localStorage**，用户显式选择才持久化——这条语义在换 Token 时不要动。
 
 ## 3. 字体与排版
 
@@ -122,6 +128,37 @@
 | 主题靠 CSS 变量覆盖：`styles/antd-theme.css`（`.theme-aurora`，`--ant-primary-color: #2268f5`）+ `styles/antd-theme-ziyan.css`（`.theme-pop`） | `--vs-*` 为唯一数值源 | **REPLACE**（主色值）+ **ADAPT**（机制） |
 | `--ant-*` 覆盖只覆盖部分组件 | 需要覆盖浮层（Modal / Drawer / Message / Tooltip / Select 下拉） | **待验证**：antd 4.2.6 的 CSS 变量方案对浮层内部样式覆盖不完整，可能需要引入 `ConfigProvider` + `darkAlgorithm`（深色主题）作为补充；需在 VDS-31 用实测确认，本轮未验证 |
 | `message` 直接从 antd 引入 | Toast 只承载辅助信息 | **KEEP**（用法约束） |
+
+### 5.1 `--ant-*` → `--vs-*` 逐项映射
+
+现状两个主题的 antd 覆盖**结构不对称**：`.theme-aurora`（`antd-theme.css:7`，22 个变量）全部是硬编码 hex/rgba；`.theme-pop`（`antd-theme-ziyan.css:7`，17 个变量）已经是 `var(--color-*)` / `var(--bg-*)` / `var(--border-*)` 的间接引用。DS3 要做的正是把**两边都**接到 `--vs-*` 上——pop 侧照现有模式改引用，aurora 侧照 pop 的模式改成引用。
+
+| `--ant-*` | 现状（aurora / pop） | 新 Token | 备注 |
+|---|---|---|---|
+| `--ant-primary-color` | `#2268f5` / `var(--color-primary)` | `--vs-accent` | 蓝色 → 紫 `#6D28D9` / `#C4B5FD` |
+| `--ant-primary-color-hover` | `#4485ff` / `var(--color-primary-light)` | `--vs-accent-hover` | 值全换 |
+| `--ant-primary-color-active` | `#0a4ee6` / `var(--color-primary-dark)` | `--vs-accent-pressed` | 值全换 |
+| `--ant-primary-color-bg` | `rgba(34,104,245,.12)` / `rgba(168,85,247,.1)` | **无直接对应** | antd 用“主色的 12% 淡色底”，DS3 的 `--vs-accent-soft` 是**实色**（`#EDE5FF`/`#352653`）。需二者并存：`--vs-accent-soft` 供选中态 chip，`--ant-primary-color-bg` 由主色按 alpha 派生（如 `color-mix(in srgb, var(--vs-accent) 12%, transparent)`） |
+| `--ant-success-color` | `#10b981` / `var(--color-success)` | `--vs-success` | 值换 `#047857`/`#6EE7B7` |
+| `--ant-warning-color` | `#f59e0b` / `#f59e0b` | `--vs-warning` | 值换 `#92400E`/`#FCD34D` |
+| `--ant-error-color` | `#ef4444` / `var(--color-rose)` | `--vs-danger` | **语义变化**：pop 侧现状是玫瑰粉，新规范危险色必须是红 `#B91C1C`/`#FCA5A5` |
+| `--ant-info-color` | `#3b82f6` / `var(--color-violet)` | `--vs-info` | **语义变化**：pop 侧现状是紫，新规范 info 是蓝 `#1D4ED8`/`#93C5FD` |
+| `--ant-text-color` | `#f8fafc` / `var(--text-primary)` | `--vs-ink` | 值换 |
+| `--ant-text-color-secondary` | `#cbd5e1` / `var(--text-secondary)` | `--vs-muted` | 值换；pop 现状是饱和紫，非中性灰 |
+| `--ant-text-color-tertiary` | `#94a3b8` / `var(--text-tertiary)` | `--vs-placeholder` | 值换 |
+| `--ant-text-color-quaternary` | `#64748b` / （pop 未定义） | **无对应** | 禁用/最弱文本，DS3 未给该语义 → 与本仓库自己的 `--color-text-disabled` 是**同一个缺口**，见 §1 与 Q13 |
+| `--ant-bg-color` | `#030712` / `var(--bg-primary)` | `--vs-canvas` | 值换 |
+| `--ant-bg-color-container` | `#0a0f1a` / `var(--bg-card)` | `--vs-surface` | 值换 |
+| `--ant-bg-color-elevated` | `#111827` / `var(--bg-secondary)` | `--vs-raised` | 值换 |
+| `--ant-bg-color-spotlight` | `rgba(148,163,184,.05)` / `var(--bg-hover)` | **无对应** | hover 高亮底色；可用 `--vs-raised` 或主色淡色底派生 |
+| `--ant-border-color` | `rgba(148,163,184,.15)` / `var(--border-default)` | `--vs-control-border` | 控件边界；装饰分割另走 `--vs-rule` |
+| `--ant-border-color-split` | `rgba(148,163,184,.08)` / `var(--border-subtle)` | `--vs-rule` | 装饰分割 |
+| `--ant-fill-content` | `rgba(148,163,184,.08)` / （pop 未定义） | `--vs-raised` | 填充 |
+| `--ant-fill-with-quote` | `rgba(148,163,184,.12)` / （pop 未定义） | `--vs-raised` | 填充 |
+| `--ant-box-shadow-secondary` | `0 4px 6px -1px rgba(0,0,0,.6)` / （pop 未定义） | S1 | 新候选 `0 2px 8px rgba(30,26,70,.08)` / `rgba(0,0,0,.20)` |
+| `--ant-box-shadow-tertiary` | `0 10px 15px -3px rgba(0,0,0,.7)` / （pop 未定义） | S2 | 新候选 `0 8px 24px rgba(30,26,70,.12)` / `rgba(0,0,0,.32)` |
+
+另注：`antd-theme.css` 还有一段 `.ant-layout* { background: transparent }` 的组件级覆盖（把 antd 布局底色让位给自定义背景）。DS3 下这条与“全屏发光/星空底”绑定，替换氛围层时需一并复核（见 §6.1）。
 
 ## 6. 共享组件
 

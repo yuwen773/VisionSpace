@@ -53,7 +53,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | 主题切换 | KEEP + ADAPT | 保留 `useTheme` 的 class 机制 / localStorage / 系统偏好回退；交付包的 `:root`+`[data-theme]` 只是实验脚手架，**不得**直接落生产（否则浅色 token 会在 pop 之外泄漏） |
 | 字体与排版 | REPLACE | Inter + Noto Sans SC；Inter 是否引入为新增外部字体请求 → 待裁决 |
 | 全局布局 | ADAPT | 沿用 `GlobalHeader`/`GlobalFooter` 与现有路由；移动端需从抽屉菜单补底部导航（缺口） |
-| Ant Design Vue | REPLACE（值）+ ADAPT（机制） | `--ant-primary-color` 等改指 `--vs-*`；**浮层（Modal/Drawer/Message/Select 下拉）是否被 CSS 变量方案覆盖未验证** → 待验证项 |
+| Ant Design Vue | REPLACE（值）+ ADAPT（机制） | `--ant-primary-color` 等改指 `--vs-*`；**浮层（Modal/Drawer/Message/Select 下拉）是否被 CSS 变量方案覆盖未验证** → 待验证项。已确认全仓无 `ConfigProvider`/`darkAlgorithm`/`theme` prop，主题 100% 靠 CSS 变量；两个主题结构不对称——aurora 的 22 个 `--ant-*` 全是硬编码，pop 的 17 个已是 `var(--color-*)` 间接引用，逐项映射见 `token-map.md` §5.1 |
 | 共享组件 | KEEP 为主 | 见 §5 |
 | 页面局部样式 | ADAPT（量级最大） | 50/76 个 `.vue` 含硬编码色值 |
 
@@ -150,6 +150,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | Q10 | **极光令牌有两个副本且已漂移**：生产源是 `global.css` 的 `.theme-aurora` 块（222 变量），`design-tokens.css`（151 变量）只服务 `frontend/harness-src` 的图表渲染验收。漂移实证：4 个 nebula 变量只存在于副本、75 个变量只存在于生产、7 处取值不同（4 个 `*-bg` 的 alpha `.15` vs `.12`、`--shadow-glow-purple`、`--shadow-glow-pink`、`--font-mono`） | 中：harness 的双主题验收读的可能是**已失效的**极光色板 | VDS-31 第一步先让 harness 复用生产令牌（或删除副本、改为引用 `global.css` 的变量），再派生 `--vs-*`；顺带把 `design-tokens.css` 这个误导性文件名处理掉 |
 | Q11 | **`data-theme` 属性在生产里是活的**：`code-theme.css`、`AgentMessageList.vue`、`LeftSidebar.vue` 都用 `[data-theme='aurora'\|'pop']` 选择器。新 token 若只挂 class 会让代码高亮与 Agent 动画静默失效 | 低（只要落地时覆盖两种挂载即可） | VDS-31 派生 `--vs-*` 时同时覆盖 class 与属性；或统一收敛为 class 并同步改这些选择器 |
 | Q12 | **JS 侧按名读取旧 token**：`composables/diagramRenderers.ts:209` 的 `readThemeColors()` 运行时读 `--color-bg-secondary/tertiary`、`--color-text-primary`、`--color-primary-500`、`--color-border-default` | 中：改名后不报错，图表会静默回退到硬编码浅色（深色主题下图表配色错误） | VDS-31 改 token 时同步改这 7 处 `pick()`；建议加一条断言，读取不到新 token 时抛错而不是回退 |
+| Q13 | **弱文本语义缺口出现两次**：仓库自己的 `--color-text-disabled` 与 antd 的 `--ant-text-color-quaternary` 都无处安放（DS3 未定义禁用/最弱文本 token） | 低 | 新规范明说“禁用态不能用来呈现仍需阅读的唯一信息”，但仍需一个可读的禁用色。建议补 `--vs-ink-disabled`（不透明度或实色）并在 §5.1 映射中显式登记 |
 
 **本轮已做出的最小修正/决策**（均可回退，均未触碰业务代码）：
 
