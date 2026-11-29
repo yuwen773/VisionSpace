@@ -17,7 +17,7 @@
 | Ant Design | **无 `ConfigProvider` token 配置**（`main.ts` 仅 `import Antd, { message }` + `reset.css`），主题靠 `--ant-*` CSS 变量覆盖 |
 | 字体 | `index.html` 引入 `Fredoka` / `Nunito` / `JetBrains Mono` / `Noto Serif SC` / `Noto Sans SC` |
 | 组件 | `frontend/src/components/` 共 53 个 `.vue`；页面 19 个（`pages/*.vue`） |
-| 硬编码颜色 | 76 个 `.vue` 中 **50 个**含 hex/rgba 字面量 —— 迁移面量的主要指标 |
+| 硬编码颜色 | 76 个 `.vue` 中 **50 个**含 hex/rgba 字面量 —— 迁移面量的主要指标。逐项甄别后，真正不可 token 化的极少：**没有** ECharts 字面量色数组（图表颜色走 `readThemeColors()` 读 CSS 变量）、内联 SVG 的 `fill`/`stroke` 字面量仅 3 处、`canvas` 绘制仅 `GlobalHeader.vue` 一处。其余多为可机械替换的主题表面样式 |
 | 现状规范 | `origin/main` 的 `DESIGN.md` = 旧《The Living Visual Archive》档案馆规范（衬线、档案编号、英文眉标）。交付包明确禁止它与新规范并行生效 |
 | Git 卫生 | `docs/*` 被 `.gitignore` 忽略；`docs/design/` 整个目录**从未被 Git 跟踪** → 旧规范引用的 `docs/design/surfaces/*`、`token-map.md`、`components.md`、`agent-guide.md` 在干净 checkout 中全部断链 |
 | 既有实验设施 | `frontend/playground/`（未跟踪）已存在，本轮**未**重建、未改动 |
@@ -123,7 +123,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 2. **字体**：移除 Fredoka / Nunito / Noto Serif SC 请求；引入 Inter 400/500/600（或按裁决用系统栈）。
 3. **共享层**：GlobalHeader（含移动底部导航）→ `GlassSurface` / `FilterChip` / `ImageCard` / 状态三件套 → 高频控件（Button/IconButton/Input/Search/Dropdown/Dialog/Drawer）。
 4. **页面层**（按 `surfaces.md` 分批）：Explore 与 PictureDetail 优先 → 空间/SpaceMind → Auth/UserCenter → Admin 单独审计。
-5. **验收**：每页同视口对照参考图，1440×900 与 390px 双主题为默认；文本 ≥4.5:1、必要非文本 ≥3:1、键盘焦点/Esc/读屏名称、触摸目标；玻璃按最差底图验证，失败即升填充不透明度或落 G0。
+5. **验收**：每页同视口对照参考图，1440×900 与 390px 双主题为默认；文本 ≥4.5:1、必要非文本 ≥3:1、键盘焦点/Esc/读屏名称、触摸目标；玻璃按最差底图验证，失败即升填充不透明度或落 G0。**改前/改后对照直接复用已有的 `npm run shots:theme`（`frontend/e2e/theme-baseline.mjs`）**，不新建截图体系。
 6. **不做**：不新增常驻 CI 门禁、不改分支保护、不自动合并或部署、不把概念稿的虚构统计/会员/第三方登录/医疗分析转为需求。
 
 ## 7. 未决问题与阻塞项
@@ -133,7 +133,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | Q1 | **G3 无正文可读性**：`materials.md` 的 G3 取值（浅 .60 / 深 .65）在复杂底图上最差 2.95:1（浅）。 | 高：直接决定 G3 能否承载文字 | 二选一：(a) 规范写明 **G3 仅限品牌主视觉与 ≥24px 大字**，不承载正文；(b) 提高 G3 填充不透明度至 ≥0.75 并复测。倾向 (a)，与“每个可视区域最多一处 G3”一致 |
 | Q2 | 24 条 `orphaned-tokens` 告警 | 低 | 接受并登记；VDS-31 补一份可校验的“组件↔Token”引用表 |
 | Q3 | **Ant Design 浮层主题**：4.2.6 无 `ConfigProvider`，仅 CSS 变量覆盖；Modal/Drawer/Message/Select 下拉的深色表现未验证 | 中 | VDS-31 第一步先做覆盖度实测；必要时引入 `ConfigProvider` + `darkAlgorithm` |
-| Q4 | **Inter 字体引入**：新增 Google Fonts 请求，与“不得默认下载额外大字体包”的取舍 | 中 | 确认首屏性能预算；若不允许则用 `system-ui` 兜底，`--vs-type-*` 保留 Inter 优先级的声明 |
+| Q4 | **Inter 字体引入**：新增 Google Fonts 请求，与“不得默认下载额外大字体包”的取舍 | 中 | 确认首屏性能预算；若不允许则用 `system-ui` 兜底，`--vs-type-*` 保留 Inter 优先级的声明。补充约束：`e2e/theme-baseline.mjs` 默认**拦截远程网页字体**（保证截图离线可重复），若引入 Inter，基线截图需加 `--with-web-fonts`，否则改前/改后对照会因字体回落而失真 |
 | Q5 | **移动底部导航**：现状是抽屉菜单，新规范要求 <768 底部导航 | 中 | 确认是否本轮实施，或在规范中标注“现有抽屉为已接受例外” |
 | Q6 | **主题命名与文案**：`useTheme.THEMES` 描述仍为“暗色科技风格/梦幻紫粉风格”，与新方向不符 | 低 | VDS-31 随 GlobalHeader 一并更新 |
 | Q7 | **旧侧车文档处置**：`docs/design/` 下的旧档案馆规范侧车（`components.md`、`interaction-patterns.md`、`accessibility.md`、`surfaces/*` 等）仍留在本地且未被 Git 跟踪 | 中 | 本轮不删（避免丢失未入库的本地工作）；VDS-31 归档或删除，避免与新规范并存 |
@@ -141,6 +141,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | Q9 | `docs/design/ds3/tokens.css` 为手写派生件，与官方 `export css-vars` 口径不同（缺 typography/components） | 低 | 明确派生流程以根 YAML 为准 |
 | Q10 | **极光令牌有两个副本且已漂移**：生产源是 `global.css` 的 `.theme-aurora` 块（222 变量），`design-tokens.css`（151 变量）只服务 `frontend/harness-src` 的图表渲染验收。漂移实证：4 个 nebula 变量只存在于副本、75 个变量只存在于生产、7 处取值不同（4 个 `*-bg` 的 alpha `.15` vs `.12`、`--shadow-glow-purple`、`--shadow-glow-pink`、`--font-mono`） | 中：harness 的双主题验收读的可能是**已失效的**极光色板 | VDS-31 第一步先让 harness 复用生产令牌（或删除副本、改为引用 `global.css` 的变量），再派生 `--vs-*`；顺带把 `design-tokens.css` 这个误导性文件名处理掉 |
 | Q11 | **`data-theme` 属性在生产里是活的**：`code-theme.css`、`AgentMessageList.vue`、`LeftSidebar.vue` 都用 `[data-theme='aurora'\|'pop']` 选择器。新 token 若只挂 class 会让代码高亮与 Agent 动画静默失效 | 低（只要落地时覆盖两种挂载即可） | VDS-31 派生 `--vs-*` 时同时覆盖 class 与属性；或统一收敛为 class 并同步改这些选择器 |
+| Q12 | **JS 侧按名读取旧 token**：`composables/diagramRenderers.ts:209` 的 `readThemeColors()` 运行时读 `--color-bg-secondary/tertiary`、`--color-text-primary`、`--color-primary-500`、`--color-border-default` | 中：改名后不报错，图表会静默回退到硬编码浅色（深色主题下图表配色错误） | VDS-31 改 token 时同步改这 7 处 `pick()`；建议加一条断言，读取不到新 token 时抛错而不是回退 |
 
 **本轮已做出的最小修正/决策**（均可回退，均未触碰业务代码）：
 

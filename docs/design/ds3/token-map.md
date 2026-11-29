@@ -152,7 +152,18 @@
 
 迁移量级参考：**50/76 个 `.vue` 文件**含硬编码颜色；Token 层是全量替换，组件层是局部替换，页面层是逐页任务（VDS-31）。
 
-## 8. 主题色板对照（摘要）
+## 8. JS / 工具链侧的 token 读取点
+
+Token 改名不只是 CSS 的事。以下位置在运行时**按名字读取 CSS 变量**，改名后不会报错、只会静默回退：
+
+| 位置 | 读取的旧 token | 后果 | 判定 |
+|---|---|---|---|
+| `frontend/src/composables/diagramRenderers.ts:209-222` `readThemeColors()` | `--color-bg-secondary`、`--color-bg-tertiary`、`--color-text-primary`、`--color-primary-500`、`--color-border-default`（7 处 `pick()`） | Mermaid/mxGraph 图表取不到主题色 → 回退到**硬编码浅色**（`#ffffff`/`#333333`/`#9370db`），深色主题下图表配色错误 | **REPLACE**：必须同步改为 `--vs-*`；这是最容易被漏掉的一处 |
+| `frontend/e2e/theme-baseline.mjs` | 不读 token，只截图 | 无直接影响 | **KEEP**：VDS-31 的“改前/改后”对照直接复用 `npm run shots:theme`（`--with-web-fonts` 默认关闭远程网页字体，离线可重复） |
+
+补充事实：`readThemeColors()` 读的是 `document.documentElement`，而 `.theme-aurora`/`.theme-pop` 的 class 正是挂在 `<html>` 上，因此当前读取有效；新 token 若改为挂在别的元素上会静默失效。
+
+## 9. 主题色板对照（摘要）
 
 | 角色 | 现行实现 | DS3 候选（浅 / 深） | 判定 |
 |---|---|---|---|
