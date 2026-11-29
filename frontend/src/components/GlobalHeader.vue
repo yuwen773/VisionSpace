@@ -104,6 +104,7 @@
 
         <button
           type="button"
+          ref="mobileMenuButton"
           class="vs-burger"
           @click="toggleMobileMenu"
           :class="{ active: mobileMenuVisible }"
@@ -123,18 +124,21 @@
     placement="right"
     width="300"
     root-class-name="vs-drawer"
+    @after-open-change="restoreMobileFocus"
     :closable="true"
   >
     <template #title>
       <span class="vs-drawer__word">VisionSpace</span>
     </template>
-    <a-menu
-      v-model:selectedKeys="current"
-      mode="vertical"
-      :items="items"
-      @click="handleMobileMenuClick"
-      class="vs-drawer__menu"
-    />
+    <nav ref="mobileNavigationRegion" aria-label="网站导航" tabindex="-1">
+      <a-menu
+        v-model:selectedKeys="current"
+        mode="vertical"
+        :items="items"
+        @click="handleMobileMenuClick"
+        class="vs-drawer__menu"
+      />
+    </nav>
   </a-drawer>
 </template>
 
@@ -169,6 +173,9 @@ const router = useRouter()
 const route = useRoute()
 const current = ref<string[]>([route.fullPath])
 const mobileMenuVisible = ref(false)
+const mobileMenuButton = ref<HTMLButtonElement | null>(null)
+const mobileNavigationRegion = ref<HTMLElement | null>(null)
+let mobileNavigation: Promise<boolean> | undefined
 const userMenuOpen = ref(false)
 
 // 主题管理
@@ -328,7 +335,7 @@ const doMenuClick = (menuInfo: { key: string; keyPath?: string[] }) => {
   const [url, queryString] = menuInfo.key.split('?')
   const query = queryString ? Object.fromEntries(new URLSearchParams(queryString).entries()) : {}
 
-  router.push({
+  return router.push({
     path: url,
     query: query,
   })
@@ -340,8 +347,35 @@ const toggleMobileMenu = () => {
 }
 
 const handleMobileMenuClick = (menuInfo: { key: string; keyPath?: string[] }) => {
+  const navigation = doMenuClick(menuInfo)
+  if (!navigation) return
+  const start = route.fullPath
+  mobileNavigation = navigation.then(
+    () => route.fullPath !== start,
+    () => false,
+  )
   mobileMenuVisible.value = false
-  doMenuClick(menuInfo)
+}
+
+async function restoreMobileFocus(open: boolean) {
+  if (open) {
+    if (mobileMenuVisible.value) mobileNavigationRegion.value?.focus({ preventScroll: true })
+    return
+  }
+  const navigation = mobileNavigation
+  mobileNavigation = undefined
+  const navigated = await navigation
+  if (mobileMenuVisible.value) return
+
+  if (navigated) {
+    const content = document.querySelector<HTMLElement>('#main-content, #admin-content, main')
+    if (content) {
+      content.tabIndex = -1
+      content.focus()
+      return
+    }
+  }
+  mobileMenuButton.value?.focus({ preventScroll: true })
 }
 
 // 直接进入页面时 afterEach 不会触发，选中项由路由监听驱动
