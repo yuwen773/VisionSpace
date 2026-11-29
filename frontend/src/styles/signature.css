@@ -20,18 +20,13 @@
 /* ========== 0. 中文排版回退 ========== */
 
 /*
- * Fredoka / Nunito 都不含 CJK 字形。原字体栈以 cursive 结尾，
- * 中文会落到系统手写体上。这里在两个主题里统一补一条中文无衬线栈，
- * 品牌拉丁字形保持不变。
+ * 字体栈已由 vs-tokens.css 的 --vs-font-sans 统一（Inter → Noto Sans SC → 系统中文字体），
+ * 这里只把旧变量名接到同一份来源，不再各自维护一份字族列表。
  */
 .theme-aurora,
 .theme-pop {
-  --font-display:
-    'Fredoka', 'Varela Round', 'Quicksand', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei',
-    'Noto Sans SC', sans-serif;
-  --font-body:
-    'Nunito', 'Nunito Sans', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC',
-    sans-serif;
+  --font-display: var(--vs-font-sans);
+  --font-body: var(--vs-font-sans);
 }
 
 /* ========== 1. Token parity ========== */

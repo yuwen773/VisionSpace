@@ -309,7 +309,7 @@ const unexpectedRequests = externalRequests.filter(
 let expectedThemeFill = null
 if (theme) {
   expectedThemeFill = await evaluate(`(() => {
-    const v = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-tertiary').trim()
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--vs-accent-soft').trim()
     const probe = document.createElement('div')
     probe.style.color = v
     document.body.appendChild(probe)
@@ -467,7 +467,7 @@ if (theme) {
   if (dom.mermaidNodeFill !== expectedThemeFill) {
     failures.push(
       `图表未跟随主题变量: 节点填充 ${dom.mermaidNodeFill}，` +
-        `主题 --color-bg-tertiary 为 ${expectedThemeFill}`,
+        `主题 --vs-accent-soft 为 ${expectedThemeFill}`,
     )
   }
 }

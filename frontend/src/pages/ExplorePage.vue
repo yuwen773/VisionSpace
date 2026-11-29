@@ -1067,7 +1067,8 @@ onUnmounted(() => {
   --ex-surface: rgba(244, 241, 234, 0.04);
   --ex-surface-2: rgba(244, 241, 234, 0.08);
 
-  --ex-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  /* DS3 不再加载衬线字体：旧编辑式衬线栈暂指向无衬线，待页面迁移时整体收口。 */
+  --ex-serif: var(--vs-font-sans);
   --ex-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --ex-mono: 'JetBrains Mono', 'SFMono-Regular', 'Consolas', monospace;
   --ex-ease: cubic-bezier(0.22, 1, 0.36, 1);

@@ -1,0 +1,214 @@
+/**
+ * VisionSpace Design System 3.0 — 材质、阴影与交互状态
+ *
+ * 数值全部来自 docs/design/ds3/materials.md（G0–G3 / S0–S3）与
+ * docs/design/ds3/vs-tokens.css 的 --vs-* 令牌。本文件只提供可复用的
+ * 表面类，不针对任何具体业务页面做样式。
+ *
+ * 三条硬规则（Gate A 冻结）：
+ * 1. alpha 只作用于背景填充，禁止对整个元素设 opacity（会把文字一起淡化）。
+ * 2. 不叠套 backdrop-filter；一层玻璃内部不再放玻璃。
+ * 3. G3 不得未经验证承载文字。普通文字 ≥4.5:1、大字号文字 ≥3:1、
+ *    必要非文本控件 ≥3:1；任一不满足就改用局部实体底色（.vs-solid-plate）、
+ *    遮罩，或回退 G0/G2。实测边界见 materials.md 与 VDS-30 报告 §4。
+ */
+
+/* ========== 底面 ========== */
+
+.vs-surface {
+  background-color: var(--vs-canvas);
+  color: var(--vs-ink);
+}
+
+.vs-surface--raised {
+  background-color: var(--vs-surface);
+  color: var(--vs-ink);
+}
+
+/* 阴影层级（S0 无阴影 → S3 品牌/对话框） */
+.vs-shadow-0 {
+  box-shadow: var(--vs-shadow-s0);
+}
+.vs-shadow-1 {
+  box-shadow: var(--vs-shadow-s1);
+}
+.vs-shadow-2 {
+  box-shadow: var(--vs-shadow-s2);
+}
+.vs-shadow-3 {
+  box-shadow: var(--vs-shadow-s3);
+}
+
+/* ========== 玻璃材质 ========== */
+
+.vs-glass {
+  position: relative;
+  /* 边界不可由光晕代替：用一个 1px 低强度边缘保证控件轮廓可辨识 */
+  border: 1px solid var(--vs-edge-border);
+  box-shadow: inset 0 1px 0 var(--vs-edge-highlight);
+}
+
+/* G0 Solid：内容、表格、工作台。无模糊，完全实心。 */
+.vs-glass-g0 {
+  background-color: var(--vs-glass-g0-bg);
+}
+
+/* G1 Soft Glass：导航、搜索、工具条。 */
+.vs-glass-g1 {
+  background-color: var(--vs-glass-g1-bg);
+  -webkit-backdrop-filter: blur(var(--vs-glass-g1-blur)) saturate(var(--vs-glass-g1-saturate));
+  backdrop-filter: blur(var(--vs-glass-g1-blur)) saturate(var(--vs-glass-g1-saturate));
+}
+
+/* G2 Frosted Glass：菜单、浮层、Composer。不透明度高于 G3 以保障阅读。 */
+.vs-glass-g2 {
+  background-color: var(--vs-glass-g2-bg);
+  -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+}
+
+/*
+ * G3 Liquid Glass：品牌艺术、装饰性光学表面、单个重点交互。
+ * 默认不承载文字 —— 这里的样式刻意不设置任何文字颜色或字号。
+ * 需要文字时，见下方 .vs-solid-plate，且必须先按真实底图验证对比度。
+ */
+.vs-glass-g3 {
+  background-color: var(--vs-glass-g3-bg);
+  -webkit-backdrop-filter: blur(var(--vs-glass-g3-blur)) saturate(var(--vs-glass-g3-saturate));
+  backdrop-filter: blur(var(--vs-glass-g3-blur)) saturate(var(--vs-glass-g3-saturate));
+  border-color: transparent;
+  /* 极细色散：左右各一条冷暖错位的 1px 边，替代霓虹光晕 */
+  box-shadow:
+    inset 0 1px 0 var(--vs-edge-highlight),
+    -1px 0 0 var(--vs-edge-dispersion-cool),
+    1px 0 0 var(--vs-edge-dispersion-warm);
+}
+
+/* G3 的 1px 渐变边缘 + 顶部局部高光（不参与命中测试） */
+.vs-glass-g3::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--vs-edge-g3-gradient);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.vs-glass-g3::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 40%;
+  border-radius: inherit inherit 0 0;
+  background: var(--vs-edge-g3-highlight);
+  pointer-events: none;
+}
+
+/* 局部实体底色：G3/G1 上确实需要承载文字时，用它把文字区垫成实心。 */
+.vs-solid-plate {
+  background-color: var(--vs-surface);
+  color: var(--vs-ink);
+}
+
+/* 未支持 backdrop-filter 时回退实体表面，而不是留下半透明色块 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vs-glass-g1,
+  .vs-glass-g2,
+  .vs-glass-g3 {
+    background-color: var(--vs-surface);
+  }
+  .vs-glass-g3::before,
+  .vs-glass-g3::after {
+    display: none;
+  }
+}
+
+/* 显式回退：低性能或底图高对比条件下由调用方强制实体化 */
+.vs-glass.vs-glass--solid {
+  background-color: var(--vs-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ========== 控件边界与焦点 ========== */
+
+/* 必要控件（输入框、复选框、可点击的图标按钮）用可辨识边界，不用光晕 */
+.vs-control-border {
+  border: 1px solid var(--vs-control-border);
+}
+
+/* 装饰性分割线用 --vs-rule，不承担控件轮廓职责 */
+.vs-rule {
+  border-color: var(--vs-rule);
+}
+
+.vs-focus-ring:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
+}
+
+/* ========== 交互状态 ========== */
+
+/*
+ * 只过渡低成本属性（颜色/阴影/变换）。位移幅度克制，避免布局跳动；
+ * 时长取自 DESIGN.md：hover 120ms、pressed 80ms、状态 200ms。
+ */
+.vs-interactive {
+  transition:
+    background-color var(--vs-duration-state) var(--vs-ease-out),
+    border-color var(--vs-duration-state) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
+}
+
+.vs-interactive:active:not(:disabled):not([aria-disabled='true']) {
+  transform: translateY(1px);
+}
+
+.vs-disabled,
+.vs-interactive:disabled,
+.vs-interactive[aria-disabled='true'] {
+  color: var(--vs-ink-disabled);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ========== 无障碍工具类 ========== */
+
+/* 视觉隐藏但保留给屏幕阅读器 / 文档结构（DESIGN.md：页面标题可视觉隐藏） */
+.vs-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ========== 降低动效 ========== */
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-interactive {
+    transition-duration: 1ms;
+  }
+  .vs-interactive:active:not(:disabled):not([aria-disabled='true']) {
+    transform: none;
+  }
+  .vs-glass-g3::after {
+    display: none;
+  }
+}

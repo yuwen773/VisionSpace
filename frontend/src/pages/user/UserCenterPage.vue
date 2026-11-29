@@ -389,7 +389,8 @@ onBeforeUnmount(() => {
   --uc-accent-deep: #6f4bd8;
   --uc-positive: #86e3c8;
   --uc-danger: #ff8fa3;
-  --uc-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  /* DS3 不再加载衬线字体：旧编辑式衬线栈暂指向无衬线，待页面迁移时整体收口。 */
+  --uc-serif: var(--vs-font-sans);
   --uc-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --uc-mono: 'JetBrains Mono', 'SFMono-Regular', 'Consolas', monospace;
   --uc-ease: cubic-bezier(0.22, 1, 0.36, 1);

@@ -205,20 +205,69 @@ export function findExternalResourceUrl(
   return null
 }
 
-/** 读取当前主题下的实际色值，让图表跟随双主题而不是固定浅色。 */
+/**
+ * 图表配色取自 DS3 语义令牌 --vs-*（两套主题共用同一契约）。
+ *
+ * 校验策略（Gate A / Q12）：
+ * - 只有在主题真正挂载到 <html> 时才校验。jsdom 里没有主题类、也没有样式表，
+ *   此时返回 null 让调用方用渲染库自带默认值，而不是把"环境没加载 CSS"误报成
+ *   "代码缺令牌"。
+ * - 主题已挂载却取不到某个令牌 → 开发/测试环境直接抛错（快速暴露漂移）；
+ *   生产环境回退到内置值并只警告一次（不因配色让图表整体渲染失败）。
+ */
+const THEME_TOKEN_MAP = {
+  background: '--vs-canvas',
+  primaryColor: '--vs-accent-soft',
+  primaryTextColor: '--vs-ink',
+  primaryBorderColor: '--vs-accent',
+  lineColor: '--vs-control-border',
+  secondaryColor: '--vs-raised',
+  tertiaryColor: '--vs-canvas',
+} as const
+
+const THEME_TOKEN_FALLBACK: Record<keyof typeof THEME_TOKEN_MAP, string> = {
+  background: '#ffffff',
+  primaryColor: '#ececff',
+  primaryTextColor: '#333333',
+  primaryBorderColor: '#9370db',
+  lineColor: '#666666',
+  secondaryColor: '#f4f4f4',
+  tertiaryColor: '#f9f9f9',
+}
+
+let warnedMissingTokens = false
+
 function readThemeColors(): Record<string, string> | null {
   if (typeof document === 'undefined') return null
-  const style = getComputedStyle(document.documentElement)
-  const pick = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
-  return {
-    background: pick('--color-bg-tertiary', '#ffffff'),
-    primaryColor: pick('--color-bg-tertiary', '#ececff'),
-    primaryTextColor: pick('--color-text-primary', '#333333'),
-    primaryBorderColor: pick('--color-primary-500', '#9370db'),
-    lineColor: pick('--color-border-default', '#666666'),
-    secondaryColor: pick('--color-bg-secondary', '#f4f4f4'),
-    tertiaryColor: pick('--color-bg-tertiary', '#f9f9f9'),
+  const root = document.documentElement
+  const themeMounted =
+    root.classList.contains('theme-aurora') || root.classList.contains('theme-pop')
+  if (!themeMounted) return null
+
+  const style = getComputedStyle(root)
+  const colors: Record<string, string> = {}
+  const missing: string[] = []
+
+  for (const [key, token] of Object.entries(THEME_TOKEN_MAP)) {
+    const value = style.getPropertyValue(token).trim()
+    if (value) {
+      colors[key] = value
+    } else {
+      missing.push(token)
+      colors[key] = THEME_TOKEN_FALLBACK[key as keyof typeof THEME_TOKEN_MAP]
+    }
   }
+
+  if (missing.length > 0) {
+    const message = `[diagram] 主题已挂载但缺少语义令牌：${missing.join(', ')}`
+    if (import.meta.env.DEV || import.meta.env.MODE === 'test') throw new Error(message)
+    if (!warnedMissingTokens) {
+      warnedMissingTokens = true
+      console.warn(`${message}（已回退到内置浅色值，图表仍会渲染）`)
+    }
+  }
+
+  return colors
 }
 
 const defaultMermaidLoader: MermaidLoader = async () => {

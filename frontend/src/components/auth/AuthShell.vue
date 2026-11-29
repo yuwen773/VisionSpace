@@ -238,7 +238,7 @@ withDefaults(
 
 .auth-title {
   margin: 0 0 0.75rem;
-  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  font-family: var(--vs-font-sans);
   font-size: clamp(2rem, 3.6vw, 2.875rem);
   font-weight: 900;
   line-height: 1.12;
@@ -550,7 +550,7 @@ withDefaults(
   transform: translateY(-50%);
   margin: 0;
   writing-mode: vertical-rl;
-  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  font-family: var(--vs-font-sans);
   font-size: clamp(1.375rem, 2.2vw, 2rem);
   font-weight: 600;
   letter-spacing: 0.26em;

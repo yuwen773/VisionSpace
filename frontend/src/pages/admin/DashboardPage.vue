@@ -433,7 +433,7 @@ const tooltipStyle = computed(() => ({
   textStyle: {
     color: chartPalette.value.ink,
     fontSize: 12,
-    fontFamily: 'Nunito, PingFang SC, Microsoft YaHei, sans-serif',
+    fontFamily: 'Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
   },
   extraCssText: 'border-radius:2px;box-shadow:0 12px 32px -18px rgba(0,0,0,.4);',
 }))
@@ -509,7 +509,7 @@ const categoryOptions = computed(() => {
       axisTick: { show: false },
       axisLabel: {
         ...axisLabelStyle.value,
-        fontFamily: 'Nunito, PingFang SC, Microsoft YaHei, sans-serif',
+        fontFamily: 'Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
         fontSize: 11,
       },
     },

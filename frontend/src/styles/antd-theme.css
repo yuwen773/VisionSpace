@@ -3,42 +3,9 @@
  * 极光云图 - Ant Design 主题覆盖
  */
 
-/* ========== 全局 Ant Design 变量覆盖 - 深空黑版 ========== */
-.theme-aurora {
-  --ant-primary-color: #2268f5;
-  --ant-primary-color-hover: #4485ff;
-  --ant-primary-color-active: #0a4ee6;
-  --ant-primary-color-bg: rgba(34, 104, 245, 0.12);
-
-  --ant-success-color: #10b981;
-  --ant-warning-color: #f59e0b;
-  --ant-error-color: #ef4444;
-  --ant-info-color: #3b82f6;
-
-  /* 深空黑文字颜色 */
-  --ant-text-color: #f8fafc;
-  --ant-text-color-secondary: #cbd5e1;
-  --ant-text-color-tertiary: #94a3b8;
-  --ant-text-color-quaternary: #64748b;
-
-  /* 深空黑背景颜色 */
-  --ant-bg-color: #030712;
-  --ant-bg-color-container: #0a0f1a;
-  --ant-bg-color-elevated: #111827;
-  --ant-bg-color-spotlight: rgba(148, 163, 184, 0.05);
-
-  /* 深空黑边框颜色 */
-  --ant-border-color: rgba(148, 163, 184, 0.15);
-  --ant-border-color-split: rgba(148, 163, 184, 0.08);
-
-  /* 深空黑填充颜色 */
-  --ant-fill-content: rgba(148, 163, 184, 0.08);
-  --ant-fill-with-quote: rgba(148, 163, 184, 0.12);
-
-  /* 深空黑阴影 */
-  --ant-box-shadow-secondary: 0 4px 6px -1px rgba(0, 0, 0, 0.6);
-  --ant-box-shadow-tertiary: 0 10px 15px -3px rgba(0, 0, 0, 0.7);
-}
+/* 旧的 --ant-* 变量块已移除（VDS-31A）：
+ * ant-design-vue 4 未开启 cssVar，运行时样式不读这些变量，39 条声明全是死代码。
+ * 真实生效的令牌桥接见 styles/antd-vs-bridge.css（取值来自 --vs-*）。 */
 
 /* ========== Layout 布局组件 ========== */
 .ant-layout,

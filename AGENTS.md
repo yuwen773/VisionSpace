@@ -2,7 +2,7 @@
 
 This file is the coding-agent entry point for design and frontend work. Build, test and backend conventions live in `CLAUDE.md`; design authority lives in `DESIGN.md`.
 
-> **状态**：`DESIGN.md` 当前是 **Design System 3.0 候选契约**（Luminous Minimalism / 光感极简主义），状态 `CANDIDATE_BASELINE`。视觉方向已获产品负责人认可，参数、实现与冻结待 VDS-31 逐页验证。旧《The Living Visual Archive》档案馆规范（巨型衬线、英文眉标、档案编号）**不再作为视觉规则**，只保留在 Git 历史中。
+> **状态**：`DESIGN.md` 当前是 **Design System 3.0 候选契约**（Luminous Minimalism / 光感极简主义），状态 `CANDIDATE_BASELINE`。视觉方向已获产品负责人认可；**共享 UI 基础设施已在 VDS-31 落地**（令牌 `--vs-*`、材质 G0–G3、`src/components/ui/`），页面迁移仍待产品负责人真实验收后按 VDS-32..36 进行。旧《The Living Visual Archive》档案馆规范（巨型衬线、英文眉标、档案编号）**不再作为视觉规则**，只保留在 Git 历史中。
 
 ## Before changing any UI
 
@@ -12,18 +12,22 @@ This file is the coding-agent entry point for design and frontend work. Build, t
 3. Read `docs/design/ds3/materials.md`（G0–G3 材质与阴影）与 `docs/design/ds3/token-map.md`（旧 Token → 新 Token 的 KEEP/ADAPT/REPLACE/DEPRECATE 映射）。
 4. Read `docs/design/ds3/references.md`（参考图登记与排除项）与 `docs/design/ds3/visual-acceptance.md`（验收门禁）。
 5. 需要看材质实际效果时打开 `docs/design/ds3/lab.html`（独立实验，不接业务、不重建 Playground）。
+6. 需要看生产实现的实际效果时，`cd frontend && npm run dev` 打开 `/dev/ui-kit`（**仅开发环境注册**，生产构建不含该路由）。令牌与组件用法见 `docs/design/ds3/vds31-usage.md`，过渡项与已删除项见 `docs/design/ds3/vds31-compat.md`。
 
 ## Mandatory rules
 
 - Reuse existing components, Ant Design Vue and project tokens; do not introduce a new UI library, icon set or font.
-- Use semantic tokens (`--vs-canvas`, `--vs-surface`, `--vs-raised`, `--vs-ink`, `--vs-muted`, `--vs-accent`, `--vs-rule`, `--vs-control-border`, `--vs-focus`, `--vs-success`, `--vs-warning`, `--vs-danger`, `--vs-info`); do not add hex/rgb literals inside `.vue` files (layout dimensions excepted).
+- Use semantic tokens from `frontend/src/styles/vs-tokens.css` (`--vs-canvas`, `--vs-surface`, `--vs-raised`, `--vs-ink`, `--vs-ink-muted`, `--vs-ink-placeholder`, `--vs-ink-disabled`, `--vs-ink-on-accent`, `--vs-accent`, `--vs-rule`, `--vs-control-border`, `--vs-focus`, `--vs-success`, `--vs-warning`, `--vs-danger`, `--vs-info`, plus `--vs-radius-*`, `--vs-space-*`, `--vs-text-*`, `--vs-shadow-*`); do not add hex/rgb literals inside `.vue` files (layout dimensions excepted). Legacy `--color-*` tokens are a transition layer, not an interface to extend.
+- Tokens load only through `frontend/src/styles/tokens.css` (production and the acceptance harness share it). Do not import individual token files elsewhere; do not inline token blocks in `global.css`.
+- Run `npm run check:vs-tokens` after changing tokens: it asserts the two themes define the same token set, that values match `DESIGN.md`'s YAML, and that nothing references an undefined `--vs-*`.
 - Every interactive component defines default / hover / focus-visible / active / disabled; add selected / loading / error when applicable.
 - Check both themes (`pop` 紫漾 Light / `aurora` 极光 Dark), responsive down to 320px, and WCAG 2.2 AA contrast.
 - Keep focus visible; never use `outline: none` without a replacement.
 - Touch targets ≥24×24, primary actions ≥44×44.
 - Every image has a fixed aspect ratio, alt text and a failure fallback.
 - Respect `prefers-reduced-motion`.
-- Glass surfaces: follow G0–G3; verify text against the **worst-case backdrop**, and raise fill opacity or fall back to G0 when the contrast target fails.
+- Glass surfaces: follow G0–G3 (`frontend/src/styles/vs-materials.css`); verify text against the **worst-case backdrop**, and raise fill opacity or fall back to G0 when the contrast target fails.
+- **G3 must not carry text without verification**: normal text ≥4.5:1, large text ≥3:1, necessary non-text controls ≥3:1. Otherwise use a local solid base (`plate` / `.vs-solid-plate`), a scrim, or fall back to G0/G2.
 
 ## Forbidden
 

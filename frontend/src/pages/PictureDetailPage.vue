@@ -547,7 +547,8 @@ watch(
 </script>
 
 <style scoped lang="less">
-@import url('https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@600;700&display=swap');
+/* 远端字体统一由 index.html 的一条 <link> 提供；DS3 起不再加载 Noto Serif SC，
+ * 这里原本的 @import 会产生第二次独立请求，已移除。 */
 
 /* =========================================================
    作品详情：画面主导，说明牌退后，颜色从作品里长出来
@@ -1090,7 +1091,7 @@ watch(
   margin: 0 0 18px;
   color: var(--text-primary);
   /* 有宋体骨架的展示字：中文标题也有自己的字形，而不是回落到系统黑体 */
-  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;
+  font-family: var(--vs-font-sans);
   font-size: clamp(2rem, 3.1vw, 3.05rem);
   font-weight: 700;
   line-height: 1.22;
@@ -1471,7 +1472,7 @@ watch(
 .state-title {
   margin: 0;
   color: var(--text-primary);
-  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;
+  font-family: var(--vs-font-sans);
   font-size: clamp(1.6rem, 2.8vw, 2.2rem);
   font-weight: 700;
   line-height: 1.28;

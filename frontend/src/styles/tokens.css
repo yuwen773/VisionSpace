@@ -1,0 +1,20 @@
+/**
+ * VisionSpace Design System 3.0 — Token 入口（唯一加载点）
+ *
+ * 生产（src/main.ts）与验收 harness（harness-src/main.ts）都只 import 本文件。
+ * 这是 Q10 的收口点：两边以前各自 import 不同的令牌文件，极光色板因此长期漂移。
+ *
+ * 加载顺序有意义：
+ *   1. vs-fonts.css        自托管 @font-face
+ *   2. design-tokens.css   极光主题原语（唯一来源）
+ *   3. design-tokens-ziyan.css  紫漾主题原语
+ *   4. vs-tokens.css       语义层 --vs-*（两套主题同一契约）
+ *   5. vs-materials.css    材质/阴影/状态类（只定义 .vs-* 类，无全局副作用）
+ *
+ * 注意：本文件不包含全局 reset 与页面样式，那些仍由 global.css / global-ziyan.css 提供。
+ */
+@import './vs-fonts.css';
+@import './design-tokens.css';
+@import './design-tokens-ziyan.css';
+@import './vs-tokens.css';
+@import './vs-materials.css';

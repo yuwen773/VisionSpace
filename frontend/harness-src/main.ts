@@ -12,14 +12,18 @@ import { useMarkdown } from '@/composables/useMarkdown'
 import { decodeCssEscapes } from '@/utils/cssSafety'
 
 // 主题变量：渲染器按 CSS 变量取色（readThemeColors），
-// 不加载令牌就只能验证"能渲染"，验证不了"跟随双主题"
-import '@/styles/design-tokens.css'
-import '@/styles/design-tokens-ziyan.css'
+// 不加载令牌就只能验证"能渲染"，验证不了"跟随双主题"。
+// 与生产共用同一个入口（styles/tokens.css），不再单独 import 某个令牌文件，
+// 否则又会退回到"harness 与生产跑在两套色板上"的老问题（VDS-31A / Q10）。
+import '@/styles/tokens.css'
 
-// 双主题验收：用 ?theme=theme-pop 切换，必须在渲染之前生效
+// 双主题验收：用 ?theme=theme-pop 切换，必须在渲染之前生效。
+// class 与 data-theme 必须同时切换：两者都是令牌的挂载点，只改一个会让
+// 另一套主题的 [data-theme] 选择器继续命中（index.html 默认 data-theme="aurora"）。
 const requestedTheme = new URLSearchParams(location.search).get('theme')
 if (requestedTheme === 'theme-aurora' || requestedTheme === 'theme-pop') {
   document.documentElement.className = requestedTheme
+  document.documentElement.setAttribute('data-theme', requestedTheme.replace('theme-', ''))
 }
 
 // 受控 PlantUML 地址由构建期环境变量决定（VITE_PLANTUML_SERVER），

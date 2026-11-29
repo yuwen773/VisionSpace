@@ -82,9 +82,10 @@ body.admin-mode {
   --admin-radius-full: 9999px;
 
   /* 字体 */
-  /* 正文回到项目既定的 Noto Sans SC；Nunito 只做过拉丁字母，混排时中文反而更轻 */
-  --admin-font: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --admin-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  /* 正文与全站统一：Inter 负责拉丁/数字，Noto Sans SC 及系统中文字体负责中文 */
+  --admin-font: var(--vs-font-sans);
+  /* DS3 不再加载衬线字体：旧编辑式衬线栈暂指向无衬线。 */
+  --admin-serif: var(--vs-font-sans);
   /* 等宽只负责数字与拉丁字母；中文表头回退到同一套无衬线，避免落到系统宋体 */
   --admin-font-mono:
     'JetBrains Mono', 'SFMono-Regular', 'Cascadia Code', 'Consolas', 'Noto Sans SC', 'PingFang SC',
