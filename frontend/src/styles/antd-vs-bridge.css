@@ -1,0 +1,328 @@
+/**
+ * Ant Design Vue ↔ DS3 语义令牌桥接
+ *
+ * 现状（VDS-31A 实测结论）：
+ * - 项目没有使用 ConfigProvider，也没有开启 cssinjs 的 cssVar；
+ *   ant-design-vue 4 的默认行为是把样式在运行时注入 <style>，**不读** --ant-* 变量。
+ *   因此旧文件顶部的 39 条 --ant-* 声明没有任何消费者，属于死代码，已删除。
+ * - 真正生效的是组件级 CSS 覆盖。本文件就是那层覆盖，取值全部来自 --vs-*，
+ *   两套主题共用同一份语义，不再各写一套色值。
+ *
+ * 为什么仍然不引入 ConfigProvider：
+ * 实测需要对齐的是浮层与表单的表面、文字、边界与焦点；用组件级覆盖可以不改变
+ * antd 其余行为（尺寸、动画、虚拟滚动、无障碍语义），风险面最小。等后续页面迁移
+ * （VDS-33..36）确实需要全量 token 换装时，再按测量结论决定是否引入 ConfigProvider。
+ *
+ * 为什么用 !important：
+ * antd 的运行时样式在 <head> 里晚于静态 CSS 注入，同特异性下静态规则会输。
+ * 这里只对"必须压过运行时默认值"的属性使用 !important，并逐条注释原因。
+ */
+
+/* ========== 浮层：表面 / 文字 / 边界 / 阴影 ========== */
+
+/* Modal：DS3 对话框用 G2 或高不透明度 G0；这里取实体表面 + S3 阴影 */
+.ant-modal .ant-modal-content {
+  background-color: var(--vs-surface) !important; /* 压过运行时注入的白色底色 */
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-xl);
+  box-shadow: var(--vs-shadow-s3);
+}
+
+.ant-modal .ant-modal-header,
+.ant-modal .ant-modal-footer {
+  background-color: transparent;
+  border-color: var(--vs-rule);
+}
+
+.ant-modal .ant-modal-title,
+.ant-modal .ant-modal-confirm-title {
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.ant-modal .ant-modal-confirm-content,
+.ant-modal .ant-modal-body {
+  color: var(--vs-ink-muted);
+}
+
+.ant-modal .ant-modal-close {
+  color: var(--vs-ink-muted);
+}
+
+.ant-modal .ant-modal-close:hover {
+  background-color: var(--vs-raised);
+  color: var(--vs-ink);
+}
+
+/* Drawer */
+.ant-drawer .ant-drawer-content,
+.ant-drawer .ant-drawer-header,
+.ant-drawer .ant-drawer-body,
+.ant-drawer .ant-drawer-footer {
+  background-color: var(--vs-surface) !important;
+  color: var(--vs-ink);
+}
+
+.ant-drawer .ant-drawer-header {
+  border-color: var(--vs-rule);
+}
+
+.ant-drawer .ant-drawer-title {
+  color: var(--vs-ink);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.ant-drawer .ant-drawer-close {
+  color: var(--vs-ink-muted);
+}
+
+/* Dropdown / Menu */
+.ant-dropdown .ant-dropdown-menu,
+.ant-dropdown-menu-submenu .ant-dropdown-menu {
+  background-color: var(--vs-surface) !important;
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-lg);
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.ant-dropdown .ant-dropdown-menu-item,
+.ant-dropdown .ant-dropdown-menu-submenu-title {
+  color: var(--vs-ink);
+  border-radius: var(--vs-radius-sm);
+}
+
+.ant-dropdown .ant-dropdown-menu-item:hover,
+.ant-dropdown .ant-dropdown-menu-submenu-title:hover {
+  background-color: var(--vs-raised) !important;
+  color: var(--vs-ink);
+}
+
+.ant-dropdown .ant-dropdown-menu-item-selected {
+  background-color: var(--vs-accent-soft) !important;
+  color: var(--vs-ink);
+}
+
+/* Select 下拉 */
+.ant-select-dropdown {
+  background-color: var(--vs-surface) !important;
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-lg);
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.ant-select-item {
+  color: var(--vs-ink);
+  border-radius: var(--vs-radius-sm);
+}
+
+.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: var(--vs-raised) !important;
+}
+
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: var(--vs-accent-soft) !important;
+  color: var(--vs-ink);
+  font-weight: var(--vs-weight-medium);
+}
+
+/* Popover */
+.ant-popover .ant-popover-inner {
+  background-color: var(--vs-surface) !important;
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-lg);
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.ant-popover .ant-popover-title {
+  color: var(--vs-ink);
+  border-color: var(--vs-rule);
+}
+
+.ant-popover .ant-popover-inner-content,
+.ant-popover .ant-popover-message {
+  color: var(--vs-ink-muted);
+}
+
+/* Tooltip：非唯一信息载体，保持高对比的深色/浅色反相底 */
+.ant-tooltip .ant-tooltip-inner {
+  background-color: var(--vs-ink) !important;
+  color: var(--vs-canvas) !important;
+  border-radius: var(--vs-radius-sm);
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.ant-tooltip .ant-tooltip-arrow::before {
+  background-color: var(--vs-ink) !important;
+}
+
+/* Message / 全局提示：不承载唯一重要信息 */
+.ant-message .ant-message-notice-content {
+  background-color: var(--vs-surface) !important;
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-md);
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.ant-message .ant-message-custom-content {
+  color: var(--vs-ink);
+}
+
+/* ========== 表单控件：表面 / 文字 / 边界 ========== */
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-picker,
+.ant-select .ant-select-selector {
+  background-color: var(--vs-surface) !important;
+  color: var(--vs-ink);
+  /* 运行时的控件边界是低对比的浅灰，作为"可辨识边界"不合格（DESIGN.md control-border） */
+  border-color: var(--vs-control-border) !important;
+  border-radius: var(--vs-radius-md);
+}
+
+.ant-input::placeholder,
+.ant-select .ant-select-selection-placeholder {
+  color: var(--vs-ink-placeholder);
+}
+
+.ant-input:hover,
+.ant-input-affix-wrapper:hover,
+.ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+  border-color: var(--vs-accent) !important;
+}
+
+.ant-input[disabled],
+.ant-input-affix-wrapper-disabled,
+.ant-select-disabled .ant-select-selector {
+  color: var(--vs-ink-disabled) !important;
+  background-color: var(--vs-raised) !important;
+}
+
+/* ========== Button 与选择类控件 ==========
+ * Gates A 之后 antd 主按钮仍沿用旧主题的渐变（极光是蓝紫渐变，紫漾是紫粉渐变），
+ * 与 DESIGN.md「主色实体按钮、次级中性色、危险红色语义」不一致，且两套主题各写一套。
+ * 这里统一为 --vs-* 实体色 + 同一几何：40px 高、12px 圆角、14px/500。
+ * 只覆盖共享组件层的视觉状态，不改动任何页面的结构与交互。
+ */
+.ant-btn {
+  height: var(--vs-control-height-button);
+  padding: 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-md) !important;
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  box-shadow: none !important;
+  transition:
+    background-color var(--vs-duration-state) var(--vs-ease-out),
+    border-color var(--vs-duration-state) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.ant-btn-primary {
+  background: var(--vs-accent) !important;
+  border-color: var(--vs-accent) !important;
+  color: var(--vs-ink-on-accent) !important;
+}
+
+.ant-btn-primary:not(:disabled):hover {
+  background: var(--vs-accent-hover) !important;
+  border-color: var(--vs-accent-hover) !important;
+  color: var(--vs-ink-on-accent) !important;
+}
+
+.ant-btn-primary:not(:disabled):active {
+  background: var(--vs-accent-pressed) !important;
+  border-color: var(--vs-accent-pressed) !important;
+}
+
+.ant-btn-default {
+  background: var(--vs-raised) !important;
+  border-color: var(--vs-rule) !important;
+  color: var(--vs-ink) !important;
+}
+
+.ant-btn-default:not(:disabled):hover {
+  border-color: var(--vs-accent) !important;
+  color: var(--vs-ink) !important;
+}
+
+.ant-btn-text,
+.ant-btn-link {
+  background: transparent !important;
+  color: var(--vs-ink) !important;
+}
+
+.ant-btn-text:not(:disabled):hover {
+  background: var(--vs-raised) !important;
+}
+
+.ant-btn-dangerous {
+  color: var(--vs-danger) !important;
+  border-color: var(--vs-danger) !important;
+}
+
+.ant-btn:disabled,
+.ant-btn[disabled] {
+  background: var(--vs-raised) !important;
+  border-color: var(--vs-rule) !important;
+  color: var(--vs-ink-disabled) !important;
+}
+
+/* 选中态统一用强调色；勾选符号用 on-accent，避免深色主题下白勾落在浅紫底上 */
+.ant-checkbox-checked .ant-checkbox-inner,
+.ant-radio-checked .ant-radio-inner,
+.ant-switch.ant-switch-checked {
+  background-color: var(--vs-accent) !important;
+  border-color: var(--vs-accent) !important;
+}
+
+.ant-checkbox-checked .ant-checkbox-inner::after {
+  border-color: var(--vs-ink-on-accent) !important;
+}
+
+.ant-switch.ant-switch-checked:not(.ant-switch-disabled):hover {
+  background-color: var(--vs-accent-hover) !important;
+}
+
+.ant-radio-checked .ant-radio-inner::after {
+  background-color: var(--vs-ink-on-accent) !important;
+}
+
+/* Empty：空态只保留原因与下一步，配色跟随文字层级 */
+.ant-empty .ant-empty-description {
+  color: var(--vs-ink-muted);
+}
+
+/* ========== 键盘焦点 ==========
+ * antd 默认焦点是低对比的光晕；DESIGN.md 要求 2px 实心外轮廓，
+ * 且光晕不可代替聚焦轮廓。
+ */
+.ant-btn:focus-visible,
+.ant-input:focus-visible,
+.ant-select .ant-select-selector:focus-visible,
+.ant-dropdown .ant-dropdown-menu-item:focus-visible,
+.ant-modal .ant-modal-close:focus-visible,
+.ant-drawer .ant-drawer-close:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
+}
+
+/* ========== 字体 ========== */
+.ant-btn,
+.ant-input,
+.ant-select,
+.ant-dropdown,
+.ant-menu,
+.ant-modal,
+.ant-drawer,
+.ant-tooltip,
+.ant-popover,
+.ant-message,
+.ant-empty {
+  font-family: var(--vs-font-sans);
+}

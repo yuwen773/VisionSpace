@@ -592,7 +592,8 @@ onBeforeUnmount(() => {
   --lp-violet-deep: #6f4bd8;
   --lp-mint: #86e3c8;
 
-  --lp-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  /* DS3 不再加载衬线字体：旧编辑式衬线栈暂指向无衬线，待页面迁移时整体收口。 */
+  --lp-serif: var(--vs-font-sans);
   --lp-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --lp-mono: 'JetBrains Mono', 'SFMono-Regular', 'Consolas', monospace;
   --lp-ease: cubic-bezier(0.22, 1, 0.36, 1);

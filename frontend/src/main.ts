@@ -12,11 +12,16 @@ import 'ant-design-vue/dist/reset.css'
 import VueCropper from 'vue-cropper'
 import 'vue-cropper/dist/index.css'
 
+// 设计令牌入口：生产与 harness 共用同一份来源（VDS-31A / Q10）
+import '@/styles/tokens.css'
+
 // 引入主题管理 - 预加载两个主题的 CSS
 import '@/styles/global.css'
 import '@/styles/global-ziyan.css'
 import '@/styles/antd-theme.css'
 import '@/styles/antd-theme-ziyan.css'
+// antd ↔ --vs-* 桥接：放在两个主题文件之后，压制运行时注入的默认表面/文字色
+import '@/styles/antd-vs-bridge.css'
 import '@/styles/award-page.css'
 import '@/styles/signature.css'
 

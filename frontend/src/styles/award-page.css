@@ -4,7 +4,8 @@
    与落地页同一套语言：衬线大标题 + 等宽微标 + 单色纸面 + 克制动效
    =================================================================== */
 
-@import url('https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+/* 远端字体统一由 index.html 的一条 <link> 提供，这里不再重复 @import
+ * （重复请求既拖慢首屏，也会在构建产物里留下第二份外链）。 */
 
 .aw-page {
   /* 深空纸面 */
@@ -21,9 +22,10 @@
   --aw-danger: #ff9b9b;
   --aw-ok: #86e3c8;
 
-  --aw-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
-  --aw-sans: 'Nunito', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --aw-mono: 'JetBrains Mono', 'SFMono-Regular', 'Consolas', monospace;
+  /* DS3 不再加载衬线字体：旧编辑式衬线栈暂指向无衬线。 */
+  --aw-serif: var(--vs-font-sans);
+  --aw-sans: var(--vs-font-sans);
+  --aw-mono: var(--vs-font-mono);
   --aw-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --aw-gutter: clamp(20px, 5vw, 72px);
   --aw-max: 1320px;

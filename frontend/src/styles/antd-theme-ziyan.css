@@ -3,30 +3,9 @@
  * 紫漾艺廊 - 浅色紫粉风格 Ant Design 主题
  */
 
-/* ========== 全局 Ant Design 变量覆盖 ========== */
-.theme-pop {
-  --ant-primary-color: var(--color-primary);
-  --ant-primary-color-hover: var(--color-primary-light);
-  --ant-primary-color-active: var(--color-primary-dark);
-  --ant-primary-color-bg: rgba(168, 85, 247, 0.1);
-
-  --ant-success-color: var(--color-success);
-  --ant-warning-color: #f59e0b;
-  --ant-error-color: var(--color-rose);
-  --ant-info-color: var(--color-violet);
-
-  --ant-text-color: var(--text-primary);
-  --ant-text-color-secondary: var(--text-secondary);
-  --ant-text-color-tertiary: var(--text-tertiary);
-
-  --ant-bg-color: var(--bg-primary);
-  --ant-bg-color-container: var(--bg-card);
-  --ant-bg-color-elevated: var(--bg-secondary);
-  --ant-bg-color-spotlight: var(--bg-hover);
-
-  --ant-border-color: var(--border-default);
-  --ant-border-color-split: var(--border-subtle);
-}
+/* 旧的 --ant-* 变量块已移除（VDS-31A）：
+ * ant-design-vue 4 未开启 cssVar，运行时样式不读这些变量，39 条声明全是死代码。
+ * 真实生效的令牌桥接见 styles/antd-vs-bridge.css（取值来自 --vs-*）。 */
 
 /* ========== Layout 布局组件 ========== */
 .ant-layout,

@@ -149,6 +149,18 @@ const router = createRouter({
   ],
 })
 
+// DS3 共享 UI 基础件预览：仅开发环境注册。
+// 生产构建里 import.meta.env.DEV 为 false，这个分支连同它引用的页面模块
+// 一起被 Rollup 消除，不会进入产物，也不会对外暴露新路由。
+if (import.meta.env.DEV) {
+  router.addRoute({
+    path: '/dev/ui-kit',
+    name: 'DevUiKit',
+    component: () => import('@/pages/dev/Ds3UiKitPage.vue'),
+    meta: { title: 'DS3 UI Kit（仅开发环境）' },
+  })
+}
+
 const APP_NAME = 'VisionSpace'
 const DEFAULT_TITLE = 'VisionSpace · 视觉发现与 AI 创作空间'
 

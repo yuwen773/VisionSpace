@@ -168,7 +168,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | Q6 | **主题命名与文案**：`useTheme.THEMES` 描述仍为"暗色科技风格/梦幻紫粉风格" | **未决（不阻塞）**：VDS-31 随 GlobalHeader 主题适配一并更新 |
 | Q7 | **DESIGN.md 治理与旧侧车处置** | **已裁决**：根 DESIGN.md 替换为 DS3 候选契约，旧规范仅保留历史参考价值、不再并行生效；**不擅自删除未跟踪的本地文件**；正式规范与参考图均须 Git 跟踪（已完成：`docs/design/ds3/**` 已纳入跟踪，路径避开本地未跟踪文件）。旧侧车与两处未入库的旧实验设施（`docs/design/playground/`、`frontend/playground/`）**保留不删**，待后续归档；DS3 冻结后以 `docs/design/ds3/lab.html` 为唯一材质实验入口 |
 | Q8 | **Logo**：仅图稿，无 SVG / 16px 清晰度 / 单色 / 商标检查 | **已裁决：暂定版本不阻塞后续开发**；正式矢量资产另行收口 |
-| Q9 | `docs/design/ds3/tokens.css` 为手写派生件，与官方 `export css-vars` 口径不同 | **未决（不阻塞）**：派生流程以根 YAML 为准，VDS-31 落地时明确 |
+| Q9 | `docs/design/ds3/tokens.css` 为手写派生件，与官方 `export css-vars` 口径不同 | **已收口（VDS-31）**：派生流程以根 YAML 为唯一数值源，生产语义层为 `styles/vs-tokens.css`，由 `npm run check:vs-tokens` 逐条校验；该候选件降为历史参考并就地注明命名差异（`--vs-muted`/`--vs-placeholder`/`--vs-on-accent` 在产线已改为 `--vs-ink-*`） |
 | Q10 | **极光令牌两个副本已漂移**：生产源 `global.css` 的 `.theme-aurora` 块（222 变量），`design-tokens.css`（151 变量）只服务 `frontend/harness-src` | **已裁决：优先修复** → VDS-31 范围 A 的第一项：harness 复用生产令牌后，再派生 `--vs-*`；顺带处理 `design-tokens.css` 这个误导性文件名 |
 | Q11 | **`data-theme` 属性在生产里是活的** | **已裁决：保留主题 class、`data-theme`、localStorage 与初始化语义**（`useTheme` 在 mount 前初始化以避免 FOUC 的时序不变）→ VDS-31 派生 `--vs-*` 时两种挂载方式都必须覆盖 |
 | Q12 | **JS 侧按名读取旧 token**：`composables/diagramRenderers.ts:209` `readThemeColors()` | **已裁决**：测试与开发环境严格验证 Token（读取失败即抛错）；**生产保留安全的主题回退**（不抛错，回退到当前主题的安全值） |

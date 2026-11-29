@@ -1,0 +1,250 @@
+/**
+ * VisionSpace Design System 3.0 — 语义令牌（--vs-*）
+ *
+ * 两套主题（紫漾 = light / 极光 = dark）共用同一份语义契约：
+ * 角色名相同，值按主题映射。页面与组件只应引用 --vs-*，
+ * 不直接引用原语（--color-*）或写死色值。
+ *
+ * 数值来源：根 DESIGN.md 的 YAML（唯一数值源）+ docs/design/ds3/materials.md（材质/阴影）。
+ * 每个令牌在注释里标出其来源，便于机械核对；`npm run check:vs-tokens` 会断言
+ * 本文件与 DESIGN.md 一致（本地工具，非常驻 CI 门禁）。
+ *
+ * 命名约定
+ *   --vs-canvas / surface / raised   三级底面
+ *   --vs-ink*                        文字层（含 disabled，Gate A 新增）
+ *   --vs-rule / control-border      装饰分隔线 / 控件可辨识边界
+ *   --vs-accent*                     唯一常规交互强调色（紫）
+ *   --vs-focus                       焦点外轮廓
+ *   --vs-success|warning|danger|info 状态语义
+ *   --vs-glass-g0..g3-*              材质参数（materials.md）
+ *   --vs-shadow-s0..s3               阴影层级（materials.md）
+ *
+ * 兼容策略：本文件只新增 --vs-*，不改动旧令牌（--color-* / --text-* / --bg-*）。
+ * 旧令牌由 design-tokens.css / design-tokens-ziyan.css 照旧提供，未迁移页面零变化。
+ *
+ * 挂载方式：主题类 .theme-* 由 useTheme 写在 <html> 上；data-theme 同时写在
+ * <html> 上供属性选择器使用，并允许子树用 data-theme 局部取到 --vs-*（预览用）。
+ */
+
+/* ========== 与主题无关的令牌 ========== */
+:root {
+  /* ---- 字体（DESIGN.md typography.fontFamily） ---- */
+  --vs-font-sans: 'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --vs-font-mono: ui-monospace, 'JetBrains Mono', 'Consolas', monospace;
+
+  /* ---- 字号 / 行高 / 字重（DESIGN.md typography） ---- */
+  --vs-text-hero: 44px;
+  --vs-leading-hero: 56px;
+  --vs-text-hero-mobile: 32px;
+  --vs-leading-hero-mobile: 40px;
+  --vs-text-page-title: 24px;
+  --vs-leading-page-title: 32px;
+  --vs-text-section-title: 18px;
+  --vs-leading-section-title: 26px;
+  --vs-text-title: 16px;
+  --vs-leading-title: 24px;
+  --vs-text-body: 14px;
+  --vs-leading-body: 22px;
+  --vs-text-body-large: 16px;
+  --vs-leading-body-large: 24px;
+  --vs-text-control: 14px;
+  --vs-leading-control: 20px;
+  --vs-text-caption: 12px;
+  --vs-leading-caption: 18px;
+  --vs-text-code: 13px;
+  --vs-leading-code: 20px;
+
+  --vs-weight-regular: 400;
+  --vs-weight-medium: 500;
+  --vs-weight-semibold: 600;
+
+  /* ---- 间距（DESIGN.md spacing） ---- */
+  --vs-space-4: 4px;
+  --vs-space-8: 8px;
+  --vs-space-12: 12px;
+  --vs-space-16: 16px;
+  --vs-space-20: 20px;
+  --vs-space-24: 24px;
+  --vs-space-32: 32px;
+  --vs-space-40: 40px;
+  --vs-space-48: 48px;
+  --vs-space-64: 64px;
+  --vs-space-80: 80px;
+
+  /* ---- 圆角（DESIGN.md rounded） ---- */
+  --vs-radius-none: 0px;
+  --vs-radius-xs: 4px;
+  --vs-radius-sm: 8px;
+  --vs-radius-md: 12px;
+  --vs-radius-lg: 16px;
+  --vs-radius-xl: 24px;
+  --vs-radius-brand: 32px;
+  --vs-radius-pill: 999px;
+
+  /* ---- 控件尺寸（DESIGN.md components） ---- */
+  --vs-control-height-button: 40px;
+  --vs-control-height-input: 44px;
+  --vs-control-height-search: 48px;
+  --vs-control-height-chip: 32px;
+  --vs-header-height: 60px;
+  --vs-touch-target: 44px;
+
+  /* ---- 动效（DESIGN.md Motion & Micro-interaction） ---- */
+  --vs-duration-hover: 120ms;
+  --vs-duration-pressed: 80ms;
+  --vs-duration-focus: 150ms;
+  --vs-duration-state: 200ms;
+  --vs-duration-overlay-in: 200ms;
+  --vs-duration-overlay-out: 150ms;
+  --vs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ---- 焦点环 ---- */
+  --vs-focus-width: 2px;
+  --vs-focus-offset: 2px;
+}
+
+/* ========== 紫漾（light） ========== */
+.theme-pop,
+[data-theme='pop'] {
+  /* ---- 底色（DESIGN.md colors.light） ---- */
+  --vs-canvas: #f7f7fc;
+  --vs-surface: #ffffff;
+  --vs-raised: #efedf8;
+
+  /* ---- 文字 ---- */
+  --vs-ink: #17182a;
+  --vs-ink-muted: #555a70;
+  --vs-ink-placeholder: #646980;
+  /* Gate A 裁决新增：禁用态语义令牌。禁用文字豁免 4.5:1，
+     但按 DESIGN.md 规则不得作为仍需阅读的唯一信息载体。 */
+  --vs-ink-disabled: #8b8ea3;
+  --vs-ink-on-accent: #ffffff;
+
+  /* ---- 边界 ---- */
+  --vs-rule: #dad9e7; /* 仅装饰分割 */
+  --vs-control-border: #85869b; /* 必要控件的可辨识边界 */
+
+  /* ---- 强调色 ---- */
+  --vs-accent: #6d28d9;
+  --vs-accent-hover: #5b21b6;
+  --vs-accent-pressed: #4c1d95;
+  --vs-accent-soft: #ede5ff;
+
+  /* ---- 焦点 ---- */
+  --vs-focus: #6d28d9;
+
+  /* ---- 状态 ---- */
+  --vs-success: #047857;
+  --vs-warning: #92400e;
+  --vs-danger: #b91c1c;
+  --vs-info: #1d4ed8;
+
+  /* ---- 阴影（materials.md 候选阴影，浅色） ---- */
+  --vs-shadow-s0: none;
+  --vs-shadow-s1: 0 2px 8px rgba(30, 26, 70, 0.08);
+  --vs-shadow-s2: 0 8px 24px rgba(30, 26, 70, 0.12);
+  --vs-shadow-s3: 0 16px 40px rgba(30, 26, 70, 0.16);
+
+  /* ---- 材质填充（materials.md G0–G3，浅色 alpha） ----
+   * alpha 是填充不透明度，只作用于背景填充，不对整个元素设 opacity。 */
+  --vs-glass-g0-bg: var(--vs-surface);
+  --vs-glass-g0-blur: 0px;
+  --vs-glass-g0-saturate: 100%;
+
+  /* ---- 光学边缘（materials.md「光学边缘」） ----
+   * G1/G2 用低强度边缘 + 内高光；G3 用渐变边缘 + 顶部高光 + 极细色散。 */
+  --vs-edge-border: rgba(30, 26, 70, 0.1);
+  --vs-edge-highlight: rgba(255, 255, 255, 0.55);
+  --vs-edge-dispersion-cool: rgba(29, 78, 216, 0.18);
+  --vs-edge-dispersion-warm: rgba(190, 24, 93, 0.12);
+  --vs-edge-g3-gradient: linear-gradient(
+    135deg,
+    rgba(109, 40, 217, 0.55) 0%,
+    rgba(255, 255, 255, 0.35) 45%,
+    rgba(29, 78, 216, 0.45) 100%
+  );
+  --vs-edge-g3-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 100%);
+
+  --vs-glass-g1-bg: color-mix(in srgb, var(--vs-surface) 84%, transparent);
+  --vs-glass-g1-blur: 8px;
+  --vs-glass-g1-saturate: 115%;
+
+  --vs-glass-g2-bg: color-mix(in srgb, var(--vs-surface) 90%, transparent);
+  --vs-glass-g2-blur: 16px;
+  --vs-glass-g2-saturate: 125%;
+
+  --vs-glass-g3-bg: color-mix(in srgb, var(--vs-surface) 60%, transparent);
+  --vs-glass-g3-blur: 12px;
+  --vs-glass-g3-saturate: 140%;
+}
+
+/* ========== 极光（dark） ========== */
+.theme-aurora,
+[data-theme='aurora'] {
+  /* ---- 底色（DESIGN.md colors.dark） ---- */
+  --vs-canvas: #0d1020;
+  --vs-surface: #171b2d;
+  --vs-raised: #242840;
+
+  /* ---- 文字 ---- */
+  --vs-ink: #f5f5fc;
+  --vs-ink-muted: #bec3d8;
+  --vs-ink-placeholder: #a7aec6;
+  --vs-ink-disabled: #6b7189;
+  --vs-ink-on-accent: #1d103d;
+
+  /* ---- 边界 ---- */
+  --vs-rule: #363b55;
+  --vs-control-border: #747c9a;
+
+  /* ---- 强调色 ---- */
+  --vs-accent: #c4b5fd;
+  --vs-accent-hover: #ddd6fe;
+  --vs-accent-pressed: #a78bfa;
+  --vs-accent-soft: #352653;
+
+  /* ---- 焦点 ---- */
+  --vs-focus: #c4b5fd;
+
+  /* ---- 状态 ---- */
+  --vs-success: #6ee7b7;
+  --vs-warning: #fcd34d;
+  --vs-danger: #fca5a5;
+  --vs-info: #93c5fd;
+
+  /* ---- 阴影（materials.md 候选阴影，深色） ---- */
+  --vs-shadow-s0: none;
+  --vs-shadow-s1: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --vs-shadow-s2: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --vs-shadow-s3: 0 16px 40px rgba(0, 0, 0, 0.42);
+
+  /* ---- 材质填充（materials.md G0–G3，深色 alpha） ---- */
+  --vs-glass-g0-bg: var(--vs-surface);
+  --vs-glass-g0-blur: 0px;
+  --vs-glass-g0-saturate: 100%;
+
+  /* ---- 光学边缘（深色版本） ---- */
+  --vs-edge-border: rgba(255, 255, 255, 0.1);
+  --vs-edge-highlight: rgba(255, 255, 255, 0.08);
+  --vs-edge-dispersion-cool: rgba(147, 197, 253, 0.25);
+  --vs-edge-dispersion-warm: rgba(244, 114, 182, 0.18);
+  --vs-edge-g3-gradient: linear-gradient(
+    135deg,
+    rgba(196, 181, 253, 0.65) 0%,
+    rgba(255, 255, 255, 0.12) 45%,
+    rgba(147, 197, 253, 0.55) 100%
+  );
+  --vs-edge-g3-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 100%);
+
+  --vs-glass-g1-bg: color-mix(in srgb, var(--vs-surface) 88%, transparent);
+  --vs-glass-g1-blur: 8px;
+  --vs-glass-g1-saturate: 115%;
+
+  --vs-glass-g2-bg: color-mix(in srgb, var(--vs-surface) 92%, transparent);
+  --vs-glass-g2-blur: 16px;
+  --vs-glass-g2-saturate: 125%;
+
+  --vs-glass-g3-bg: color-mix(in srgb, var(--vs-surface) 65%, transparent);
+  --vs-glass-g3-blur: 12px;
+  --vs-glass-g3-saturate: 140%;
+}

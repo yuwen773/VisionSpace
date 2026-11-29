@@ -281,3 +281,20 @@ Token 改名不只是 CSS 的事。以下位置在运行时**按名字读取 CSS
 | 危险 | `#ef4444` | `#B91C1C` / `#FCA5A5` | REPLACE |
 
 对照表为映射用摘要，**唯一数值源仍是 `DESIGN.md` 根 YAML**；实施时不得反向从本表取色。
+
+## 10. VDS-31 落地状态（2026-11-29）
+
+本节的映射已在 VDS-31 实施，未迁移页面保持旧令牌不变。
+
+| 项 | 状态 | 落地位置 |
+|---|---|---|
+| 极光令牌唯一来源（Q10） | **已完成** | 令牌从 `global.css` 移入 `design-tokens.css`；生产与 harness 共用 `styles/tokens.css` |
+| 派生候选件 `ds3/tokens.css`（Q9） | **已收口** | 该文件降为历史参考并就地注明命名差异；生产语义层是 `vs-tokens.css`，由 `check:vs-tokens` 对 DESIGN.md YAML 校验 |
+| `--vs-*` 语义层 | **已完成** | `styles/vs-tokens.css`（`:root` 59 条 + 每套主题 41 条） |
+| `readThemeColors()`（§8 第一行） | **已完成** | 改读 `--vs-*`；主题未挂载时返回 null，开发/测试缺令牌抛错，生产回退并只警告一次 |
+| 旧令牌（`--color-*` 等） | **保留** | 由 `design-tokens*.css` 继续提供，值未变；页面迁移（VDS-33..36）时逐页替换 |
+| `--ant-*`（39 条） | **已删除** | 实测无消费者（未开 cssVar）；真实桥接见 `styles/antd-vs-bridge.css` |
+| 字体栈 | **已切换** | Inter 自托管 + Noto Sans SC；`--font-display/--body/--brand` 指向 `--vs-font-sans` |
+| G0–G3 / S0–S3 | **已完成** | `styles/vs-materials.css`（参数与 `materials.md` 一致） |
+
+验证入口：`cd frontend && npm run check:vs-tokens`；视觉现场：`npm run dev` 后访问 `/dev/ui-kit`（仅开发环境）。

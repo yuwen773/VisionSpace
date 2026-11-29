@@ -17,6 +17,7 @@
     "format": "prettier --write src/",
     "format:check": "prettier --check src/",
     "shots:theme": "node e2e/theme-baseline.mjs",
+    "check:vs-tokens": "node scripts/check-vs-tokens.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

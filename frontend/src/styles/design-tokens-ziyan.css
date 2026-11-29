@@ -183,10 +183,13 @@
   --shadow-card-hover: 0 8px 30px rgba(139, 92, 246, 0.15);
 
   /* ========== 字体 ========== */
-  --font-display: 'Fredoka', 'Varela Round', 'Quicksand', cursive;
-  --font-body: 'Nunito', 'Nunito Sans', 'M PLUS Rounded 1c', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  --font-brand: 'KaushanScript', cursive;
+  /* 字体栈统一到 --vs-font-*（DESIGN.md typography）。
+   * --font-display/--font-brand 保留为旧名兼容入口，值指向同一个无衬线栈，
+   * 这样现有的 var(--font-display) 消费点与品牌字位置无需改名即可跟随新体系。 */
+  --font-display: var(--vs-font-sans);
+  --font-body: var(--vs-font-sans);
+  --font-mono: var(--vs-font-mono);
+  --font-brand: var(--vs-font-sans);
   --font-bold: 700;
   --font-semibold: 600;
 
@@ -286,15 +289,4 @@
   --color-accent-strong: #7c3aed;
   --color-accent-text: #be185d;
   --color-success-strong: #047857;
-}
-
-/* ========== 字体导入 ========== */
-
-/* ========== 品牌字体 - Kaushan Script ========== */
-@font-face {
-  font-family: 'KaushanScript';
-  src: url('@/assets/font/KaushanScript-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
 }
