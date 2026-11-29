@@ -20,7 +20,7 @@
 | 硬编码颜色 | 76 个 `.vue` 中 **50 个**含 hex/rgba 字面量 —— 迁移面量的主要指标。逐项甄别后，真正不可 token 化的极少：**没有** ECharts 字面量色数组（图表颜色走 `readThemeColors()` 读 CSS 变量）、内联 SVG 的 `fill`/`stroke` 字面量仅 3 处、`canvas` 绘制仅 `GlobalHeader.vue` 一处。其余多为可机械替换的主题表面样式 |
 | 现状规范 | `origin/main` 的 `DESIGN.md` = 旧《The Living Visual Archive》档案馆规范（衬线、档案编号、英文眉标）。交付包明确禁止它与新规范并行生效 |
 | Git 卫生 | `docs/*` 被 `.gitignore` 忽略；`docs/design/` 整个目录**从未被 Git 跟踪** → 旧规范引用的 `docs/design/surfaces/*`、`token-map.md`、`components.md`、`agent-guide.md` 在干净 checkout 中全部断链 |
-| 既有实验设施 | `frontend/playground/`（未跟踪）已存在，本轮**未**重建、未改动 |
+| 既有实验设施 | 两处，均**未入库**：① `frontend/playground/`（VDS-02 独立实验场，`:5174`，用于比较旧规范的 A·B·C 三个方向，证据在 `docs/design/playground/evidence/`）；② 交付包自带的 `docs/design/ds3/lab.html`（DS3 材质/控件实验）。本轮**未重建、未改动**任一处，验证只跑 ② |
 
 ## 2. DESIGN.md Lint 结果
 
@@ -136,7 +136,7 @@ node node_modules/@google/design.md/dist/index.js lint <DESIGN.md>
 | Q4 | **Inter 字体引入**：新增 Google Fonts 请求，与“不得默认下载额外大字体包”的取舍 | 中 | 确认首屏性能预算；若不允许则用 `system-ui` 兜底，`--vs-type-*` 保留 Inter 优先级的声明。补充约束：`e2e/theme-baseline.mjs` 默认**拦截远程网页字体**（保证截图离线可重复），若引入 Inter，基线截图需加 `--with-web-fonts`，否则改前/改后对照会因字体回落而失真 |
 | Q5 | **移动底部导航**：现状是抽屉菜单，新规范要求 <768 底部导航 | 中 | 确认是否本轮实施，或在规范中标注“现有抽屉为已接受例外” |
 | Q6 | **主题命名与文案**：`useTheme.THEMES` 描述仍为“暗色科技风格/梦幻紫粉风格”，与新方向不符 | 低 | VDS-31 随 GlobalHeader 一并更新 |
-| Q7 | **旧侧车文档处置**：`docs/design/` 下的旧档案馆规范侧车（`components.md`、`interaction-patterns.md`、`accessibility.md`、`surfaces/*` 等）仍留在本地且未被 Git 跟踪 | 中 | 本轮不删（避免丢失未入库的本地工作）；VDS-31 归档或删除，避免与新规范并存 |
+| Q7 | **旧侧车文档处置**：`docs/design/` 下的旧档案馆规范侧车（`components.md`、`interaction-patterns.md`、`accessibility.md`、`surfaces/*` 等）仍留在本地且未被 Git 跟踪；另有两处未入库的旧实验设施——`docs/design/playground/`（VDS-02 证据）与 `frontend/playground/`（VDS-02 实验场，编码的是旧规范的 A·B·C 方向） | 中 | 本轮不删（避免丢失未入库的本地工作）；VDS-31 归档或删除，避免与新规范并存。DS3 冻结后以 `docs/design/ds3/lab.html` 为唯一材质实验入口 |
 | Q8 | **Logo**：仅图稿，无 SVG / 16px 清晰度 / 单色 / 商标检查 | 低（不阻塞组件工作） | 正式矢量资产另行收口 |
 | Q9 | `docs/design/ds3/tokens.css` 为手写派生件，与官方 `export css-vars` 口径不同（缺 typography/components） | 低 | 明确派生流程以根 YAML 为准 |
 | Q10 | **极光令牌有两个副本且已漂移**：生产源是 `global.css` 的 `.theme-aurora` 块（222 变量），`design-tokens.css`（151 变量）只服务 `frontend/harness-src` 的图表渲染验收。漂移实证：4 个 nebula 变量只存在于副本、75 个变量只存在于生产、7 处取值不同（4 个 `*-bg` 的 alpha `.15` vs `.12`、`--shadow-glow-purple`、`--shadow-glow-pink`、`--font-mono`） | 中：harness 的双主题验收读的可能是**已失效的**极光色板 | VDS-31 第一步先让 harness 复用生产令牌（或删除副本、改为引用 `global.css` 的变量），再派生 `--vs-*`；顺带把 `design-tokens.css` 这个误导性文件名处理掉 |
