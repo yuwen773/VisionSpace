@@ -66,6 +66,11 @@ const retry = () => {
       <button type="button" class="vs-image-card__retry vs-focus-ring" @click="retry">重试</button>
     </div>
 
+    <!-- 整卡入口（如详情链接）铺在图片上，操作按钮始终位于它之上 -->
+    <div v-if="$slots.overlay" class="vs-image-card__overlay">
+      <slot name="overlay" />
+    </div>
+
     <!-- 操作只在 hover / 键盘聚焦时出现；触屏通过下方显式按钮进入 -->
     <figcaption v-if="$slots.actions" class="vs-image-card__actions">
       <slot name="actions" />
@@ -138,6 +143,7 @@ const retry = () => {
 .vs-image-card__actions {
   position: absolute;
   inset: auto 0 0 0;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: var(--vs-space-8);
@@ -147,6 +153,13 @@ const retry = () => {
   transition:
     opacity var(--vs-duration-state) var(--vs-ease-out),
     transform var(--vs-duration-state) var(--vs-ease-out);
+}
+
+/* 整卡入口层：不抢操作按钮的命中区域 */
+.vs-image-card__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
 }
 
 .vs-image-card:hover .vs-image-card__actions,

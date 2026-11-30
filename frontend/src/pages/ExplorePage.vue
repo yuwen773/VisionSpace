@@ -1,419 +1,269 @@
 <template>
-  <div id="homePage" :class="{ 'is-light': isLight }">
-    <!-- 氛围层：网格、极光、颗粒与暗角，全部由 CSS 承担 -->
-    <EditorialAtmosphere variant="explore" :light="isLight" />
+  <div id="explorePage" class="explore-page" :class="{ 'is-light': isLight }">
+    <div class="explore-frame">
+      <h1 class="vs-visually-hidden">探索作品</h1>
 
-    <div class="main-content">
-      <!-- 01 探索 -->
-      <section class="hero-section" aria-labelledby="explore-title">
-        <header class="ex-head">
-          <span class="index"><b>01</b> — 探索</span>
-          <span class="mono head-note">SEARCH THE COLLECTION</span>
-        </header>
-
-        <div class="hero-body">
-          <h1 id="explore-title" class="hero-title">
-            发现视觉<span class="title-accent"
-              >灵感<svg
-                class="title-mark"
-                viewBox="0 0 200 12"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d="M3 8.6C46 3.4 118 2.6 197 6.8" vector-effect="non-scaling-stroke" />
-              </svg>
-            </span>
-          </h1>
-
-          <p class="hero-subtitle">
-            按名称或简介检索公开图库。也可以只输入一个词，看看会遇见什么。
-          </p>
-
-          <form
-            class="search-bar"
-            :class="{ 'is-focused': isSearchFocused }"
-            role="search"
-            @submit.prevent="doSearch"
-          >
-            <svg
-              class="search-icon"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
+      <section class="explore-search-zone" aria-label="搜索作品">
+        <!-- 本区域唯一的光学艺术：静态缎带，仅作搜索框底衬，不参与命中测试 -->
+        <div class="explore-art" aria-hidden="true">
+          <svg viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice" focusable="false">
+            <defs>
+              <linearGradient id="vds33-ribbon" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.46" />
+                <stop offset="0.45" stop-color="#60a5fa" stop-opacity="0.28" />
+                <stop offset="1" stop-color="#f0abfc" stop-opacity="0.42" />
+              </linearGradient>
+              <linearGradient id="vds33-edge" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#c4b5fd" stop-opacity="0" />
+                <stop offset="0.5" stop-color="#ede9fe" stop-opacity="0.7" />
+                <stop offset="1" stop-color="#93c5fd" stop-opacity="0" />
+              </linearGradient>
+              <filter id="vds33-soft" x="-30%" y="-60%" width="160%" height="220%">
+                <feGaussianBlur stdDeviation="14" />
+              </filter>
+            </defs>
+            <g filter="url(#vds33-soft)">
+              <path
+                d="M-40 150 C 160 40, 340 210, 520 100 S 820 0, 1000 90 L 1000 220 L -40 220 Z"
+                fill="url(#vds33-ribbon)"
+              />
+              <path
+                d="M-40 120 C 210 230, 430 20, 640 120 S 880 200, 1000 120"
+                fill="none"
+                stroke="url(#vds33-ribbon)"
+                stroke-width="34"
+                stroke-linecap="round"
+              />
+            </g>
+            <path
+              d="M-20 140 C 190 50, 360 200, 545 105 S 820 15, 980 85"
               fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.8-3.8" stroke-linecap="round" />
-            </svg>
-            <label class="sr-only" for="explore-search">搜索作品名称或简介</label>
-            <input
-              id="explore-search"
-              ref="searchInputRef"
-              v-model="searchText"
-              type="search"
-              class="search-input"
-              placeholder="搜索作品名称或简介"
-              maxlength="60"
-              autocomplete="off"
-              @focus="isSearchFocused = true"
-              @blur="isSearchFocused = false"
+              stroke="url(#vds33-edge)"
+              stroke-width="1.2"
             />
-            <button
-              v-if="searchText"
-              type="button"
-              class="search-clear"
-              aria-label="清空搜索"
-              @click="clearSearch"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              >
-                <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
-              </svg>
-            </button>
-            <kbd class="search-hint mono">ENTER</kbd>
-            <button
-              type="submit"
-              class="search-btn"
-              aria-label="探索"
-              :disabled="loading && pictureList.length === 0"
-            >
-              <span class="search-btn-text">探索</span>
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-          </form>
-
-          <div class="category-bar" role="group" aria-label="按分类筛选">
-            <span class="category-label mono">分类</span>
-            <div class="category-list">
-              <button
-                v-for="cat in categoryList"
-                :key="cat"
-                type="button"
-                class="category-item"
-                :class="{ active: selectedCategory === cat }"
-                :aria-pressed="selectedCategory === cat"
-                @click="selectCategory(cat)"
-              >
-                {{ cat }}
-              </button>
-            </div>
-          </div>
+          </svg>
         </div>
 
-        <button
-          class="hero-scroll"
-          type="button"
-          aria-label="跳到作品列表"
-          @click="scrollToGallery"
+        <form
+          class="explore-search vs-glass vs-glass-g1 vs-shadow-1"
+          role="search"
+          @submit.prevent="submitSearch"
         >
-          <span class="mono">SCROLL</span>
-          <span class="scroll-line" aria-hidden="true"></span>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
+          <Search class="explore-search__icon" :size="18" aria-hidden="true" />
+          <label class="vs-visually-hidden" for="explore-search">搜索作品名称或简介</label>
+          <input
+            id="explore-search"
+            ref="searchInputRef"
+            v-model="searchText"
+            type="search"
+            class="explore-search__input"
+            placeholder="搜索作品名称或简介"
+            maxlength="60"
+            autocomplete="off"
+          />
+          <button
+            v-if="searchText"
+            type="button"
+            class="explore-search__clear vs-focus-ring"
+            aria-label="清空搜索"
+            @click="clearSearchInput"
           >
-            <path d="M12 4v15M6 13l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
+            <X :size="15" aria-hidden="true" />
+          </button>
+          <button type="submit" class="explore-search__submit vs-focus-ring" aria-label="搜索">
+            <ArrowRight :size="17" aria-hidden="true" />
+          </button>
+        </form>
       </section>
 
-      <!-- 02 画廊 -->
-      <section class="gallery-section" aria-labelledby="gallery-title">
-        <header class="gallery-head">
-          <div class="gallery-head-main">
-            <span class="index"><b>02</b> — 灵感画廊</span>
-            <h2 id="gallery-title" class="gallery-title">{{ galleryTitle }}</h2>
+      <div class="explore-toolbar">
+        <div class="explore-toolbar__groups">
+          <div class="explore-group" role="group" aria-label="推荐方式">
+            <VsFilterChip
+              v-for="feed in FEEDS"
+              :key="feed.type"
+              :selected="!isFiltering && currentType === feed.type"
+              @toggle="selectFeed(feed.type)"
+            >
+              {{ feed.label }}
+            </VsFilterChip>
           </div>
-          <p class="mono gallery-count" aria-live="polite">
-            <template v-if="loadError">—</template>
-            <template v-else-if="displayTotal > 0">{{ displayTotal }} 张作品</template>
-            <template v-else-if="isFiltering">0 张作品</template>
-            <template v-else>作品持续更新</template>
-          </p>
-        </header>
+          <span class="explore-toolbar__sep" aria-hidden="true" />
+          <div class="explore-group" role="group" aria-label="按分类筛选">
+            <VsFilterChip
+              v-for="cat in categoryList"
+              :key="cat"
+              :selected="selectedCategory === cat"
+              @toggle="selectCategory(cat)"
+            >
+              {{ cat }}
+            </VsFilterChip>
+          </div>
+        </div>
+        <div class="explore-toolbar__meta">
+          <p class="explore-count" aria-live="polite">{{ countLabel }}</p>
+        </div>
+      </div>
 
-        <div class="masonry-wrapper" ref="galleryRef">
-          <div class="masonry-column" v-for="col in columnCount" :key="col">
+      <div v-if="isFiltering" class="explore-context">
+        <p class="explore-context__label">{{ filterContext }}</p>
+        <button type="button" class="explore-context__clear vs-focus-ring" @click="clearFilters">
+          <X :size="14" aria-hidden="true" />
+          <span>清除筛选</span>
+        </button>
+      </div>
+
+      <section class="explore-gallery" aria-label="作品列表" :aria-busy="loading">
+        <div v-if="loading && pictureList.length === 0" class="explore-skeleton" aria-hidden="true">
+          <span v-for="n in 8" :key="n" class="explore-skeleton__tile" />
+        </div>
+
+        <div ref="galleryRef" class="explore-masonry">
+          <div v-for="col in columnCount" :key="col" class="explore-column">
             <article
               v-for="picture in getColumnPictures(col - 1)"
               :key="picture.id"
-              class="gallery-item"
-              :style="{
-                animationDelay: `${(((pictureIndex.get(String(picture.id)) ?? 0) % 12) * 0.05).toFixed(2)}s`,
-              }"
-              role="link"
-              tabindex="0"
-              :aria-label="`查看作品：${picture.name}`"
-              @click="handlePictureClick(picture)"
-              @keydown="onCardKeydown($event, picture)"
+              :ref="setImpressionRef"
+              class="explore-card"
+              :data-picture-id="picture.id"
             >
-              <div class="item-image-wrap" :style="{ paddingBottom: pictureAspectRatio(picture) }">
-                <div v-if="!isLoaded(picture)" class="item-skeleton"></div>
-                <img
-                  :src="pictureImageSrc(picture)"
-                  :alt="picture.name"
-                  class="item-image"
-                  :class="{ loaded: isLoaded(picture), 'is-error': isFailed(picture) }"
-                  loading="lazy"
-                  decoding="async"
-                  @load="onImageLoad(picture.id)"
-                  @error="onImageError(picture.id)"
-                />
-                <div class="item-overlay">
-                  <span class="item-index mono">{{ pictureNumber(picture.id) }}</span>
-                  <div class="overlay-content">
-                    <h3 class="item-title">{{ picture.name }}</h3>
-                    <div class="item-meta mono">
-                      <span>{{ picture.picWidth }} × {{ picture.picHeight }}</span>
-                      <span class="meta-divider">/</span>
-                      <span>{{ picture.picFormat?.toUpperCase() || 'IMAGE' }}</span>
-                    </div>
-                  </div>
-                  <div class="overlay-actions">
-                    <button
-                      type="button"
-                      class="action-btn"
-                      :class="{ 'is-liked': isLiked(picture) }"
-                      :aria-pressed="isLiked(picture)"
-                      :aria-label="isLiked(picture) ? '取消喜欢' : '喜欢'"
-                      @click.stop="toggleLike(picture)"
-                    >
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        :fill="isLiked(picture) ? 'currentColor' : 'none'"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21.2l7.7-7.8 1.1-1a5.5 5.5 0 0 0 0-7.8z"
-                          stroke-linejoin="round"
-                        />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="action-btn"
-                      aria-label="复制作品链接"
-                      @click.stop="sharePicture(picture)"
-                    >
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        aria-hidden="true"
-                      >
-                        <circle cx="18" cy="5" r="2.6" />
-                        <circle cx="6" cy="12" r="2.6" />
-                        <circle cx="18" cy="19" r="2.6" />
-                        <path d="M8.4 13.3l7.2 4.4M15.6 6.3 8.4 10.7" stroke-linecap="round" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <!-- 曝光追踪 -->
-              <div
-                class="impression-tracker"
-                :data-picture-id="picture.id"
-                :ref="setImpressionRef"
-              />
+              <VsImageCard
+                :src="pictureImageSrc(picture)"
+                :alt="picture.name"
+                :aspect-ratio="cardAspect(picture)"
+                :width="picture.picWidth"
+                :height="picture.picHeight"
+              >
+                <template #overlay>
+                  <router-link
+                    :to="`/picture/${picture.id}`"
+                    class="explore-card__link"
+                    :aria-label="`查看作品：${picture.name}`"
+                    @click="reportClick(picture)"
+                  />
+                </template>
+                <template #actions>
+                  <button
+                    type="button"
+                    class="explore-card__action vs-focus-ring"
+                    :class="{ 'is-liked': isLiked(picture) }"
+                    :aria-pressed="isLiked(picture)"
+                    :aria-label="
+                      isLiked(picture) ? `取消喜欢：${picture.name}` : `喜欢：${picture.name}`
+                    "
+                    @click="toggleLike(picture)"
+                  >
+                    <Heart
+                      :size="15"
+                      :fill="isLiked(picture) ? 'currentColor' : 'none'"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    class="explore-card__action vs-focus-ring"
+                    :aria-label="`分享作品：${picture.name}`"
+                    @click="sharePicture(picture)"
+                  >
+                    <Share2 :size="15" aria-hidden="true" />
+                  </button>
+                </template>
+              </VsImageCard>
             </article>
           </div>
         </div>
 
-        <div class="gallery-loader" ref="loaderRef">
-          <div v-if="loading" class="loader-content" role="status" aria-live="polite">
-            <span class="loader-ring" aria-hidden="true"></span>
-            <span class="loader-text mono">正在整理灵感</span>
+        <div ref="loaderRef" class="explore-tail">
+          <div v-if="loading" class="explore-tail__loading" role="status" aria-live="polite">
+            <span class="explore-tail__spinner" aria-hidden="true" />
+            <span class="explore-tail__text">正在加载</span>
           </div>
 
-          <div v-else-if="!displayHasMore && pictureList.length > 0" class="end-section">
-            <span class="end-rule" aria-hidden="true"></span>
-            <span class="end-note mono">END OF COLLECTION</span>
-            <h3 class="end-title">这一批，看完了</h3>
-            <p class="end-subtitle">{{ endSummary }}</p>
-            <div class="end-actions">
-              <button type="button" class="end-btn primary" @click="backToTop">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                >
-                  <path d="M12 20V5M6 11l6-6 6 6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+          <div v-else-if="loadError" class="explore-tail__state">
+            <p class="explore-tail__title">加载失败</p>
+            <p class="explore-tail__desc">{{ loadError }}</p>
+            <button type="button" class="explore-tail__btn vs-focus-ring" @click="retryLoad">
+              <RefreshCw :size="15" aria-hidden="true" />
+              <span>重试</span>
+            </button>
+          </div>
+
+          <div v-else-if="pictureList.length === 0" class="explore-tail__state">
+            <p class="explore-tail__title">
+              {{ isFiltering ? '没有找到匹配的作品' : '这里还没有作品' }}
+            </p>
+            <p class="explore-tail__desc">
+              {{
+                isFiltering
+                  ? '换一个关键词，或者回到全部作品看看。'
+                  : '公开图库里暂时没有可展示的图片。上传一张，成为第一个。'
+              }}
+            </p>
+            <button
+              v-if="isFiltering"
+              type="button"
+              class="explore-tail__btn vs-focus-ring"
+              @click="clearFilters"
+            >
+              <span>清除筛选</span>
+            </button>
+            <button
+              v-else
+              type="button"
+              class="explore-tail__btn vs-focus-ring"
+              @click="goToUpload"
+            >
+              <span>上传图片</span>
+            </button>
+          </div>
+
+          <div v-else-if="!displayHasMore" class="explore-tail__state">
+            <p class="explore-tail__title">已展示全部 {{ displayTotal }} 张作品</p>
+            <div class="explore-tail__actions">
+              <button type="button" class="explore-tail__btn vs-focus-ring" @click="refreshGallery">
+                <RefreshCw :size="15" aria-hidden="true" />
+                <span>{{ isFiltering ? '清除筛选' : '换一批' }}</span>
+              </button>
+              <button
+                type="button"
+                class="explore-tail__btn explore-tail__btn--ghost vs-focus-ring"
+                @click="backToTop"
+              >
+                <ArrowUp :size="15" aria-hidden="true" />
                 <span>回到顶部</span>
               </button>
-              <button type="button" class="end-btn ghost" @click="refreshGallery">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                >
-                  <path d="M20 5v5h-5" stroke-linecap="round" stroke-linejoin="round" />
-                  <path d="M4 19v-5h5" stroke-linecap="round" stroke-linejoin="round" />
-                  <path
-                    d="M5.3 9a7.5 7.5 0 0 1 12.4-2.4L20 10M4 14l2.3 3.4A7.5 7.5 0 0 0 18.7 15"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span>{{ isFiltering ? '重新检索' : '换一批' }}</span>
-              </button>
             </div>
-          </div>
-
-          <div v-else-if="!loading && (loadError || pictureList.length === 0)" class="empty-state">
-            <div class="empty-illustration" aria-hidden="true">
-              <svg width="96" height="96" viewBox="0 0 96 96" fill="none">
-                <circle
-                  cx="48"
-                  cy="48"
-                  r="38"
-                  stroke="currentColor"
-                  stroke-width="1"
-                  stroke-dasharray="3 6"
-                  opacity="0.55"
-                />
-                <rect
-                  x="30"
-                  y="30"
-                  width="36"
-                  height="36"
-                  rx="2"
-                  stroke="currentColor"
-                  stroke-width="1.2"
-                  opacity="0.8"
-                />
-                <circle cx="40" cy="40" r="3.5" fill="currentColor" opacity="0.5" />
-                <path d="M30 58l12-12 9 9 7-7 8 8v10H30z" fill="currentColor" opacity="0.18" />
-              </svg>
-            </div>
-
-            <template v-if="loadError">
-              <h3 class="empty-title">加载失败</h3>
-              <p class="empty-desc">{{ loadError }}</p>
-              <button type="button" class="empty-action" @click="retryLoad">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="M20 5v5h-5" stroke-linecap="round" stroke-linejoin="round" />
-                  <path d="M4 19v-5h5" stroke-linecap="round" stroke-linejoin="round" />
-                  <path
-                    d="M5.3 9a7.5 7.5 0 0 1 12.4-2.4L20 10M4 14l2.3 3.4A7.5 7.5 0 0 0 18.7 15"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span>重试</span>
-              </button>
-            </template>
-
-            <template v-else>
-              <h3 class="empty-title">{{ emptyTitle }}</h3>
-              <p class="empty-desc">{{ emptyDesc }}</p>
-              <button v-if="isFiltering" type="button" class="empty-action" @click="clearFilters">
-                <span>清除筛选</span>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <button v-else type="button" class="empty-action" @click="goToUpload">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12h14" stroke-linecap="round" />
-                </svg>
-                <span>上传图片</span>
-              </button>
-            </template>
           </div>
         </div>
       </section>
     </div>
 
     <Transition name="toast">
-      <div v-if="toast" class="ex-toast mono" role="status" aria-live="polite">{{ toast }}</div>
+      <div v-if="toast" class="explore-toast" role="status" aria-live="polite">{{ toast }}</div>
     </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import EditorialAtmosphere from '@/components/EditorialAtmosphere.vue'
 import { computed, onMounted, onUnmounted, ref, type ComponentPublicInstance } from 'vue'
 import { useRouter } from 'vue-router'
+import { ArrowRight, ArrowUp, Heart, RefreshCw, Search, Share2, X } from 'lucide-vue-next'
 import {
   ActionSourceEnum,
   ActionTypeEnum,
   type PictureRecommendRequest,
 } from '@/api-custom/picture'
-import { usePictureAction } from '@/composables/usePictureAction'
-import { useRecommendPaging } from '@/composables/useRecommendPaging'
-import { useTheme } from '@/composables/useTheme'
 import {
   listPictureTagCategoryUsingGet,
   listPictureVoByPageUsingPost,
 } from '@/api/pictureController'
+import VsFilterChip from '@/components/ui/VsFilterChip.vue'
+import VsImageCard from '@/components/ui/VsImageCard.vue'
+import { usePictureAction } from '@/composables/usePictureAction'
+import { useRecommendPaging } from '@/composables/useRecommendPaging'
+import { useTheme } from '@/composables/useTheme'
 import { toId } from '@/utils'
-import { pictureAspectRatio, pictureImageSrc } from '@/utils/pictureCard'
+import { pictureImageSrc } from '@/utils/pictureCard'
 
 /** 推荐接口返回的图片字段（Long 可能以字符串序列化） */
 interface ExplorePicture {
@@ -427,12 +277,26 @@ interface ExplorePicture {
   tags?: string[]
 }
 
+type FeedType = NonNullable<PictureRecommendRequest['type']>
+
+const FEEDS: { type: FeedType; label: string }[] = [
+  { type: 'hot', label: '推荐' },
+  { type: 'latest', label: '最新' },
+  { type: 'quality', label: '精选' },
+  { type: 'random', label: '随机' },
+]
+
+const PAGE_SIZE = 24
+const BREAKPOINT_LG = 1024
+const BREAKPOINT_SM = 640
+/** 瀑布流列间距，与样式表保持一致 */
+const COLUMN_GAP = 12
+
 const router = useRouter()
 const { currentTheme } = useTheme()
 const isLight = computed(() => currentTheme.value === 'pop')
 
 const { report: reportAction } = usePictureAction()
-// 推荐流分页：页码、总数与分页上下文都收在 composable 里，翻页时把上下文带回服务端
 const {
   page: recommendPage,
   total: recommendTotal,
@@ -443,40 +307,31 @@ const {
   nextPage,
 } = useRecommendPaging()
 
-// Refs
 const galleryRef = ref<HTMLElement>()
 const loaderRef = ref<HTMLElement>()
 const searchInputRef = ref<HTMLInputElement>()
 
-// 搜索与筛选
+// 搜索与筛选：输入不触发请求，提交后才切换数据源
 const searchText = ref('')
-// 真正提交的查询词：输入过程中不触发请求
 const activeSearch = ref('')
-const isSearchFocused = ref(false)
-const currentType = ref<PictureRecommendRequest['type']>('hot')
+const currentType = ref<FeedType>('hot')
 const selectedCategory = ref('全部')
-const categoryList = ref<string[]>(['全部', '风景', '人物', '艺术', '建筑', '自然', '美食'])
+const categoryList = ref<string[]>(['全部'])
 
-// 数据状态
 const pictureList = ref<ExplorePicture[]>([])
 // loading 从 true 开始：首屏直接进入加载态，避免空状态闪一下
 const loading = ref(true)
 const loadError = ref('')
 // 每次重置让在途请求作废，避免旧响应把新的筛选结果盖掉
 let loadToken = 0
-const loadedImages = ref<Set<string>>(new Set())
-const failedImages = ref<Set<string>>(new Set())
 const likedIds = ref<Set<string>>(new Set())
 
 // 检索结果分页（公开图库接口）
-const PAGE_SIZE = 24
 const listPage = ref(1)
 const listTotal = ref(0)
 const listHasMore = ref(false)
 
-// 瀑布流配置
-const BREAKPOINT_LG = 1024
-const BREAKPOINT_SM = 640
+// 瀑布流
 const columnCount = ref(4)
 const columnAssignment = ref<Map<string, number>>(new Map())
 const columnHeights = ref<number[]>(new Array(4).fill(0))
@@ -486,89 +341,42 @@ const observedPictures = ref<Set<string>>(new Set())
 let impressionObserver: IntersectionObserver | null = null
 let scrollObserver: IntersectionObserver | null = null
 
-// 轻提示
 const toast = ref('')
 let toastTimer: number | null = null
 let resizeTimer: number | null = null
 
-const isFiltering = computed(
-  () => activeSearch.value.trim() !== '' || selectedCategory.value !== '全部',
-)
+const isFiltering = computed(() => activeSearch.value !== '' || selectedCategory.value !== '全部')
 
-const displayTotal = computed(() => (isFiltering.value ? listTotal.value : recommendTotal.value))
+const displayTotal = computed(() => {
+  if (isFiltering.value) return listTotal.value
+  return recommendTotalValid.value ? recommendTotal.value : pictureList.value.length
+})
+
 const displayHasMore = computed(() =>
   isFiltering.value ? listHasMore.value : recommendHasMore.value,
 )
 
-const galleryTitle = computed(() => {
-  const raw = activeSearch.value.trim()
-  const query = raw.length > 20 ? `${raw.slice(0, 20)}…` : raw
-  const category = selectedCategory.value
-  if (query && category !== '全部') return `“${query}” · ${category}`
-  if (query) return `“${query}”`
-  if (category !== '全部') return `${category} · 精选`
-  return '正在流行'
+const countLabel = computed(() => {
+  if (loadError.value) return '—'
+  if (displayTotal.value > 0) return `${displayTotal.value} 张作品`
+  if (isFiltering.value && !loading.value) return '0 张作品'
+  return loading.value ? '加载中' : '作品持续更新'
 })
 
-const endSummary = computed(() => {
-  if (displayTotal.value <= 0) return '调整关键词或分类再试一次'
-  return isFiltering.value
-    ? `共 ${displayTotal.value} 张作品 · 调整关键词再试一次`
-    : `共 ${displayTotal.value} 张作品 · 换一批会有新的组合`
+const filterContext = computed(() => {
+  const parts: string[] = []
+  if (activeSearch.value) parts.push(`“${activeSearch.value}”`)
+  if (selectedCategory.value !== '全部') parts.push(selectedCategory.value)
+  return parts.join(' · ')
 })
 
-const emptyTitle = computed(() => (isFiltering.value ? '没有找到匹配的作品' : '这里还没有作品'))
+const cardAspect = (picture: ExplorePicture) =>
+  picture.picWidth && picture.picHeight ? `${picture.picWidth} / ${picture.picHeight}` : '4 / 3'
 
-const emptyDesc = computed(() =>
-  isFiltering.value
-    ? '换一个关键词，或者回到全部作品看看。'
-    : '公开图库里暂时没有可展示的图片。上传一张，成为第一个。',
-)
-
-const pictureIndex = computed(() => {
-  const index = new Map<string, number>()
-  pictureList.value.forEach((picture, i) => index.set(String(picture.id), i))
-  return index
-})
-
-const pictureNumber = (pictureId: number | string) => {
-  const index = pictureIndex.value.get(String(pictureId)) ?? 0
-  return String(index + 1).padStart(2, '0')
-}
-
-const isLoaded = (picture: ExplorePicture) => loadedImages.value.has(String(picture.id))
-const isFailed = (picture: ExplorePicture) => failedImages.value.has(String(picture.id))
 const isLiked = (picture: ExplorePicture) => likedIds.value.has(String(picture.id))
 
-const showToast = (message: string) => {
-  toast.value = message
-  if (toastTimer) window.clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => {
-    toast.value = ''
-    toastTimer = null
-  }, 1800)
-}
-
-/**
- * 图片加载完成
- */
-const onImageLoad = (pictureId: number | string) => {
-  loadedImages.value.add(String(pictureId))
-}
-
-const onImageError = (pictureId: number | string) => {
-  failedImages.value.add(String(pictureId))
-  loadedImages.value.add(String(pictureId))
-}
-
-/**
- * 获取指定列的图片
- */
-const getColumnPictures = (colIndex: number) => {
-  return pictureList.value.filter((picture) => {
-    return columnAssignment.value.get(String(picture.id)) === colIndex
-  })
-}
+const getColumnPictures = (colIndex: number) =>
+  pictureList.value.filter((picture) => columnAssignment.value.get(String(picture.id)) === colIndex)
 
 const getShortestColumn = () => {
   if (columnHeights.value.length === 0) return 0
@@ -579,26 +387,15 @@ const getShortestColumn = () => {
   return shortest
 }
 
-/**
- * 与样式表保持一致的列间距
- */
-const columnGap = () => {
-  const width = window.innerWidth
-  if (width <= 640) return 10
-  if (width <= 768) return 12
-  if (width <= 1200) return 16
-  return 18
-}
-
-/**
- * 按宽高比估算卡片高度，用于把新图放进最短列
- */
+/** 按宽高比估算卡片高度，把新图放进当前最短的列 */
 const calculatePictureHeight = (picture: ExplorePicture): number => {
-  const gap = columnGap()
   const wrapWidth = galleryRef.value?.clientWidth || Math.max(window.innerWidth - 96, 320)
-  const cardWidth = Math.max((wrapWidth - gap * (columnCount.value - 1)) / columnCount.value, 120)
+  const cardWidth = Math.max(
+    (wrapWidth - COLUMN_GAP * (columnCount.value - 1)) / columnCount.value,
+    120,
+  )
   const ratio = picture.picWidth && picture.picHeight ? picture.picHeight / picture.picWidth : 0.75
-  return cardWidth * ratio + gap
+  return cardWidth * ratio + COLUMN_GAP
 }
 
 const assignPicturesToColumns = (pictures: ExplorePicture[]) => {
@@ -627,14 +424,11 @@ const resolveColumnCount = (width: number, total: number) => {
   return Math.min(base, Math.max(2, Math.ceil(Math.sqrt(total))))
 }
 
-/**
- * 当前结果集的总量：检索用接口返回的 total，推荐流在总数不可信时退回已加载数量
- */
+/** 当前结果集的总量：检索用接口返回的 total，推荐流在总数不可信时退回已加载数量 */
 const currentLayoutTotal = () => {
   if (isFiltering.value) return listTotal.value
-  const total = Number(recommendTotal.value)
-  return recommendTotalValid.value && Number.isFinite(total) && total > 0
-    ? total
+  return recommendTotalValid.value && recommendTotal.value > 0
+    ? recommendTotal.value
     : pictureList.value.length
 }
 
@@ -667,59 +461,6 @@ const resetGallery = () => {
   pictureList.value = []
   columnAssignment.value = new Map()
   columnHeights.value = new Array(columnCount.value).fill(0)
-  loadedImages.value.clear()
-  failedImages.value.clear()
-}
-
-/**
- * 分类选择
- */
-const selectCategory = (cat: string) => {
-  if (selectedCategory.value === cat) return
-  selectedCategory.value = cat
-  resetGallery()
-  loadPictures()
-  scrollToGallery()
-}
-
-/**
- * 搜索：提交后才切换数据源，输入过程中不请求
- */
-const doSearch = () => {
-  activeSearch.value = searchText.value.trim()
-  resetGallery()
-  loadPictures()
-  // 结果在首屏之下，提交后把画廊带到视口里
-  scrollToGallery()
-}
-
-const clearSearch = () => {
-  const hadQuery = activeSearch.value !== ''
-  searchText.value = ''
-  searchInputRef.value?.focus()
-  // 已经提交过搜索时，清空输入框就意味着撤销这次筛选
-  if (hadQuery) {
-    activeSearch.value = ''
-    resetGallery()
-    loadPictures()
-  }
-}
-
-/**
- * 清除筛选，回到推荐流
- */
-const clearFilters = () => {
-  searchText.value = ''
-  activeSearch.value = ''
-  selectedCategory.value = '全部'
-  resetGallery()
-  loadPictures()
-  scrollToGallery()
-}
-
-const retryLoad = () => {
-  loadError.value = ''
-  loadPictures()
 }
 
 /**
@@ -729,7 +470,7 @@ const fetchFilteredPage = async () => {
   const res = await listPictureVoByPageUsingPost({
     current: listPage.value,
     pageSize: PAGE_SIZE,
-    searchText: activeSearch.value.trim() || undefined,
+    searchText: activeSearch.value || undefined,
     category: selectedCategory.value === '全部' ? undefined : selectedCategory.value,
     sortField: 'createTime',
   })
@@ -745,20 +486,20 @@ const fetchFilteredPage = async () => {
   listHasMore.value =
     records.length === PAGE_SIZE &&
     (listTotal.value === 0 || listPage.value * PAGE_SIZE < listTotal.value)
-  return { records, current: listPage.value }
+  return { records, page: listPage.value }
 }
 
-const fetchRecommendPage = async () => {
+const fetchFeedPage = async () => {
   const records = (await loadPage(currentType.value)) as ExplorePicture[]
   // 接口返回业务错误时 data 为空且总数非法，别把它当成「图库为空」
   if (!recommendTotalValid.value && records.length === 0) {
     throw new Error('推荐服务暂时不可用')
   }
-  return { records, current: recommendPage.value }
+  return { records, page: recommendPage.value }
 }
 
 /**
- * 加载图片
+ * 加载图片：page === 1 时整体替换，否则追加到最短列
  */
 const loadPictures = async () => {
   const token = (loadToken += 1)
@@ -766,29 +507,26 @@ const loadPictures = async () => {
   loadError.value = ''
 
   try {
-    const result = isFiltering.value ? await fetchFilteredPage() : await fetchRecommendPage()
+    const result = isFiltering.value ? await fetchFilteredPage() : await fetchFeedPage()
     // 重置后到达的旧响应直接丢弃
     if (token !== loadToken) return
-    if (result.records.length > 0) {
-      if (result.current === 1) {
-        // 换了一批结果：列数按结果总量重新定，再把这一页整体铺进去
-        const total = isFiltering.value
-          ? listTotal.value
-          : recommendTotalValid.value
-            ? Number(recommendTotal.value) || 0
-            : 0
-        applyColumnCount(total || result.records.length)
-        pictureList.value = result.records
-        columnHeights.value = new Array(columnCount.value).fill(0)
-        columnAssignment.value = new Map()
-        assignPicturesToColumns(result.records)
-      } else {
-        const fresh = result.records.filter(
-          (picture: ExplorePicture) => !columnAssignment.value.has(String(picture.id)),
-        )
-        assignPicturesToColumns(fresh)
-        pictureList.value.push(...result.records)
-      }
+    if (result.page === 1) {
+      const total = isFiltering.value
+        ? listTotal.value
+        : recommendTotalValid.value
+          ? Number(recommendTotal.value) || 0
+          : 0
+      applyColumnCount(total || result.records.length)
+      pictureList.value = result.records
+      columnHeights.value = new Array(columnCount.value).fill(0)
+      columnAssignment.value = new Map()
+      assignPicturesToColumns(result.records)
+    } else if (result.records.length > 0) {
+      const fresh = result.records.filter(
+        (picture: ExplorePicture) => !columnAssignment.value.has(String(picture.id)),
+      )
+      assignPicturesToColumns(fresh)
+      pictureList.value.push(...result.records)
     }
   } catch (error) {
     if (token !== loadToken) return
@@ -825,9 +563,6 @@ const fillViewport = () => {
   }
 }
 
-/**
- * 无限滚动加载
- */
 const loadMore = () => {
   if (loadError.value || loading.value || !displayHasMore.value) return
   if (isFiltering.value) listPage.value += 1
@@ -841,21 +576,72 @@ const backToTop = () => {
   window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
-const scrollToGallery = () => {
-  const section = galleryRef.value?.parentElement
-  if (!section) return
-  section.scrollIntoView({
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    block: 'start',
-  })
+/**
+ * 推荐流与分类/搜索是互斥的两种数据源：后端推荐接口不接受分类与关键词。
+ * 点任何推荐方式都会回到推荐流；点分类则在公开图库里检索，可与关键词叠加。
+ */
+const selectFeed = (type: FeedType) => {
+  if (!isFiltering.value && currentType.value === type) return
+  currentType.value = type
+  activeSearch.value = ''
+  searchText.value = ''
+  selectedCategory.value = '全部'
+  resetGallery()
+  loadPictures()
 }
 
-/**
- * 换一批
- */
-const refreshGallery = () => {
+const selectCategory = (cat: string) => {
+  if (selectedCategory.value === cat) return
+  selectedCategory.value = cat
   resetGallery()
-  // 回到顶部的这段等待里保持加载态，避免闪一下空状态
+  loadPictures()
+}
+
+const submitSearch = () => {
+  const next = searchText.value.trim()
+  if (next === activeSearch.value) {
+    if (next) {
+      resetGallery()
+      loadPictures()
+    }
+    return
+  }
+  activeSearch.value = next
+  resetGallery()
+  loadPictures()
+}
+
+const clearSearchInput = () => {
+  searchText.value = ''
+  searchInputRef.value?.focus()
+  if (activeSearch.value) {
+    activeSearch.value = ''
+    resetGallery()
+    loadPictures()
+  }
+}
+
+const clearFilters = () => {
+  searchText.value = ''
+  activeSearch.value = ''
+  selectedCategory.value = '全部'
+  resetGallery()
+  loadPictures()
+}
+
+const retryLoad = () => {
+  loadError.value = ''
+  loadPictures()
+}
+
+/** 换一批：推荐流重新取第一页；检索模式等于清除筛选回到推荐 */
+const refreshGallery = () => {
+  if (isFiltering.value) {
+    clearFilters()
+    backToTop()
+    return
+  }
+  resetGallery()
   loading.value = true
   backToTop()
   window.setTimeout(() => loadPictures(), prefersReducedMotion() ? 0 : 300)
@@ -865,27 +651,16 @@ const goToUpload = () => {
   router.push('/add_picture')
 }
 
-const handlePictureClick = async (picture: ExplorePicture) => {
-  const numericId = toId(String(picture.id))
-  if (numericId !== undefined) {
-    await reportAction(numericId, ActionTypeEnum.CLICK, ActionSourceEnum.HOME_RECOMMEND)
-  }
-  router.push(`/picture/${picture.id}`)
+const showToast = (message: string) => {
+  toast.value = message
+  if (toastTimer) window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    toast.value = ''
+    toastTimer = null
+  }, 1800)
 }
 
-/**
- * 卡片获得焦点时按回车/空格才进入详情，避免卡片内按钮的按键冒泡触发跳转
- */
-const onCardKeydown = (event: KeyboardEvent, picture: ExplorePicture) => {
-  if (event.target !== event.currentTarget) return
-  if (event.key !== 'Enter' && event.key !== ' ') return
-  event.preventDefault()
-  handlePictureClick(picture)
-}
-
-/**
- * 喜欢：当前没有收藏接口，这里上报 LIKE 行为并保留本地状态
- */
+/** 喜欢：当前没有收藏接口，这里上报 LIKE 行为并保留本地状态 */
 const toggleLike = (picture: ExplorePicture) => {
   const id = String(picture.id)
   const next = new Set(likedIds.value)
@@ -895,11 +670,18 @@ const toggleLike = (picture: ExplorePicture) => {
     next.add(id)
     const numericId = toId(id)
     if (numericId !== undefined) {
-      reportAction(numericId, ActionTypeEnum.LIKE, ActionSourceEnum.HOME_RECOMMEND)
+      void reportAction(numericId, ActionTypeEnum.LIKE, ActionSourceEnum.HOME_RECOMMEND)
     }
     showToast('已加入喜欢')
   }
   likedIds.value = next
+}
+
+const reportClick = (picture: ExplorePicture) => {
+  const numericId = toId(String(picture.id))
+  if (numericId !== undefined) {
+    void reportAction(numericId, ActionTypeEnum.CLICK, ActionSourceEnum.HOME_RECOMMEND)
+  }
 }
 
 /**
@@ -923,9 +705,7 @@ const copyToClipboard = async (text: string) => {
   }
 }
 
-/**
- * 分享：优先系统分享面板，失败或桌面端不支持时复制链接
- */
+/** 分享：优先系统分享面板，失败或桌面端不支持时复制链接 */
 const sharePicture = async (picture: ExplorePicture) => {
   const url = `${window.location.origin}/picture/${picture.id}`
   let shared = false
@@ -950,13 +730,10 @@ const sharePicture = async (picture: ExplorePicture) => {
 
   const numericId = toId(String(picture.id))
   if (numericId !== undefined) {
-    reportAction(numericId, ActionTypeEnum.SHARE, ActionSourceEnum.HOME_RECOMMEND)
+    void reportAction(numericId, ActionTypeEnum.SHARE, ActionSourceEnum.HOME_RECOMMEND)
   }
 }
 
-/**
- * 上报曝光
- */
 const reportImpression = async (pictureId: number) => {
   await reportAction(pictureId, ActionTypeEnum.IMPRESSION, ActionSourceEnum.HOME_RECOMMEND)
 }
@@ -975,7 +752,7 @@ const initImpressionObserver = () => {
         if (!pictureId || observedPictures.value.has(pictureId)) return
         observedPictures.value.add(pictureId)
         const id = toId(pictureId)
-        if (id !== undefined) reportImpression(id)
+        if (id !== undefined) void reportImpression(id)
       })
     },
     { threshold: 0.5 },
@@ -1026,14 +803,14 @@ onMounted(() => {
   void listPictureTagCategoryUsingGet()
     .then((res) => {
       if (res.data.code !== 0 || !res.data.data) return
-      const cats = (res.data.data.categoryList || []).filter((cat) => cat !== '全部').slice(0, 6)
+      const cats = (res.data.data.categoryList || []).filter((cat) => cat !== '全部').slice(0, 8)
       categoryList.value = ['全部', ...cats]
     })
     .catch((error) => console.warn('获取分类失败', error))
 
   initImpressionObserver()
   initScrollObserver()
-  loadPictures()
+  void loadPictures()
 
   window.addEventListener('resize', updateColumnCount)
   window.addEventListener('keydown', onWindowKeydown)
@@ -1049,974 +826,510 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped lang="less">
-#homePage {
-  /* 页面自有调色，与落地页同一套深空极光语言 */
-  --ex-bg: #05060c;
-  --ex-bg-2: #090b15;
-  --ex-ink: #f4f1ea;
-  --ex-ink-2: rgba(244, 241, 234, 0.72);
-  --ex-ink-3: rgba(244, 241, 234, 0.52);
-  --ex-line: rgba(244, 241, 234, 0.1);
-  --ex-line-2: rgba(244, 241, 234, 0.2);
-  --ex-violet: #b7a2ff;
-  --ex-violet-deep: #6f4bd8;
-  --ex-mint: #86e3c8;
-  /* 压在照片上的文字/图标始终保持亮色，不随浅色主题变深 */
-  --ex-mint-media: #86e3c8;
-  --ex-surface: rgba(244, 241, 234, 0.04);
-  --ex-surface-2: rgba(244, 241, 234, 0.08);
-
-  /* DS3 不再加载衬线字体：旧编辑式衬线栈暂指向无衬线，待页面迁移时整体收口。 */
-  --ex-serif: var(--vs-font-sans);
-  --ex-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --ex-mono: 'JetBrains Mono', 'SFMono-Regular', 'Consolas', monospace;
-  --ex-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
+<style scoped>
+/* ========== 页面与框架 ========== */
+.explore-page {
   position: relative;
-  min-height: 100vh;
-  background: var(--ex-bg);
-  color: var(--ex-ink);
-  font-family: var(--ex-sans);
-  font-weight: 400;
-  overflow-x: clip;
+  min-height: 100%;
+  background: var(--vs-canvas);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
   isolation: isolate;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-#homePage ::selection {
-  background: rgba(183, 162, 255, 0.28);
-  color: #fff;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* ========== 版式工具 ========== */
-.main-content {
-  position: relative;
-  z-index: 1;
+.explore-frame {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0 clamp(16px, 2.4vw, 32px);
+  padding: 0 0 clamp(64px, 8vh, 96px);
 }
 
-.mono {
-  font-family: var(--ex-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ex-ink-3);
+/* ========== 搜索区 ========== */
+.explore-search-zone {
+  position: relative;
+  width: 100%;
+  max-width: 940px;
+  margin: 0 auto;
+  padding-top: 12px;
 }
 
-.index {
-  display: inline-flex;
+/* 唯一的静态光学艺术：只衬在搜索框下方，超出本区域即被裁掉 */
+.explore-art {
+  position: absolute;
+  top: -70px;
+  left: 50%;
+  z-index: 0;
+  width: min(100%, 1080px);
+  height: 156px;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  /* 向下淡出：光学艺术只衬在搜索区，不在筛选行形成整条色带 */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.5) 45%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.5) 45%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.explore-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.explore-page.is-light .explore-art {
+  opacity: 0.85;
+}
+
+.explore-search {
+  position: relative;
+  z-index: 1;
+  display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--ex-mono);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ex-ink-3);
-
-  b {
-    font-weight: 400;
-    color: var(--ex-violet);
-  }
-}
-
-/* ========== 章节头 ========== */
-.ex-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--ex-line);
-  animation: ex-fade-up 0.8s var(--ex-ease) both;
-}
-
-.head-note {
-  text-align: right;
-  letter-spacing: 0.14em;
-}
-
-/* ========== Hero ========== */
-.hero-section {
-  position: relative;
-  padding: clamp(44px, 8vh, 92px) 0 clamp(36px, 6vh, 64px);
-}
-
-.hero-body {
-  max-width: 900px;
-}
-
-.hero-title {
-  margin: clamp(28px, 5vh, 48px) 0 0;
-  font-family: var(--ex-serif);
-  font-size: clamp(46px, 7.2vw, 96px);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  color: var(--ex-ink);
-  text-wrap: balance;
-  animation: ex-fade-up 0.95s var(--ex-ease) 0.04s both;
-}
-
-.title-accent {
-  position: relative;
-  display: inline-block;
-  padding-bottom: 0.06em;
-  color: var(--ex-violet);
-}
-
-.title-mark {
-  position: absolute;
-  left: 0;
-  bottom: -0.06em;
-  width: 100%;
-  height: 0.11em;
-  overflow: visible;
-  pointer-events: none;
-
-  path {
-    fill: none;
-    stroke: var(--ex-mint);
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    opacity: 0.85;
-  }
-}
-
-.hero-subtitle {
-  max-width: 44em;
-  margin: clamp(18px, 3vh, 26px) 0 0;
-  font-size: clamp(15px, 1.25vw, 17px);
-  line-height: 1.9;
-  color: var(--ex-ink-2);
-  text-wrap: pretty;
-  animation: ex-fade-up 0.9s var(--ex-ease) 0.1s both;
-}
-
-@keyframes ex-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* ========== 搜索 ========== */
-.search-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: 720px;
-  min-height: 64px;
-  margin-top: clamp(28px, 4.5vh, 40px);
-  padding: 0 8px 0 20px;
-  background: var(--ex-surface);
-  border: 1px solid var(--ex-line);
-  border-radius: 3px;
+  height: var(--vs-control-height-search);
+  padding: 0 8px 0 18px;
+  border-radius: var(--vs-radius-pill);
+  box-shadow:
+    inset 0 1px 0 var(--vs-edge-highlight),
+    var(--vs-shadow-s1);
   transition:
-    border-color 0.4s var(--ex-ease),
-    background-color 0.4s var(--ex-ease),
-    box-shadow 0.4s var(--ex-ease);
-  animation: ex-fade-up 0.9s var(--ex-ease) 0.16s both;
-
-  &:hover {
-    border-color: var(--ex-line-2);
-  }
-
-  &.is-focused {
-    border-color: var(--ex-violet);
-    background: var(--ex-surface-2);
-    box-shadow: 0 0 0 3px rgba(183, 162, 255, 0.12);
-  }
+    border-color var(--vs-duration-state) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out);
 }
 
-.search-icon {
-  flex-shrink: 0;
-  color: var(--ex-ink-3);
-  transition: color 0.3s var(--ex-ease);
+.explore-search:focus-within {
+  border-color: var(--vs-accent);
+  box-shadow:
+    inset 0 1px 0 var(--vs-edge-highlight),
+    var(--vs-shadow-s2),
+    0 0 0 var(--vs-focus-width) var(--vs-focus);
 }
 
-.search-bar.is-focused .search-icon {
-  color: var(--ex-violet);
+.explore-search__icon {
+  flex: none;
+  color: var(--vs-ink-muted);
 }
 
-.search-input {
+.explore-search__input {
   flex: 1;
   min-width: 0;
-  padding: 18px 0;
-  background: none;
+  height: 100%;
+  padding: 0;
   border: 0;
   outline: none;
-  font-family: var(--ex-sans);
-  font-size: 16px;
-  letter-spacing: 0.02em;
-  color: var(--ex-ink);
-
-  &::placeholder {
-    color: var(--ex-ink-3);
-  }
-
-  &::-webkit-search-cancel-button {
-    display: none;
-  }
+  background: none;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-body-large);
+  line-height: var(--vs-leading-body-large);
 }
 
-.search-clear {
+.explore-search__input::placeholder {
+  color: var(--vs-ink-placeholder);
+}
+
+.explore-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.explore-search__clear {
   display: grid;
+  flex: none;
   place-items: center;
   width: 28px;
   height: 28px;
-  flex-shrink: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--vs-radius-pill);
   background: none;
-  color: var(--ex-ink-3);
+  color: var(--vs-ink-muted);
   cursor: pointer;
   transition:
-    color 0.25s var(--ex-ease),
-    background-color 0.25s var(--ex-ease);
-
-  &:hover {
-    color: var(--ex-ink);
-    background: var(--ex-surface-2);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ex-violet);
-    outline-offset: 2px;
-  }
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    background-color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-.search-hint {
-  flex-shrink: 0;
-  padding: 3px 6px;
-  border: 1px solid var(--ex-line);
-  border-radius: 2px;
-  font-size: 9px;
-  letter-spacing: 0.14em;
+.explore-search__clear:hover {
+  background: var(--vs-raised);
+  color: var(--vs-ink);
 }
 
-.search-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 22px;
-  flex-shrink: 0;
+.explore-search__submit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(120deg, #efe9ff 0%, #c9b6ff 55%, #a98bff 100%);
-  color: #0b0714;
-  font-family: var(--ex-sans);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-accent);
+  color: var(--vs-ink-on-accent);
   cursor: pointer;
-  box-shadow: 0 10px 30px -14px rgba(167, 139, 250, 0.7);
   transition:
-    transform 0.4s var(--ex-ease),
-    box-shadow 0.5s var(--ex-ease),
-    opacity 0.3s var(--ex-ease);
-
-  svg {
-    transition: transform 0.4s var(--ex-ease);
-  }
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 16px 36px -16px rgba(167, 139, 250, 0.85);
-
-    svg {
-      transform: translateX(3px);
-    }
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: default;
-    transform: none;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ex-violet);
-    outline-offset: 3px;
-  }
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
-/* ========== 分类 ========== */
-.category-bar {
+.explore-search__submit:hover {
+  background: var(--vs-accent-hover);
+}
+
+.explore-search__submit:active {
+  transform: translateY(1px);
+}
+
+/* ========== 筛选工具条 ========== */
+.explore-toolbar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-top: clamp(22px, 3.4vh, 30px);
-  animation: ex-fade-up 0.9s var(--ex-ease) 0.22s both;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
 }
 
-.category-label {
-  flex-shrink: 0;
-  padding-right: 18px;
-  border-right: 1px solid var(--ex-line);
-  letter-spacing: 0.2em;
-}
-
-.category-list {
+.explore-toolbar__groups {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 22px;
-}
-
-.category-item {
-  position: relative;
-  padding: 7px 0;
-  border: 0;
-  background: none;
-  font-family: var(--ex-sans);
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  color: var(--ex-ink-3);
-  cursor: pointer;
-  transition: color 0.3s var(--ex-ease);
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 1px;
-    background: var(--ex-violet);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.45s var(--ex-ease);
-  }
-
-  &:hover {
-    color: var(--ex-ink);
-  }
-
-  &.active {
-    color: var(--ex-ink);
-
-    &::after {
-      transform: scaleX(1);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ex-violet);
-    outline-offset: 3px;
-    border-radius: 2px;
-  }
-}
-
-/* ========== 跳到画廊 ========== */
-.hero-scroll {
-  position: absolute;
-  right: 0;
-  bottom: clamp(40px, 7vh, 72px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ex-ink-3);
-  cursor: pointer;
-  transition: color 0.3s var(--ex-ease);
-
-  .mono {
-    font-size: 9px;
-    letter-spacing: 0.24em;
-  }
-
-  svg {
-    transition: transform 0.4s var(--ex-ease);
-  }
-
-  &:hover {
-    color: var(--ex-ink);
-
-    svg {
-      transform: translateY(3px);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ex-violet);
-    outline-offset: 4px;
-  }
-}
-
-.scroll-line {
-  position: relative;
-  width: 1px;
-  height: 48px;
-  overflow: hidden;
-  background: linear-gradient(var(--ex-line-2), transparent);
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(var(--ex-violet), transparent);
-    transform: translateY(-100%);
-    animation: ex-scan 2.6s var(--ex-ease) infinite;
-  }
-}
-
-@keyframes ex-scan {
-  0% {
-    transform: translateY(-100%);
-  }
-  60%,
-  100% {
-    transform: translateY(100%);
-  }
-}
-
-/* ========== 画廊 ========== */
-.gallery-section {
-  padding: clamp(10px, 2vh, 24px) 0 clamp(64px, 10vh, 120px);
-  scroll-margin-top: 96px;
-}
-
-.gallery-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 16px;
-  margin-bottom: clamp(20px, 3vh, 32px);
-  border-bottom: 1px solid var(--ex-line);
-  animation: ex-fade-up 0.8s var(--ex-ease) 0.28s both;
-}
-
-.gallery-head-main {
+  gap: 12px;
   min-width: 0;
 }
 
-.gallery-title {
-  margin: 10px 0 0;
-  font-family: var(--ex-serif);
-  font-size: clamp(22px, 2.6vw, 32px);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  color: var(--ex-ink);
+.explore-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.explore-toolbar__sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--vs-rule);
+}
+
+.explore-toolbar__meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.explore-count {
+  margin: 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ========== 筛选上下文（仅检索时出现） ========== */
+.explore-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 8px 12px;
+  border-radius: var(--vs-radius-sm);
+  background: var(--vs-raised);
+}
+
+.explore-context__label {
+  margin: 0;
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  color: var(--vs-ink);
   overflow-wrap: anywhere;
 }
 
-.gallery-count {
-  flex-shrink: 0;
-  text-align: right;
-  letter-spacing: 0.14em;
+.explore-context__clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--vs-ink-muted);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  cursor: pointer;
+  transition: color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-/* ========== 瀑布流 ========== */
-.masonry-wrapper {
+.explore-context__clear:hover {
+  color: var(--vs-ink);
+}
+
+/* ========== 画廊 ========== */
+.explore-gallery {
+  margin-top: 20px;
+}
+
+.explore-masonry {
   display: flex;
-  gap: 18px;
+  gap: 12px;
   width: 100%;
 }
 
-.masonry-column {
+.explore-column {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
-  gap: 18px;
+  gap: 12px;
 }
 
-.gallery-item {
+.explore-card {
   position: relative;
-  outline: none;
-  cursor: pointer;
-  animation: ex-item-in 0.7s var(--ex-ease) both;
+  min-width: 0;
 }
 
-@keyframes ex-item-in {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.explore-card :deep(.vs-image-card) {
+  transition: box-shadow var(--vs-duration-state) var(--vs-ease-out);
 }
 
-.item-image-wrap {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--ex-surface);
-  transform: translateZ(0);
-  transition: box-shadow 0.6s var(--ex-ease);
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border: 1px solid rgba(244, 241, 234, 0.08);
-    border-radius: 3px;
-    pointer-events: none;
-  }
+.explore-card :deep(.vs-image-card__img) {
+  transition: transform 320ms var(--vs-ease-out);
 }
 
-.gallery-item:hover .item-image-wrap {
-  box-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.85);
+.explore-card:hover :deep(.vs-image-card) {
+  box-shadow: var(--vs-shadow-s2);
 }
 
-.gallery-item:focus-visible .item-image-wrap {
-  outline: 2px solid var(--ex-violet);
-  outline-offset: 3px;
+.explore-card:hover :deep(.vs-image-card__img) {
+  transform: scale(1.02);
 }
 
-.item-skeleton {
-  position: absolute;
-  inset: 0;
-  background: var(--ex-surface-2);
-  animation: ex-pulse 1.6s ease-in-out infinite;
+.explore-card:focus-within :deep(.vs-image-card) {
+  box-shadow:
+    0 0 0 var(--vs-focus-width) var(--vs-focus),
+    var(--vs-shadow-s1);
 }
 
-@keyframes ex-pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.item-image {
-  position: absolute;
-  inset: 0;
+.explore-card__link {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  filter: saturate(0.9) contrast(1.03);
-  transform: scale(1.01);
-  transition:
-    opacity 0.5s ease,
-    transform 0.9s var(--ex-ease);
-
-  &.loaded {
-    opacity: 1;
-  }
-
-  &.is-error {
-    opacity: 0;
-  }
+  border-radius: inherit;
 }
 
-.gallery-item:hover .item-image,
-.gallery-item:focus-visible .item-image {
-  transform: scale(1.05);
+/* 整卡入口的焦点环画在卡片内缘，避免被卡壳裁掉 */
+.explore-card__link:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--vs-focus-width) var(--vs-focus);
 }
 
-.item-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 18px;
-  background: linear-gradient(
-    to top,
-    rgba(4, 5, 12, 0.92) 0%,
-    rgba(4, 5, 12, 0.5) 42%,
-    rgba(4, 5, 12, 0) 78%
-  );
-  opacity: 0;
-  transition: opacity 0.45s var(--ex-ease);
-}
-
-.gallery-item:hover .item-overlay,
-.gallery-item:focus-visible .item-overlay,
-.gallery-item:focus-within .item-overlay {
-  opacity: 1;
-}
-
-.item-index {
-  position: absolute;
-  top: 14px;
-  left: 16px;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  color: var(--ex-mint-media);
-  opacity: 0.9;
-}
-
-.overlay-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.item-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  margin: 0 0 6px;
-  font-family: var(--ex-serif);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.32;
-  color: #f7f4ee;
-}
-
-.item-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: rgba(244, 241, 234, 0.7);
-}
-
-.meta-divider {
-  color: rgba(244, 241, 234, 0.35);
-}
-
-.overlay-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.action-btn {
+.explore-card__action {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f7f4ee;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--vs-radius-pill);
+  background: rgba(17, 14, 32, 0.55);
+  color: #fff;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  backdrop-filter: blur(6px) saturate(1.1);
   transition:
-    background-color 0.3s var(--ex-ease),
-    border-color 0.3s var(--ex-ease),
-    color 0.3s var(--ex-ease),
-    transform 0.3s var(--ex-ease);
-
-  &:hover {
-    transform: translateY(-1px);
-    background: rgba(255, 255, 255, 0.18);
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ex-mint-media);
-    outline-offset: 2px;
-  }
-
-  &.is-liked {
-    color: var(--ex-mint-media);
-    border-color: rgba(134, 227, 200, 0.55);
-    background: rgba(134, 227, 200, 0.14);
-  }
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
-/* 触屏没有 hover：常驻一条轻量图注，操作按钮交给详情页 */
-@media (hover: none) {
-  .item-overlay {
-    padding: 14px;
+.explore-card__action:hover {
+  border-color: rgba(255, 255, 255, 0.46);
+  background: rgba(17, 14, 32, 0.74);
+}
+
+.explore-card__action:active {
+  transform: translateY(1px);
+}
+
+.explore-card__action.is-liked {
+  border-color: var(--vs-accent);
+  background: var(--vs-accent-soft);
+  color: var(--vs-accent);
+}
+
+/* ========== 首屏骨架 ========== */
+.explore-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.explore-skeleton__tile {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-raised);
+  animation: explore-pulse 1.6s var(--vs-ease-out) infinite;
+}
+
+.explore-skeleton__tile:nth-child(3n + 1) {
+  aspect-ratio: 4 / 3;
+}
+
+.explore-skeleton__tile:nth-child(4n + 2) {
+  aspect-ratio: 1 / 1;
+}
+
+@keyframes explore-pulse {
+  0%,
+  100% {
     opacity: 1;
-    background: linear-gradient(
-      to top,
-      rgba(4, 5, 12, 0.8) 0%,
-      rgba(4, 5, 12, 0.25) 38%,
-      transparent 62%
-    );
   }
-
-  .item-index,
-  .overlay-actions {
-    display: none;
-  }
-
-  .item-title {
-    margin-bottom: 3px;
-    font-size: 14px;
-  }
-
-  .item-meta {
-    font-size: 8.5px;
+  50% {
+    opacity: 0.55;
   }
 }
 
-/* ========== 加载 / 结束 / 空 ========== */
-.gallery-loader {
-  margin-top: clamp(40px, 6vh, 64px);
-  min-height: 120px;
+/* ========== 列表尾部：加载 / 失败 / 空 / 结束 ========== */
+.explore-tail {
+  margin-top: 24px;
+  min-height: 96px;
 }
 
-.loader-content {
+.explore-tail__loading {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 48px 24px;
+  gap: 10px;
+  padding: 32px 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
 }
 
-.loader-ring {
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--ex-line-2);
-  border-top-color: var(--ex-violet);
-  border-radius: 50%;
-  animation: ex-spin 0.9s linear infinite;
+.explore-tail__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--vs-rule);
+  border-top-color: var(--vs-accent);
+  border-radius: var(--vs-radius-pill);
+  animation: explore-spin 0.9s linear infinite;
 }
 
-@keyframes ex-spin {
+@keyframes explore-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-.loader-text {
-  font-size: 10px;
-  letter-spacing: 0.22em;
-}
-
-.end-section {
+.explore-tail__state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: clamp(40px, 6vh, 72px) 24px 12px;
+  gap: 8px;
+  padding: 40px 16px;
   text-align: center;
 }
 
-.end-rule {
-  width: 1px;
-  height: clamp(36px, 6vh, 64px);
-  margin-bottom: 22px;
-  background: linear-gradient(var(--ex-line-2), transparent);
+.explore-tail__title {
+  margin: 0;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
 }
 
-.end-note {
-  font-size: 9.5px;
-  letter-spacing: 0.24em;
+.explore-tail__desc {
+  max-width: 34em;
+  margin: 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  text-wrap: pretty;
 }
 
-.end-title {
-  margin: 16px 0 10px;
-  font-family: var(--ex-serif);
-  font-size: clamp(26px, 3.2vw, 40px);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  color: var(--ex-ink);
-}
-
-.end-subtitle {
-  margin: 0 0 28px;
-  font-size: 14px;
-  line-height: 1.8;
-  color: var(--ex-ink-2);
-}
-
-.end-actions {
+.explore-tail__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
+  margin-top: 8px;
 }
 
-.end-btn {
+.explore-tail__btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 24px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-family: var(--ex-sans);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 1px solid var(--vs-control-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  font-weight: var(--vs-weight-medium);
   cursor: pointer;
   transition:
-    transform 0.4s var(--ex-ease),
-    background-color 0.4s var(--ex-ease),
-    border-color 0.4s var(--ex-ease),
-    box-shadow 0.5s var(--ex-ease);
-
-  svg {
-    transition: transform 0.45s var(--ex-ease);
-  }
-
-  &:active {
-    transform: scale(0.985);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ex-violet);
-    outline-offset: 3px;
-  }
-
-  &.primary {
-    color: #0b0714;
-    background: linear-gradient(120deg, #efe9ff 0%, #c9b6ff 55%, #a98bff 100%);
-    box-shadow: 0 10px 30px -14px rgba(167, 139, 250, 0.6);
-
-    &:hover {
-      transform: translateY(-2px);
-    }
-  }
-
-  &.ghost {
-    color: var(--ex-ink);
-    border-color: var(--ex-line-2);
-    background: rgba(244, 241, 234, 0.02);
-
-    &:hover {
-      transform: translateY(-2px);
-      border-color: rgba(244, 241, 234, 0.42);
-      background: rgba(244, 241, 234, 0.05);
-
-      svg {
-        transform: rotate(180deg);
-      }
-    }
-  }
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: clamp(40px, 7vh, 72px) 24px;
-  text-align: center;
+.explore-tail__actions .explore-tail__btn {
+  margin-top: 0;
 }
 
-.empty-illustration {
-  margin-bottom: 26px;
-  color: var(--ex-ink-3);
-  animation: ex-float 6s ease-in-out infinite;
-
-  svg {
-    display: block;
-  }
+.explore-tail__btn:hover {
+  border-color: var(--vs-accent);
+  background: var(--vs-raised);
 }
 
-@keyframes ex-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
+.explore-tail__btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--vs-ink-muted);
 }
 
-.empty-title {
-  margin: 0 0 10px;
-  font-family: var(--ex-serif);
-  font-size: clamp(22px, 2.4vw, 28px);
-  font-weight: 600;
-  color: var(--ex-ink);
-}
-
-.empty-desc {
-  max-width: 34em;
-  margin: 0 0 26px;
-  font-size: 14px;
-  line-height: 1.85;
-  color: var(--ex-ink-2);
-  text-wrap: pretty;
-}
-
-.empty-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  height: 46px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(120deg, #efe9ff 0%, #c9b6ff 55%, #a98bff 100%);
-  color: #0b0714;
-  font-family: var(--ex-sans);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    transform 0.4s var(--ex-ease),
-    box-shadow 0.5s var(--ex-ease);
-
-  &:hover {
-    transform: translateY(-2px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ex-violet);
-    outline-offset: 3px;
-  }
-}
-
-/* ========== 曝光追踪器 ========== */
-.impression-tracker {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+.explore-tail__btn--ghost:hover {
+  border-color: var(--vs-control-border);
+  background: var(--vs-surface);
+  color: var(--vs-ink);
 }
 
 /* ========== 轻提示 ========== */
-.ex-toast {
+.explore-toast {
   position: fixed;
   left: 50%;
-  bottom: 32px;
+  bottom: calc(24px + var(--shell-bottom-nav-space, 0px));
   z-index: 60;
   padding: 10px 18px;
-  border: 1px solid rgba(244, 241, 234, 0.18);
-  border-radius: 999px;
-  background: #0b0714;
-  color: #f4f1ea;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  border: 1px solid var(--vs-edge-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  box-shadow: var(--vs-shadow-s2);
   transform: translateX(-50%);
 }
 
 .toast-enter-active,
 .toast-leave-active {
   transition:
-    opacity 0.3s ease,
-    transform 0.3s var(--ex-ease);
+    opacity var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-state) var(--vs-ease-out);
 }
 
 .toast-enter-from,
@@ -2025,200 +1338,92 @@ onUnmounted(() => {
   transform: translate(-50%, 8px);
 }
 
-/* ===================================================================
-   浅色主题（theme-pop / 紫漾）：同一套版式，换成纸面与墨字
-   颜色取自 design-tokens-ziyan.css
-   =================================================================== */
-#homePage.is-light {
-  --ex-bg: #faf7ff;
-  --ex-bg-2: #f5f3ff;
-  --ex-ink: #1e1b4b;
-  --ex-ink-2: rgba(30, 27, 75, 0.74);
-  /* 0.64 ≈ 4.8:1，小号等宽标签在浅纸上仍可读 */
-  --ex-ink-3: rgba(30, 27, 75, 0.64);
-  --ex-line: rgba(124, 58, 237, 0.16);
-  --ex-line-2: rgba(124, 58, 237, 0.34);
-  --ex-violet: #9333ea;
-  --ex-violet-deep: #7c3aed;
-  --ex-mint: #047857;
-  --ex-surface: #ffffff;
-  --ex-surface-2: #f5f3ff;
-}
-
-#homePage.is-light .search-bar.is-focused {
-  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.12);
-}
-
-/* 白字压在紫→品红渐变上，对比度 ≥ 5:1 */
-#homePage.is-light .search-btn,
-#homePage.is-light .end-btn.primary,
-#homePage.is-light .empty-action {
-  color: #fff;
-  background: linear-gradient(120deg, #7c3aed 0%, #9333ea 55%, #c026d3 100%);
-  box-shadow: 0 10px 26px -14px rgba(147, 51, 234, 0.55);
-}
-
-#homePage.is-light .item-image-wrap {
-  background: #f1ecff;
-
-  &::after {
-    border-color: rgba(124, 58, 237, 0.12);
-  }
-}
-
-#homePage.is-light .gallery-item:hover .item-image-wrap {
-  box-shadow: 0 26px 50px -32px rgba(76, 29, 149, 0.5);
-}
-
-#homePage.is-light .end-btn.ghost {
-  background: rgba(255, 255, 255, 0.7);
-
-  &:hover {
-    background: #fff;
-    border-color: rgba(124, 58, 237, 0.5);
-  }
-}
-
-#homePage.is-light .ex-toast {
-  background: #1e1b4b;
-}
-
 /* ========== 响应式 ========== */
-@media (max-width: 1200px) {
-  .masonry-wrapper,
-  .masonry-column {
-    gap: 16px;
+@media (max-width: 1023px) {
+  .explore-skeleton {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
-@media (max-width: 1080px) {
-  .hero-scroll {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-  .hero-body {
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 768px) {
-  .masonry-wrapper,
-  .masonry-column {
-    gap: 12px;
-  }
-
-  .hero-section {
-    padding-top: 36px;
-  }
-
-  .hero-title {
-    font-size: clamp(38px, 11vw, 56px);
-  }
-
-  .search-bar {
-    gap: 10px;
-    min-height: 58px;
-    padding: 0 6px 0 16px;
-  }
-
-  .search-hint {
-    display: none;
-  }
-
-  .search-btn {
-    height: 44px;
-    padding: 0 18px;
-  }
-
-  .category-bar {
+@media (max-width: 899px) {
+  .explore-toolbar {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
 
-  .category-label {
-    padding-right: 0;
-    border-right: 0;
+  .explore-toolbar__meta {
+    align-self: stretch;
+    justify-content: space-between;
+    flex-direction: row-reverse;
   }
 
-  .category-list {
-    gap: 2px 18px;
-  }
-
-  .gallery-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .gallery-count {
+  .explore-count {
     text-align: left;
   }
 }
 
-@media (max-width: 640px) {
-  .masonry-wrapper,
-  .masonry-column {
-    gap: 10px;
+@media (max-width: 767px) {
+  .explore-frame {
+    padding: 0 0 clamp(56px, 10vh, 80px);
   }
 
-  .ex-head {
-    gap: 14px;
+  .explore-search-zone {
+    padding-top: 8px;
   }
 
-  .head-note {
-    font-size: 9px;
-    letter-spacing: 0.1em;
+  .explore-art {
+    top: -16px;
+    height: 128px;
   }
 
-  .search-btn {
-    padding: 0 16px;
+  .explore-search {
+    gap: 8px;
+    padding-left: 14px;
   }
-}
 
-@media (max-width: 360px) {
-  /* 320px 宽度下把文案让给输入框，按钮只留箭头 */
-  .search-btn-text {
+  .explore-search__input {
+    font-size: var(--vs-text-body);
+    line-height: var(--vs-leading-body);
+  }
+
+  .explore-toolbar__sep {
     display: none;
   }
 
-  .search-btn {
-    padding: 0 16px;
+  .explore-gallery {
+    margin-top: 16px;
+  }
+
+  .explore-skeleton {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .explore-context {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 
-/* ========== 降低动态效果 ========== */
 @media (prefers-reduced-motion: reduce) {
-  .loader-ring,
-  .empty-illustration,
-  .scroll-line::after {
-    animation: none !important;
-  }
-
-  .ex-head,
-  .hero-title,
-  .hero-subtitle,
-  .search-bar,
-  .category-bar,
-  .gallery-head,
-  .gallery-item {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  .item-image,
-  .action-btn,
-  .end-btn,
-  .search-btn {
-    transition: none !important;
-  }
-
-  .gallery-item:hover .item-image,
-  .gallery-item:focus-visible .item-image {
+  .explore-card:hover :deep(.vs-image-card__img) {
     transform: none;
+  }
+
+  .explore-skeleton__tile,
+  .explore-tail__spinner {
+    animation: none;
+  }
+
+  .explore-search,
+  .explore-search__submit,
+  .explore-card :deep(.vs-image-card),
+  .explore-card :deep(.vs-image-card__img),
+  .explore-card__action,
+  .explore-tail__btn,
+  .toast-enter-active,
+  .toast-leave-active {
+    transition: none;
   }
 }
 </style>

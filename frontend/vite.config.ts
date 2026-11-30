@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { cspPlugin } from './src/utils/csp'
+import { vds33MockPlugin } from './vds33-mock'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -18,6 +19,8 @@ export default defineConfig(({ mode }) => {
         plantumlServer: env.VITE_PLANTUML_SERVER,
         imageHosts: env.VITE_CSP_IMAGE_HOSTS,
       }),
+      // 仅开发环境的确定性 mock；插件自身带 apply: 'serve'，生产构建不会加载
+      vds33MockPlugin(),
     ],
     resolve: {
       alias: {
