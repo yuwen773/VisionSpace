@@ -125,6 +125,12 @@ def project(value):
     projected_failures = project_failures(value)
     if projected_failures:
         out["gateFailures"] = projected_failures
+    durations = value.get("gateDurationsMs")
+    if isinstance(durations, dict) and isinstance(out.get("results"), dict):
+        out["gateDurationsMs"] = {
+            name: duration for name, duration in durations.items()
+            if name in out["results"] and type(duration) is int and duration >= 0
+        }
     projected_coverage = project_test_coverage(value.get("testCoverage"))
     if projected_coverage:
         out["testCoverage"] = projected_coverage

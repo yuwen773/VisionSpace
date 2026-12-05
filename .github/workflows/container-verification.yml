@@ -2,6 +2,10 @@ name: Container candidate verification
 
 on:
   workflow_call:
+    inputs:
+      shared-regressions-in-acceptance:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -20,9 +24,11 @@ jobs:
         shell: pwsh
         run: ./scripts/tests/test-compose-vision-config.ps1
       - name: Verify PostgreSQL init execution modes
+        if: ${{ !inputs.shared-regressions-in-acceptance }}
         shell: pwsh
         run: ./scripts/tests/test-postgres-init.ps1
       - name: Verify bounded container startup and diagnostics
+        if: ${{ !inputs.shared-regressions-in-acceptance }}
         shell: pwsh
         run: ./scripts/tests/test-container-verification.ps1
       # 构建并启动隔离生产候选：随机回环端口与秘密，断言运行身份、可写范围、

@@ -1,6 +1,6 @@
 # One discovery list for the existing browser / collaboration command entries.
 [CmdletBinding()]
-param()
+param([switch]$SkipInstall)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repo = Split-Path $PSScriptRoot -Parent
@@ -18,14 +18,40 @@ $entries = [ordered]@{
 }
 Push-Location $repo
 try {
+    if (-not $SkipInstall) {
+        npm ci --prefix frontend --no-audit --no-fund *> (Join-Path $run 'npm-ci.log')
+        if ($LASTEXITCODE -ne 0) {
+            $results['frontend-install'] = 'FAIL'
+            exit 1
+        }
+    }
+
+    Write-Host 'Building the shared browser candidate'
+    $backendJar = Join-Path $repo 'target/vision-space-0.0.1-SNAPSHOT.jar'
+    $packageLog = Join-Path $run 'mvn-package.log'
+    mvn -B --no-transfer-progress -DskipTests clean package *> $packageLog
+    $backendReady = $LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $backendJar -PathType Leaf) -and
+        (Select-String -LiteralPath $packageLog -SimpleMatch 'BUILD SUCCESS' -Quiet)
+    $results['backend-build'] = if ($backendReady) { 'PASS' } else { 'FAIL' }
+
+    npm run build-only --prefix frontend *> (Join-Path $run 'frontend-build.log')
+    $frontendReady = $LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath (Join-Path $repo 'frontend/dist/index.html') -PathType Leaf)
+    $results['frontend-build'] = if ($frontendReady) { 'PASS' } else { 'FAIL' }
+
     foreach ($name in $entries.Keys) {
-        Write-Host "Running $name"
         $entry = $entries[$name]
+        $usesFrontend = $name -ne 'collab-protocol'
+        if (-not $backendReady -or ($usesFrontend -and -not $frontendReady)) {
+            $results[$name] = 'BLOCKED_ENV'
+            continue
+        }
+        Write-Host "Running $name"
         $summaryPath = Join-Path $repo "target/$($entry[1])/summary.json"
         if (Test-Path -LiteralPath $summaryPath) { Remove-Item -LiteralPath $summaryPath }
-        & $pwsh -NoLogo -NoProfile -File (Join-Path $repo $entry[0]) *> (Join-Path $run "$name.log")
+        $arguments = @('-BackendJar', $backendJar)
+        if ($usesFrontend) { $arguments += @('-SkipInstall', '-SkipFrontendBuild') }
+        & $pwsh -NoLogo -NoProfile -File (Join-Path $repo $entry[0]) @arguments *> (Join-Path $run "$name.log")
         $results[$name] = if ($LASTEXITCODE -eq 0) { 'PASS' } elseif ($LASTEXITCODE -eq 2) { 'BLOCKED_ENV' } else { 'FAIL' }
-        # The next driver may mvn clean; preserve this outcome before starting it.
         python -I scripts/publish-evidence.py (Join-Path $repo "target/$($entry[1])") (Join-Path $run $name)
         if ($LASTEXITCODE -ne 0) { $results[$name] = 'BLOCKED_ENV' }
     }
@@ -47,5 +73,5 @@ try {
     Pop-Location
 }
 if ($results.Values -contains 'FAIL') { exit 1 }
-if ($results.Values -contains 'BLOCKED_ENV' -or $results.Count -ne $entries.Count + 1) { exit 2 }
+if ($results.Values -contains 'BLOCKED_ENV' -or $results.Count -ne $entries.Count + 3) { exit 2 }
 exit 0
