@@ -77,6 +77,30 @@
         ],
         "createdAt": "2026-11-25T13:11:25.178Z",
         "reason": "L145 .message-content::after 是 1.5px 渐变左侧微光（top/bottom 各留 8px、向下淡出），与 L127 顶部光带一起做深空霓虹氛围，不是分类色彩的侧边条；既有设计，非本次改动"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-05T09:00:46.628Z",
+        "reason": "Intentional design-system typeface: DESIGN.md L48-88 define Inter as the Latin UI face and L237/L255 record the Gate A adjudication (2026-11-29) to self-host Inter; vs-fonts.css only declares those @font-face subsets."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "docs/design/ds3/lab.html"
+        ],
+        "createdAt": "2026-12-05T09:11:29.511Z",
+        "reason": "Sanctioned exception: lab.html is the DS3 material experiment harness (self-labelled '非业务页面'), a token swatch/stage page that only validates --vs-type-* tokens; it has no editorial surface where a type scale should exist."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "noto serif cjk sc",
+        "files": [
+          "docs/fixtures/asset-color-review.html"
+        ],
+        "createdAt": "2026-12-05T10:23:09.709Z",
+        "reason": "Sanctioned exception: docs/fixtures/asset-color-review.html is an offline print/review fixture for #54 color labels, self-contained (own palette, no DS3 tokens, not a product surface); its serif heading is print styling for a manual checklist."
       }
     ]
   }
