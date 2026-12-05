@@ -1,26 +1,30 @@
 <template>
   <a-modal
     :open="open"
-    title=""
+    :title="null"
     :footer="null"
-    :width="1000"
-    :maskClosable="true"
-    class="settings-modal"
+    :width="'min(960px, calc(100vw - 24px))'"
+    :mask-closable="true"
+    centered
+    wrap-class-name="vs-settings-modal-wrap"
     @cancel="handleClose"
   >
     <div class="settings-container">
-      <!-- 左侧导航 -->
-      <div class="settings-sidebar">
+      <!-- 左侧导航（窄屏转为顶部条） -->
+      <aside class="settings-sidebar" aria-label="SpaceMind 设置导航">
         <div class="sidebar-header">
           <h2 class="sidebar-title">设置</h2>
         </div>
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="设置分区">
           <button
+            type="button"
             class="nav-item"
             :class="{ active: activeTab === 'mcp' }"
+            :aria-current="activeTab === 'mcp' ? 'page' : undefined"
             @click="activeTab = 'mcp'"
           >
             <svg
+              aria-hidden="true"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -34,13 +38,13 @@
             </svg>
             <span>MCP 配置</span>
           </button>
-          <button
-            class="nav-item"
-            :class="{ active: activeTab === 'preference', disabled: true }"
-            disabled
-            @click="activeTab = 'preference'"
+          <router-link
+            to="/user/center#preference"
+            class="nav-item nav-item--link"
+            @click="handleClose"
           >
             <svg
+              aria-hidden="true"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -51,35 +55,16 @@
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
-            <span>用户偏好</span>
-            <span class="coming-soon">待开发</span>
-          </button>
+            <span>AI 偏好</span>
+            <span class="nav-ext" aria-hidden="true">↗</span>
+          </router-link>
         </nav>
-      </div>
+      </aside>
 
       <!-- 右侧内容 -->
       <div class="settings-content">
-        <!-- MCP 配置内容 -->
         <div v-if="activeTab === 'mcp'" class="content-section">
           <McpServicePanel />
-        </div>
-
-        <!-- 用户偏好内容 -->
-        <div v-if="activeTab === 'preference'" class="content-section placeholder">
-          <div class="placeholder-content">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              width="48"
-              height="48"
-            >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <p>用户偏好设置正在开发中</p>
-          </div>
         </div>
       </div>
     </div>
@@ -98,10 +83,10 @@ interface Emits {
   (e: 'update:open', value: boolean): void
 }
 
-const props = defineProps<Props>()
+defineProps<Props>()
 const emit = defineEmits<Emits>()
 
-const activeTab = ref<'mcp' | 'preference'>('mcp')
+const activeTab = ref<'mcp'>('mcp')
 
 const handleClose = () => {
   emit('update:open', false)
@@ -111,87 +96,100 @@ const handleClose = () => {
 <style scoped>
 .settings-container {
   display: flex;
-  height: 700px;
-  margin: -24px;
-  background: #f8fafc;
+  height: min(680px, calc(100dvh - 88px));
+  min-height: 420px;
+  margin: -20px -24px;
+  background: transparent;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  overflow: hidden;
+  border-radius: var(--vs-radius-xl);
 }
 
 /* 左侧导航 */
 .settings-sidebar {
-  width: 200px;
-  background: #fff;
-  border-right: 1px solid #e5e7eb;
+  width: 216px;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--vs-raised) 56%, transparent);
+  border-right: 1px solid var(--vs-rule);
   display: flex;
   flex-direction: column;
 }
 
 .sidebar-header {
-  padding: 20px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  padding: var(--vs-space-20) var(--vs-space-20) var(--vs-space-16);
+  border-bottom: 1px solid var(--vs-rule);
 }
 
 .sidebar-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1f2937;
+  font-size: var(--vs-text-section-title);
+  line-height: var(--vs-leading-section-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
   margin: 0;
 }
 
 .sidebar-nav {
-  padding: 12px 8px;
+  padding: var(--vs-space-12) var(--vs-space-8);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--vs-space-4);
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border: none;
+  min-height: var(--vs-touch-target);
+  padding: 0 var(--vs-space-12);
+  border: 1px solid transparent;
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--vs-radius-md);
   cursor: pointer;
-  font-size: 14px;
-  color: #6b7280;
-  transition: all 0.2s ease;
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink-muted);
+  text-decoration: none;
   text-align: left;
   width: 100%;
-  position: relative;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-.nav-item:hover:not(.disabled) {
-  background: #f3f4f6;
-  color: #374151;
+.nav-item:hover {
+  background: var(--vs-raised);
+  color: var(--vs-ink);
+}
+
+.nav-item:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
 }
 
 .nav-item.active {
-  background: #eff6ff;
-  color: #3b82f6;
+  background: var(--vs-accent-soft);
+  border-color: color-mix(in oklab, var(--vs-accent) 24%, transparent);
+  color: var(--vs-accent);
+  font-weight: var(--vs-weight-semibold);
 }
 
 .nav-item.active svg {
-  stroke: #3b82f6;
+  stroke: var(--vs-accent);
 }
 
-.nav-item.disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.coming-soon {
-  font-size: 10px;
-  padding: 2px 6px;
-  background: #e5e7eb;
-  color: #9ca3af;
-  border-radius: 4px;
+.nav-ext {
   margin-left: auto;
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
 /* 右侧内容 */
 .settings-content {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -199,26 +197,58 @@ const handleClose = () => {
 
 .content-section {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-.content-section.placeholder {
-  align-items: center;
-  justify-content: center;
+@media (max-width: 720px) {
+  .settings-container {
+    flex-direction: column;
+    height: min(760px, calc(100dvh - 48px));
+    min-height: 360px;
+    margin: -16px -16px;
+    border-radius: var(--vs-radius-lg);
+  }
+
+  .settings-sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--vs-rule);
+  }
+
+  .sidebar-header {
+    padding: var(--vs-space-16) 48px var(--vs-space-12) var(--vs-space-16);
+    border-bottom: none;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    padding: 0 var(--vs-space-12) var(--vs-space-12);
+    overflow-x: auto;
+  }
+
+  .nav-item {
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 }
 
-.placeholder-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  color: #9ca3af;
+@media (forced-colors: active) {
+  .settings-sidebar {
+    border-color: CanvasText;
+  }
+
+  .nav-item.active {
+    border-color: Highlight;
+  }
 }
 
-.placeholder-content p {
-  margin: 0;
-  font-size: 14px;
+@media (prefers-reduced-motion: reduce) {
+  .nav-item {
+    transition: none;
+  }
 }
 </style>

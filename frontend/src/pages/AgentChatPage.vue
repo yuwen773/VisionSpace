@@ -1,9 +1,32 @@
 <template>
-  <div class="agent-chat-page signature-page">
+  <div class="agent-chat-page signature-page" :class="{ 'is-light': isLight }">
+    <!-- 静态光学光带：贴合左上与右下角，中心对话列保持通透（surfaces.md 已登记） -->
+    <div class="agent-art" aria-hidden="true">
+      <div class="agent-art__glow agent-art__glow--tl">
+        <img
+          :src="ribbonAsset.src"
+          alt=""
+          :width="ribbonAsset.width"
+          :height="ribbonAsset.height"
+          decoding="async"
+        />
+      </div>
+      <div class="agent-art__glow agent-art__glow--br">
+        <img
+          :src="ribbonAsset.src"
+          alt=""
+          :width="ribbonAsset.width"
+          :height="ribbonAsset.height"
+          decoding="async"
+        />
+      </div>
+    </div>
+
     <AgentChatLayout
       :left-collapsed="leftCollapsed"
       :right-expanded="resourcePanelVisible"
       @close-overlays="closeOverlays"
+      @restore-focus="restorePanelFocus"
     >
       <!-- 左栏 -->
       <template #left>
@@ -22,8 +45,11 @@
         <!-- 左折叠按钮组 -->
         <div v-if="leftCollapsed" class="collapsed-actions">
           <button
+            ref="leftPanelToggle"
             class="toggle-left-btn"
-            @click="leftCollapsed = false"
+            aria-expanded="false"
+            aria-controls="agent-history-panel"
+            @click="expandPanel($event, 'left')"
             aria-label="展开侧边栏"
             title="展开侧边栏"
           >
@@ -64,9 +90,12 @@
 
         <!-- 右栏切换按钮 -->
         <button
+          ref="rightPanelToggle"
           class="toggle-right-btn"
+          :aria-expanded="resourcePanelVisible"
+          aria-controls="agent-resource-panel"
           :class="{ active: resourcePanelVisible }"
-          @click="resourcePanelVisible = !resourcePanelVisible"
+          @click="expandPanel($event, 'right')"
           aria-label="切换资源面板"
           title="资源面板"
         >
@@ -188,7 +217,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import AgentChatLayout from '@/components/agent/AgentChatLayout.vue'
 import type { HistoryItem } from '@/components/agent/LeftSidebar.vue'
@@ -204,6 +233,8 @@ import { searchAssets, readAssetResult, type AssetResult } from '@/api-custom/as
 import { listMyTeamSpaceUsingPost } from '@/api/spaceUserController'
 import { feedbackUsingPost } from '@/api/agentController'
 import { useLoginUserStore } from '@/stores/userLogin'
+import { useTheme } from '@/composables/useTheme'
+import { DS3_OPTICAL_RIBBON } from '@/assets/ds3/brandMedia'
 import { useRoute, useRouter } from 'vue-router'
 import type { ResourceData, ImageResource, LinkResource } from '@/components/agent/types'
 import { AgentStreamError, useAgentStream } from '@/composables/useAgentStream'
@@ -259,6 +290,27 @@ const currentThreadId = ref('')
 // 窄屏默认收起历史栏，避免侧栏抽屉把消息区压成窄缝
 const leftCollapsed = ref(isNarrowViewport())
 const resourcePanelVisible = ref(false)
+const leftPanelToggle = ref<HTMLButtonElement | null>(null)
+const rightPanelToggle = ref<HTMLButtonElement | null>(null)
+
+async function expandPanel(event: MouseEvent, panel: 'left' | 'right') {
+  const control = event.currentTarget as HTMLButtonElement
+  const target = control.getAttribute('aria-controls')
+  if (panel === 'left') {
+    leftCollapsed.value = false
+  } else {
+    resourcePanelVisible.value = !resourcePanelVisible.value
+    if (!resourcePanelVisible.value) return
+  }
+  await nextTick()
+  if (target) document.getElementById(target)?.querySelector('button')?.focus()
+}
+
+async function restorePanelFocus(panel: 'left' | 'right') {
+  await nextTick()
+  const toggle = panel === 'left' ? leftPanelToggle.value : rightPanelToggle.value
+  toggle?.focus()
+}
 const panelImages = ref<ImageResource[]>([])
 const panelLinks = ref<LinkResource[]>([])
 const todoListExpanded = ref(false)
@@ -278,6 +330,11 @@ let assetEpoch = 0
 const route = useRoute()
 const router = useRouter()
 const loginStore = useLoginUserStore()
+const { currentTheme } = useTheme()
+const isLight = computed(() => currentTheme.value === 'pop')
+const ribbonAsset = computed(() =>
+  isLight.value ? DS3_OPTICAL_RIBBON.light : DS3_OPTICAL_RIBBON.dark,
+)
 let teamRequestEpoch = 0
 let assetPageActive = true
 
@@ -402,7 +459,17 @@ const histories = computed<HistoryItem[]>(() =>
   sessions.value.map((s) => ({
     id: s.sessionId,
     title: s.title || '新对话',
-    time: s.updatedTime ? new Date(s.updatedTime).toLocaleString(DATE_LOCALE) : '',
+    // 分组已经写了「今天/昨天」，条目里只留月日与时间，别把年份也铺出来；
+    // 分组仍按原始时间戳算，不能用格式化后的字符串
+    updatedAt: s.updatedTime,
+    time: s.updatedTime
+      ? new Date(s.updatedTime).toLocaleString(DATE_LOCALE, {
+          month: 'numeric',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '',
   })),
 )
 
@@ -828,15 +895,17 @@ const handleDownloadImage = (url: string) => {
 </script>
 
 <style scoped>
-/* 会话标题栏：三栏布局的顶部锚点，给左右两个浮动按钮留出空间 */
+/* 会话标题栏：三栏布局的轻透顶部锚点，给左右两个浮动按钮留出空间 */
 .chat-topbar {
   display: flex;
   align-items: center;
   flex-shrink: 0;
   height: 52px;
   padding: 0 64px 0 clamp(16px, 3vw, 24px);
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: color-mix(in srgb, var(--color-bg-secondary) 55%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-rule) 45%, transparent);
+  background: color-mix(in oklab, var(--vs-surface) 38%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
 }
 
 .chat-topbar.has-left-toggle {
@@ -884,16 +953,16 @@ const handleDownloadImage = (url: string) => {
   }
 }
 
-/* 站内找图：降为一条工具带，不与消息争注意力 */
+/* 站内找图：轻盈工具带，不与消息争注意力 */
 .asset-search-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
   padding: 10px clamp(16px, 3vw, 24px);
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: color-mix(in srgb, var(--color-bg-secondary) 72%, transparent);
-  color: var(--color-text-tertiary);
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-rule) 42%, transparent);
+  background: transparent;
+  color: var(--vs-ink-muted);
   font-family: var(--font-body);
   font-size: 0.75rem;
   letter-spacing: 0.01em;
@@ -906,17 +975,39 @@ const handleDownloadImage = (url: string) => {
   cursor: pointer;
 }
 
+.asset-search-controls .asset-mode {
+  padding: 4px 12px 4px 9px;
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink);
+  transition:
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    background-color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.asset-search-controls .asset-mode:hover {
+  border-color: color-mix(in oklab, var(--vs-accent) 36%, transparent);
+  background: var(--vs-chip-bg-hover);
+}
+
 .asset-search-controls input[type='checkbox'] {
-  accent-color: var(--color-primary);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--vs-accent);
+  cursor: pointer;
 }
 
 .asset-search-controls select,
 .asset-search-controls button {
-  border: 1px solid var(--color-border-default);
-  border-radius: 10px;
-  padding: 6px 10px;
-  background: var(--color-bg-elevated);
-  color: var(--color-text-primary);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  padding: 5px 12px;
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink);
   font-family: inherit;
   font-size: 0.75rem;
 }
@@ -924,13 +1015,15 @@ const handleDownloadImage = (url: string) => {
 .asset-search-controls button {
   cursor: pointer;
   transition:
-    border-color 0.18s ease,
-    color 0.18s ease;
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .asset-search-controls button:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  border-color: color-mix(in oklab, var(--vs-accent) 40%, transparent);
+  background: var(--vs-chip-bg-hover);
+  color: var(--vs-accent);
 }
 
 .asset-search-controls button:disabled {
@@ -948,19 +1041,128 @@ const handleDownloadImage = (url: string) => {
   color: var(--color-text-tertiary);
 }
 
+/*
+ * VDS-36：这一页的旧组件仍按 --color-* 取色，先在页面根做一次令牌桥接，
+ * 让所有子组件落到 DS3 语义色上；后续逐个组件替换时再删掉对应桥接项。
+ */
 .agent-chat-page {
+  --color-bg-primary: var(--vs-canvas);
+  --color-bg-secondary: var(--vs-surface);
+  --color-bg-tertiary: var(--vs-raised);
+  --color-bg-elevated: var(--vs-surface);
+  --color-bg-hover: color-mix(in oklab, var(--vs-ink) 6%, transparent);
+  --color-text-primary: var(--vs-ink);
+  --color-text-secondary: var(--vs-ink-muted);
+  --color-text-tertiary: var(--vs-ink-muted);
+  --color-border-subtle: color-mix(in oklab, var(--vs-rule) 55%, transparent);
+  --color-border-default: color-mix(in oklab, var(--vs-rule) 72%, transparent);
+  --color-border-strong: color-mix(in oklab, var(--vs-ink) 22%, transparent);
+  --color-primary: var(--vs-accent);
+  --color-primary-500: var(--vs-accent);
+  --color-primary-600: var(--vs-accent-hover);
+  --color-primary-400: var(--vs-accent);
+  --color-error: var(--vs-danger);
+  --color-warning: var(--vs-warning);
+  --font-display: var(--vs-font-sans);
+  --font-body: var(--vs-font-sans);
+  --font-mono: var(--vs-font-mono);
+
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--color-bg-primary);
+  background: var(--vs-canvas);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  isolation: isolate;
+}
+
+/* 四角静态光学光带：左上与右下局部折射，中心对话区保持纯净 */
+.agent-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.agent-art__glow {
+  position: absolute;
+  width: min(68vw, 760px);
+  height: min(56vh, 460px);
+  overflow: hidden;
+}
+
+.agent-art__glow img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.agent-art__glow--tl {
+  top: -16px;
+  left: 0;
+  opacity: 0.84;
+  -webkit-mask-image: radial-gradient(
+    ellipse 76% 76% at 22% 18%,
+    #000 0%,
+    rgba(0, 0, 0, 0.5) 48%,
+    transparent 82%
+  );
+  mask-image: radial-gradient(
+    ellipse 76% 76% at 22% 18%,
+    #000 0%,
+    rgba(0, 0, 0, 0.5) 48%,
+    transparent 82%
+  );
+}
+
+.agent-art__glow--tl img {
+  object-position: left top;
+  transform: scaleX(-1);
+}
+
+.agent-art__glow--br {
+  right: -24px;
+  bottom: -24px;
+  opacity: 0.82;
+  -webkit-mask-image: radial-gradient(
+    ellipse 74% 74% at 84% 86%,
+    #000 0%,
+    rgba(0, 0, 0, 0.5) 46%,
+    transparent 82%
+  );
+  mask-image: radial-gradient(
+    ellipse 74% 74% at 84% 86%,
+    #000 0%,
+    rgba(0, 0, 0, 0.5) 46%,
+    transparent 82%
+  );
+}
+
+.agent-art__glow--br img {
+  object-position: right bottom;
+}
+
+.agent-chat-page.is-light .agent-art__glow--tl {
+  opacity: 0.58;
+}
+
+.agent-chat-page.is-light .agent-art__glow--br {
+  opacity: 0.66;
+}
+
+.agent-chat-page .agent-chat-layout {
+  position: relative;
+  z-index: 1;
 }
 
 .collapsed-actions {
   position: absolute;
-  top: 14px;
+  top: 10px;
   left: 14px;
   z-index: 20;
   display: flex;
@@ -974,23 +1176,25 @@ const handleDownloadImage = (url: string) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent);
-  color: var(--color-text-tertiary);
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink-muted);
   cursor: pointer;
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
   transition:
-    color 0.18s ease,
-    border-color 0.18s ease,
-    background-color 0.18s ease;
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    background-color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .toggle-right-btn {
   position: absolute;
-  top: 14px;
+  top: 9px;
   right: 16px;
   z-index: 20;
 }
@@ -998,14 +1202,16 @@ const handleDownloadImage = (url: string) => {
 .toggle-left-btn:hover,
 .quick-new-chat-btn:hover,
 .toggle-right-btn:hover {
-  color: var(--color-primary);
-  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  color: var(--vs-accent);
+  border-color: color-mix(in oklab, var(--vs-accent) 36%, transparent);
+  background: var(--vs-chip-bg-hover);
 }
 
 .toggle-right-btn.active {
-  color: var(--color-primary);
-  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-color: transparent;
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
 }
 
 .resource-badge {
@@ -1015,18 +1221,18 @@ const handleDownloadImage = (url: string) => {
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 8px;
-  background: var(--color-primary-600);
-  color: #ffffff;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
   font-size: 10px;
   font-weight: 600;
   line-height: 16px;
   text-align: center;
 }
 
+/* 输入区直接浮在画布上，不再用整条底色把光学光带切断 */
 .bottom-area {
   flex-shrink: 0;
-  border-top: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-primary);
+  background: transparent;
 }
 </style>

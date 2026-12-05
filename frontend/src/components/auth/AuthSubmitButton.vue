@@ -1,10 +1,8 @@
 <template>
-  <button type="submit" class="auth-submit" :disabled="loading">
+  <button type="submit" class="auth-submit vs-focus-ring" :disabled="loading">
     <Loader2 v-if="loading" :size="17" class="spin" aria-hidden="true" />
     <span>{{ loading ? (loadingLabel ?? label) : label }}</span>
-    <span v-if="!loading" class="submit-arrow" aria-hidden="true">
-      <ArrowRight :size="17" />
-    </span>
+    <ArrowRight v-if="!loading" :size="17" class="submit-arrow" aria-hidden="true" />
   </button>
 </template>
 
@@ -24,54 +22,52 @@ withDefaults(
 )
 </script>
 
-<style scoped lang="less">
+<style scoped>
 .auth-submit {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--vs-space-8);
   width: 100%;
-  min-height: 3.125rem;
-  padding: 0.75rem 1.25rem;
-  border: none;
-  border-radius: 0.5rem;
-  background: var(--auth-accent);
-  color: #fff;
-  font-family: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  height: 52px;
+  padding: 0 var(--vs-space-24);
+  border: 1px solid transparent;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-cta-bg);
+  box-shadow: var(--vs-cta-shadow);
+  color: var(--vs-ink-on-accent);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-body-large);
+  line-height: var(--vs-leading-body-large);
+  font-weight: var(--vs-weight-semibold);
   cursor: pointer;
   transition:
-    background 0.25s ease,
-    transform 0.25s var(--auth-ease);
+    background var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
+}
 
-  &:hover:not(:disabled) {
-    background: var(--auth-accent-strong);
-  }
+.auth-submit:hover:not(:disabled) {
+  background: var(--vs-cta-bg-hover);
+  transform: translateY(-0.5px);
+}
 
-  &:active:not(:disabled) {
-    transform: translateY(1px);
-  }
+.auth-submit:active:not(:disabled) {
+  background: var(--vs-accent-pressed);
+  transform: translateY(1px);
+}
 
-  &:disabled {
-    opacity: 0.65;
-    cursor: progress;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--auth-accent);
-    outline-offset: 3px;
-  }
+.auth-submit:disabled {
+  opacity: 0.72;
+  cursor: progress;
 }
 
 .submit-arrow {
-  display: inline-flex;
-  transition: transform 0.3s var(--auth-ease);
+  transition: transform var(--vs-duration-state) var(--vs-ease-out);
+}
 
-  .auth-submit:hover:not(:disabled) & {
-    transform: translateX(3px);
-  }
+.auth-submit:hover:not(:disabled) .submit-arrow {
+  transform: translateX(3px);
 }
 
 .spin {
@@ -84,9 +80,20 @@ withDefaults(
   }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 767px) {
   .auth-submit {
-    min-height: 3rem;
+    height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+
+  .submit-arrow,
+  .auth-submit {
+    transition: none;
   }
 }
 </style>

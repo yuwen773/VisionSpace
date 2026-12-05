@@ -1,43 +1,44 @@
 <template>
-  <div id="batchEditPicture">
-    <div>
-      <a-modal v-model:open="visable" title="批量编辑图片" :footer="false" @cancel="closeModal">
-        <a-typography-paragraph type="secondary"> 对当前页面图片生效 </a-typography-paragraph>
-        <!--    批量创建表单-->
-        <a-form name="basic" layout="vertical" :model="formData" @finish="handSubmit">
-          <a-form-item name="category" label="分类：">
-            <a-auto-complete
-              v-model:value="formData.category"
-              placeholder="请输入分类"
-              :options="categoryOptions"
-              allow-clear
-            />
-          </a-form-item>
-          <a-form-item name="tags" label="标签：">
-            <a-select
-              v-model:value="formData.tags"
-              placeholder="请输入标签"
-              mode="tags"
-              :options="tagOptions"
-              allow-clear
-            />
-          </a-form-item>
-          <a-form-item name="nameRule" label="命名规则">
-            <a-input
-              v-model:value="formData.nameRule"
-              placeholder="请输入命名规则，输入{序号}可动态生成"
-              allow-clear
-            />
-          </a-form-item>
-          <a-form-item>
-            <a-button type="primary" html-type="submit" style="width: 100%; margin-bottom: 60px"
-              >提交</a-button
-            >
-          </a-form-item>
-        </a-form>
-      </a-modal>
-    </div>
-  </div>
+  <a-modal
+    v-model:open="visible"
+    title="批量编辑图片"
+    :footer="null"
+    :width="'min(480px, calc(100vw - 24px))'"
+    centered
+    @cancel="closeModal"
+  >
+    <p class="batch-hint">对当前页面已选中的 {{ pictureList?.length ?? 0 }} 张图片生效</p>
+    <a-form name="batch-edit-picture" layout="vertical" :model="formData" @finish="handSubmit">
+      <a-form-item name="category" label="分类">
+        <a-auto-complete
+          v-model:value="formData.category"
+          placeholder="请输入或选择分类"
+          :options="categoryOptions"
+          allow-clear
+        />
+      </a-form-item>
+      <a-form-item name="tags" label="标签">
+        <a-select
+          v-model:value="formData.tags"
+          placeholder="请输入或选择标签"
+          mode="tags"
+          :options="tagOptions"
+          allow-clear
+        />
+      </a-form-item>
+      <a-form-item name="nameRule" label="命名规则">
+        <a-input
+          v-model:value="formData.nameRule"
+          placeholder="请输入命名规则，输入 {序号} 可动态生成"
+          allow-clear
+        />
+      </a-form-item>
+      <div class="batch-actions">
+        <a-button @click="closeModal">取消</a-button>
+        <a-button type="primary" html-type="submit" :loading="submitting">保存修改</a-button>
+      </div>
+    </a-form>
+  </a-modal>
 </template>
 
 <script setup lang="ts">
@@ -47,7 +48,7 @@ import {
   editPictureByBatchUsingPost,
   listPictureTagCategoryUsingGet,
 } from '@/api/pictureController.ts'
-import { useRoute } from 'vue-router'
+import { toApiLongId } from '@/utils'
 
 interface Props {
   pictureList: API.PictureVO[]
@@ -57,78 +58,101 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {})
 
-const visable = ref<boolean>(false)
+const visible = ref<boolean>(false)
+const submitting = ref<boolean>(false)
 
-// 打开弹窗
 const openModal = () => {
-  visable.value = true
-}
-// 关闭弹窗
-const closeModal = () => {
-  visable.value = false
+  visible.value = true
 }
 
-// 暴露函数给父组件
+const closeModal = () => {
+  visible.value = false
+}
+
 defineExpose({
   openModal,
 })
 
-const route = useRoute()
-
-const picture = ref<API.PictureVO>()
-
-// 当跳转到编辑图片的时候，getOldPicture通过图片id获取图片的相关编辑信息，放到formData，再：v-model绑定输入框
 const formData = reactive<API.PictureEditByBatchRequest>({
   category: '',
   tags: [],
   nameRule: '',
 })
 
-const handSubmit = async (value: any) => {
-  if (!props.pictureList) {
-    alert('未选择批量操作的图片，请重新操作')
+const handSubmit = async (value: API.PictureEditByBatchRequest) => {
+  if (!props.pictureList || props.pictureList.length === 0) {
+    message.warning('未选择批量操作的图片，请重新操作')
     return
   }
-  const res = await editPictureByBatchUsingPost({
-    ...value,
-    spaceId: props.spaceId,
-    pictureIdList: props.pictureList?.map((picture) => picture.id) ?? [],
-  })
-  if (res.data.code === 0 && res.data.data) {
-    message.success('批量操作成功')
-    closeModal()
-    props.onSuccess?.()
-  } else {
-    message.error('批量操作失败,' + res.data.message)
+  const pictureIdList = props.pictureList
+    .map((picture) => (picture.id !== undefined ? toApiLongId(picture.id) : undefined))
+    .filter((id): id is number => id !== undefined)
+  if (pictureIdList.length === 0) {
+    message.warning('未选择批量操作的图片，请重新操作')
+    return
+  }
+  submitting.value = true
+  try {
+    const res = await editPictureByBatchUsingPost({
+      ...value,
+      spaceId: toApiLongId(props.spaceId),
+      pictureIdList,
+    })
+    if (res.data.code === 0 && res.data.data) {
+      message.success('批量操作成功')
+      closeModal()
+      props.onSuccess?.()
+    } else {
+      message.error('批量操作失败，' + (res.data.message || '请稍后重试'))
+    }
+  } catch {
+    message.error('批量操作失败，请稍后重试')
+  } finally {
+    submitting.value = false
   }
 }
 
 const categoryOptions = ref<{ value: string; label: string }[]>([])
 const tagOptions = ref<{ value: string; label: string }[]>([])
 
-// 获取分类和标签选项
 const getTagCategoryOptions = async () => {
-  const res = await listPictureTagCategoryUsingGet()
-  if (res.data.code === 0 && res.data.data) {
-    categoryOptions.value = (res.data.data.categoryList ?? []).map((data: string) => {
-      return {
+  try {
+    const res = await listPictureTagCategoryUsingGet()
+    if (res.data.code === 0 && res.data.data) {
+      categoryOptions.value = (res.data.data.categoryList ?? []).map((data: string) => ({
         value: data,
         label: data,
-      }
-    })
-    tagOptions.value = (res.data.data.tagList ?? []).map((data: string) => {
-      return {
+      }))
+      tagOptions.value = (res.data.data.tagList ?? []).map((data: string) => ({
         value: data,
         label: data,
-      }
-    })
-  } else {
+      }))
+    } else {
+      message.error('获取标签分类列表失败')
+    }
+  } catch {
     message.error('获取标签分类列表失败')
   }
 }
+
 onMounted(() => {
   getTagCategoryOptions()
 })
 </script>
 
-<style scoped></style>
+<style scoped>
+.batch-hint {
+  margin: 0 0 var(--vs-space-16) 0;
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  color: var(--vs-ink-muted);
+}
+
+.batch-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--vs-space-8);
+  padding-top: var(--vs-space-12);
+  border-top: 1px solid var(--vs-rule);
+}
+</style>

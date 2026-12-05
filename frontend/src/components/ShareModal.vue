@@ -1,58 +1,57 @@
 <template>
-  <div id="shareModal">
-    <a-modal
-      v-model:open="visable"
-      :title="null"
-      :footer="null"
-      @cancel="closeModal"
-      :closable="true"
-      width="480px"
-      class="share-modal"
-    >
-      <div class="share-content">
-        <!-- 标题 -->
-        <div class="share-header">
-          <Share2 :size="28" class="header-icon" />
-          <h3 class="header-title">{{ title }}</h3>
-        </div>
+  <a-modal
+    v-model:open="visible"
+    :title="null"
+    :footer="null"
+    :closable="true"
+    :width="'min(460px, calc(100vw - 24px))'"
+    centered
+    wrap-class-name="vs-share-modal-wrap"
+    @cancel="closeModal"
+  >
+    <div class="share-content">
+      <header class="share-header">
+        <span class="header-badge" aria-hidden="true">
+          <Share2 :size="18" />
+        </span>
+        <h3 class="header-title">{{ title }}</h3>
+      </header>
 
-        <!-- 分享链接 -->
-        <div class="share-section">
-          <div class="section-label">
-            <Link :size="18" />
-            <span>复制分享链接</span>
-          </div>
-          <div class="link-wrapper pop-card">
-            <a-typography-link
-              :copyable="{ text: link, tooltips: ['复制', '已复制'] }"
-              class="share-link"
-            >
-              {{ truncateLink(link) }}
-            </a-typography-link>
-          </div>
+      <!-- 分享链接 -->
+      <section class="share-section" aria-label="分享链接">
+        <div class="section-label">
+          <Link :size="16" aria-hidden="true" />
+          <span>复制分享链接</span>
         </div>
-
-        <!-- 二维码 -->
-        <div class="share-section">
-          <div class="section-label">
-            <Smartphone :size="18" />
-            <span>手机扫码查看</span>
-          </div>
-          <div class="qrcode-wrapper pop-card">
-            <a-qrcode :value="link" :size="200" :status="visable ? 'active' : 'inactive'" />
-          </div>
-        </div>
-
-        <!-- 底部提示 -->
-        <div class="share-footer">
-          <span class="footer-text"
-            ><Lightbulb :size="14" style="vertical-align: middle; margin-right: 4px" />
-            分享给好友，一起欣赏精彩图片</span
+        <div class="link-wrapper">
+          <a-typography-link
+            :copyable="{ text: link, tooltips: ['复制', '已复制'] }"
+            class="share-link"
           >
+            {{ truncateLink(link) }}
+          </a-typography-link>
         </div>
-      </div>
-    </a-modal>
-  </div>
+      </section>
+
+      <!-- 二维码（固定浅色底衬，保证深色主题下扫码可读） -->
+      <section class="share-section" aria-label="扫码查看">
+        <div class="section-label">
+          <Smartphone :size="16" aria-hidden="true" />
+          <span>手机扫码查看</span>
+        </div>
+        <div class="qrcode-wrapper">
+          <div class="qrcode-plate" data-theme="pop">
+            <a-qrcode :value="link" :size="184" :status="visible ? 'active' : 'inactive'" />
+          </div>
+        </div>
+      </section>
+
+      <footer class="share-footer">
+        <Lightbulb :size="14" class="footer-icon" aria-hidden="true" />
+        <span class="footer-text">分享给好友，一起欣赏精彩图片</span>
+      </footer>
+    </div>
+  </a-modal>
 </template>
 
 <script setup lang="ts">
@@ -64,14 +63,13 @@ interface Props {
   title: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   title: '分享图片',
   link: '',
 })
 
-const visable = ref<boolean>(false)
+const visible = ref<boolean>(false)
 
-// 截断链接显示
 const truncateLink = (url: string) => {
   if (url.length > 50) {
     return url.substring(0, 25) + '...' + url.substring(url.length - 20)
@@ -79,179 +77,150 @@ const truncateLink = (url: string) => {
   return url
 }
 
-// 打开弹窗
 const openModal = () => {
-  visable.value = true
+  visible.value = true
 }
 
-// 关闭弹窗
 const closeModal = () => {
-  visable.value = false
+  visible.value = false
 }
 
-// 暴露函数给父组件
 defineExpose({
   openModal,
 })
 </script>
 
-<style scoped lang="less">
-#shareModal {
-  :deep(.ant-modal-content) {
-    border: 3px solid var(--border-bold);
-    border-radius: var(--radius-2xl);
-    box-shadow: var(--shadow-pop-lg);
-    overflow: hidden;
-  }
-
-  :deep(.ant-modal-close) {
-    top: var(--space-4);
-    right: var(--space-4);
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-full);
-    background: var(--bg-tertiary);
-    border: 2px solid var(--border-light);
-
-    &:hover {
-      background: var(--color-coral-light);
-      border-color: var(--color-coral);
-      color: white;
-    }
-
-    .ant-modal-close-x {
-      width: 36px;
-      height: 36px;
-      line-height: 36px;
-      font-weight: 700;
-    }
-  }
-}
-
-/* ========== 分享内容 ========== */
+<style scoped>
 .share-content {
-  padding: var(--space-6) var(--space-4);
+  padding: var(--vs-space-8) 0 0;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
 }
 
-/* ========== 头部 ========== */
 .share-header {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-8);
-  padding-bottom: var(--space-4);
-  border-bottom: 3px dashed var(--border-light);
+  gap: var(--vs-space-12);
+  margin-bottom: var(--vs-space-24);
+  padding-bottom: var(--vs-space-16);
+  padding-right: 32px;
+  border-bottom: 1px solid var(--vs-rule);
 }
 
-.header-icon {
-  display: flex;
+.header-badge {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-accent-soft);
+  color: var(--vs-accent);
+  flex-shrink: 0;
 }
 
 .header-title {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 800;
   margin: 0;
-  background: var(--gradient-pop);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-size: var(--vs-text-section-title);
+  line-height: var(--vs-leading-section-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
-/* ========== 分享区域 ========== */
 .share-section {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--vs-space-20);
 }
 
 .section-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: var(--space-4);
+  gap: var(--vs-space-8);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink);
+  margin-bottom: var(--vs-space-8);
 }
 
-/* ========== 链接区域 ========== */
 .link-wrapper {
-  padding: var(--space-4);
-  background: var(--bg-secondary);
-
-  &::before {
-    display: none;
-  }
+  padding: var(--vs-space-12) var(--vs-space-16);
+  background: var(--vs-surface);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-md);
 }
 
 .share-link {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--color-sky);
-  font-weight: 600;
+  font-family: var(--vs-font-mono);
+  font-size: var(--vs-text-code);
+  line-height: var(--vs-leading-code);
+  color: var(--vs-accent);
   word-break: break-all;
-
-  &:hover {
-    color: var(--color-grape);
-  }
 }
 
-/* ========== 二维码区域 ========== */
+.share-link:hover {
+  color: var(--vs-accent-hover);
+}
+
 .qrcode-wrapper {
   display: flex;
   justify-content: center;
-  padding: var(--space-6);
-  background: var(--bg-secondary);
-
-  &::before {
-    display: none;
-  }
-
-  :deep(.ant-qrcode) {
-    border: 3px solid var(--border-bold);
-    border-radius: var(--radius-xl);
-    padding: var(--space-4);
-    background: white;
-  }
+  padding: var(--vs-space-20);
+  background: var(--vs-raised);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-lg);
 }
 
-/* ========== 底部 ========== */
+.qrcode-plate {
+  display: inline-flex;
+  padding: var(--vs-space-12);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-surface);
+  border: 1px solid var(--vs-rule);
+  box-shadow: var(--vs-shadow-s1);
+}
+
+.qrcode-plate :deep(.ant-qrcode) {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
 .share-footer {
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 2px dashed var(--border-light);
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vs-space-8);
+  margin-top: var(--vs-space-16);
+  padding-top: var(--vs-space-16);
+  border-top: 1px solid var(--vs-rule);
+  color: var(--vs-ink-muted);
+}
+
+.footer-icon {
+  flex-shrink: 0;
 }
 
 .footer-text {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  font-weight: 600;
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
 }
 
-/* ========== 响应式 ========== */
-@media (max-width: 640px) {
-  :deep(.ant-modal) {
-    max-width: calc(100vw - var(--space-8)) !important;
-  }
-
-  .share-content {
-    padding: var(--space-4);
-  }
-
-  .header-title {
-    font-size: var(--text-xl);
-  }
-
+@media (max-width: 480px) {
   .qrcode-wrapper {
-    padding: var(--space-4);
+    padding: var(--vs-space-16);
+  }
 
-    :deep(.ant-qrcode) {
-      canvas {
-        width: 160px !important;
-        height: 160px !important;
-      }
-    }
+  .qrcode-plate :deep(.ant-qrcode canvas) {
+    width: 156px !important;
+    height: 156px !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .link-wrapper,
+  .qrcode-wrapper,
+  .qrcode-plate {
+    border-color: CanvasText;
   }
 }
 </style>

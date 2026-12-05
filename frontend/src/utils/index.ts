@@ -58,3 +58,12 @@ export function toId(value: number | string | null | undefined): number | undefi
   const n = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(n) ? n : undefined
 }
+
+/** The generated client types Java Long as number. Send large IDs as decimal strings. */
+export function toApiLongId(value: number | string): number | undefined {
+  if (typeof value === 'number' && !Number.isSafeInteger(value)) return undefined
+  const id = String(value)
+  if (!/^[1-9]\d*$/.test(id)) return undefined
+  const numericId = Number(id)
+  return Number.isSafeInteger(numericId) ? numericId : (id as unknown as number)
+}

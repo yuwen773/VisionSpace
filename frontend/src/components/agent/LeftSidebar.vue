@@ -125,7 +125,10 @@ import { computed } from 'vue'
 export interface HistoryItem {
   id: string
   title: string
+  /** 展示用的短时间（月日 + 时分） */
   time: string
+  /** 分组用的原始时间戳；缺省时退回 time */
+  updatedAt?: string
 }
 
 interface Props {
@@ -158,7 +161,8 @@ const groupedHistories = computed(() => {
 
   for (const item of props.histories) {
     try {
-      const itemDate = new Date(item.time).getTime()
+      const itemDate = new Date(item.updatedAt ?? item.time).getTime()
+      if (Number.isNaN(itemDate)) throw new Error('invalid time')
       if (itemDate >= today) {
         groups[0].items.push(item)
       } else if (itemDate >= yesterday) {
@@ -176,149 +180,88 @@ const groupedHistories = computed(() => {
 </script>
 
 <style scoped>
+/* VDS-36：侧栏只承担会话导航，不做品牌动效；颜色全部走 DS3 语义令牌 */
 .left-sidebar {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--color-bg-secondary);
-  border-right: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
 }
 
 /* ============ Header ============ */
 .sidebar-header {
-  padding: 16px 14px 12px;
-  border-bottom: 1px solid var(--color-border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--vs-space-12);
+  padding: var(--vs-space-16) var(--vs-space-12) var(--vs-space-12);
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-rule) 48%, transparent);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 2px;
-  margin-bottom: 0;
+  gap: var(--vs-space-8);
+  padding: 0 var(--vs-space-4);
 }
 
 .brand-mark {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  width: 28px;
+  height: 28px;
 }
 
 .mark-line {
-  stroke: var(--color-primary-500);
+  stroke: var(--vs-accent);
   stroke-width: 1.2;
-  opacity: 0.35;
+  opacity: 0.45;
   stroke-linecap: round;
 }
 
 .mark-node {
-  fill: var(--color-primary-500);
+  fill: var(--vs-accent);
   opacity: 0.9;
 }
 
 .mark-node-core {
-  fill: url(#markGrad);
+  fill: var(--vs-accent);
   opacity: 1;
-  animation: nodeBreath 3s ease-in-out infinite;
-}
-
-[data-theme='aurora'] .mark-node-core {
-  filter: drop-shadow(0 0 4px rgba(34, 104, 245, 0.5));
-}
-
-[data-theme='pop'] .mark-node-core {
-  filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.5));
-}
-
-.mark-line-1 {
-  animation: lineFade 4s ease-in-out 0s infinite;
-}
-.mark-line-2 {
-  animation: lineFade 4s ease-in-out 0.5s infinite;
-}
-.mark-line-3 {
-  animation: lineFade 4s ease-in-out 1s infinite;
-}
-.mark-line-4 {
-  animation: lineFade 4s ease-in-out 1.5s infinite;
-}
-.mark-line-5 {
-  animation: lineFade 4s ease-in-out 2s infinite;
-}
-
-.mark-node-top {
-  animation: nodeBreath 3s ease-in-out 0s infinite;
-}
-.mark-node-left {
-  animation: nodeBreath 3s ease-in-out 0.4s infinite;
-}
-.mark-node-right {
-  animation: nodeBreath 3s ease-in-out 0.8s infinite;
-}
-
-@keyframes nodeBreath {
-  0%,
-  100% {
-    opacity: 0.7;
-    transform-origin: center;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes lineFade {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 0.6;
-  }
 }
 
 .brand-name {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-text-primary);
-  letter-spacing: -0.02em;
   flex: 1;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 /* Collapse button */
 .collapse-btn {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--vs-radius-sm);
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .collapse-btn:hover {
-  background: var(--color-bg-hover, var(--color-bg-tertiary));
-  color: var(--color-text-secondary);
-}
-
-[data-theme='aurora'] .collapse-btn:hover {
-  color: rgba(34, 104, 245, 0.7);
-}
-
-[data-theme='pop'] .collapse-btn:hover {
-  color: rgba(168, 85, 247, 0.7);
+  background: color-mix(in oklab, var(--vs-ink) 6%, transparent);
+  color: var(--vs-ink);
 }
 
 /* New Chat Button */
@@ -326,83 +269,50 @@ const groupedHistories = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: var(--vs-space-8);
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--color-border-default);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 500;
+  min-height: 40px;
+  padding: 0 var(--vs-space-12);
+  border: 1px solid transparent;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
+  font-family: inherit;
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  font-weight: var(--vs-weight-medium);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.new-chat-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  border-radius: inherit;
-}
-
-[data-theme='aurora'] .new-chat-btn::before {
-  background: linear-gradient(135deg, rgba(34, 104, 245, 0.06) 0%, rgba(110, 53, 235, 0.03) 100%);
-}
-
-[data-theme='pop'] .new-chat-btn::before {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.05) 0%, rgba(236, 72, 153, 0.03) 100%);
+  transition:
+    background var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
 .new-chat-btn:hover {
-  border-color: var(--color-primary-500);
-  color: var(--color-primary-500);
-  transform: translateY(-1px);
-}
-
-.new-chat-btn:hover::before {
-  opacity: 1;
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
+  box-shadow: var(--vs-cta-shadow);
 }
 
 .new-chat-btn:active {
-  transform: translateY(0) scale(0.98);
-}
-
-[data-theme='aurora'] .new-chat-btn:hover {
-  box-shadow:
-    0 0 0 1px rgba(34, 104, 245, 0.15),
-    0 2px 8px rgba(34, 104, 245, 0.08);
-}
-
-[data-theme='pop'] .new-chat-btn:hover {
-  box-shadow:
-    0 0 0 1px rgba(168, 85, 247, 0.12),
-    0 2px 8px rgba(168, 85, 247, 0.06);
-}
-
-.new-chat-btn svg,
-.new-chat-btn span {
-  position: relative;
-  z-index: 1;
+  transform: translateY(1px);
 }
 
 /* ============ Body ============ */
 .sidebar-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 12px;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--vs-space-16);
   min-height: 0;
+  padding: var(--vs-space-8) var(--vs-space-12);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vs-edge-border) transparent;
 }
 
-/* Scrollbar */
 .sidebar-body::-webkit-scrollbar {
   width: 4px;
 }
@@ -412,7 +322,7 @@ const groupedHistories = computed(() => {
 }
 
 .sidebar-body::-webkit-scrollbar-thumb {
-  background: var(--color-border-default);
+  background: var(--vs-edge-border);
   border-radius: 4px;
 }
 
@@ -422,145 +332,140 @@ const groupedHistories = computed(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 48px 16px;
+  gap: var(--vs-space-12);
+  padding: var(--vs-space-48) var(--vs-space-16);
 }
 
 .empty-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--color-bg-tertiary);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-tertiary);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-raised);
+  color: var(--vs-ink-muted);
 }
 
 .empty-text {
-  font-size: 13px;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.01em;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
 }
 
 /* History groups */
 .history-group {
-  margin-bottom: 4px;
+  margin-bottom: var(--vs-space-4);
 }
 
 .group-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 8px 12px 4px;
+  padding: var(--vs-space-8) var(--vs-space-12) var(--vs-space-4);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-medium);
+  letter-spacing: 0.04em;
 }
 
 /* History item */
 .history-item {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 0;
+  align-items: stretch;
   width: 100%;
-  padding: 10px 12px 10px 8px;
-  border-radius: 8px;
-  border: none;
+  padding: var(--vs-space-8) var(--vs-space-12) var(--vs-space-8) var(--vs-space-8);
+  border: 0;
+  border-radius: var(--vs-radius-md);
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
-  position: relative;
+  transition: background-color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .history-indicator {
+  flex-shrink: 0;
   width: 3px;
-  height: 100%;
   min-height: 28px;
+  margin-right: var(--vs-space-12);
   border-radius: 2px;
   background: transparent;
-  flex-shrink: 0;
-  margin-right: 10px;
-  transition: background 0.15s ease;
+  transition: background-color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .history-item:hover {
-  background: var(--color-bg-hover, var(--color-bg-tertiary));
+  background: color-mix(in oklab, var(--vs-ink) 5%, transparent);
 }
 
 .history-item.active {
-  background: var(--color-bg-elevated);
+  background: var(--vs-chip-selected-bg);
+  box-shadow: var(--vs-chip-selected-shadow);
 }
 
 .history-item.active .history-indicator {
-  background: var(--color-primary-500);
+  background: var(--vs-accent);
 }
 
 .history-item.active .history-title {
-  color: var(--color-primary-500);
-}
-
-[data-theme='aurora'] .history-item.active {
-  box-shadow: inset 0 0 0 1px rgba(34, 104, 245, 0.08);
-}
-
-[data-theme='pop'] .history-item.active {
-  box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.06);
+  color: var(--vs-chip-selected-ink);
 }
 
 .history-content {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .history-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-primary);
   overflow: hidden;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  font-weight: var(--vs-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 1.4;
-  transition: color 0.15s ease;
+  transition: color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .history-time {
-  font-size: 11px;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
   font-variant-numeric: tabular-nums;
 }
 
 /* ============ Footer ============ */
 .sidebar-footer {
-  padding: 10px 14px;
-  border-top: 1px solid var(--color-border-subtle);
+  padding: var(--vs-space-8) var(--vs-space-12);
+  border-top: 1px solid color-mix(in oklab, var(--vs-rule) 48%, transparent);
 }
 
 .footer-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .footer-btn:hover {
-  background: var(--color-bg-hover, var(--color-bg-tertiary));
-  color: var(--color-text-secondary);
+  background: color-mix(in oklab, var(--vs-ink) 6%, transparent);
+  color: var(--vs-ink);
 }
+
 /* ============ 响应式 ============ */
 @media (max-width: 1024px) {
   .sidebar-header {
-    padding: 14px 12px 10px;
+    padding: var(--vs-space-12);
   }
 }
 </style>

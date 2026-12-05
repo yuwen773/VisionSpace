@@ -95,22 +95,23 @@ const getStatusLabel = (status: string) => {
 
 <style scoped>
 .agent-todo-list {
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-secondary);
-  transition: background 0.2s ease;
+  border-bottom: 1px solid var(--vs-rule);
+  background: var(--vs-surface);
+  font-family: var(--vs-font-sans);
+  transition: background-color var(--vs-duration-state) var(--vs-ease-out);
 }
 
 .todo-collapsed {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 20px;
+  padding: 10px var(--vs-space-20);
   cursor: pointer;
   user-select: none;
 }
 
 .todo-collapsed:hover {
-  background: var(--color-bg-hover);
+  background: var(--vs-raised);
 }
 
 .steps-row {
@@ -124,17 +125,17 @@ const getStatusLabel = (status: string) => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink-muted);
 }
 
 .step-indicator.completed {
-  color: var(--color-success);
+  color: var(--vs-success);
 }
 
 .step-indicator.processing {
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
 }
 
 .step-icon {
@@ -149,17 +150,17 @@ const getStatusLabel = (status: string) => {
   display: block;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--color-text-tertiary);
-  opacity: 0.4;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-ink-muted);
+  opacity: 0.45;
 }
 
 .spin-dot {
   display: block;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--color-primary-500);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-accent);
   animation: dotPulse 1.2s ease-in-out infinite;
 }
 
@@ -176,10 +177,10 @@ const getStatusLabel = (status: string) => {
 }
 
 .step-arrow {
-  color: var(--color-text-tertiary);
-  opacity: 0.5;
+  color: var(--vs-ink-muted);
+  opacity: 0.6;
   margin: 0 2px;
-  font-size: 11px;
+  font-size: var(--vs-text-caption);
 }
 
 .expand-btn {
@@ -188,25 +189,30 @@ const getStatusLabel = (status: string) => {
   justify-content: center;
   border: none;
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
   cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: color 0.15s ease;
+  padding: var(--vs-space-4);
+  border-radius: var(--vs-radius-xs);
+  transition: color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .expand-btn:hover {
-  color: var(--color-text-primary);
+  color: var(--vs-ink);
+}
+
+.expand-btn:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
 }
 
 .expand-btn svg {
-  transition: transform 0.25s ease;
+  transition: transform var(--vs-duration-state) var(--vs-ease-out);
 }
 
 /* Expanded list */
 .todo-expanded {
-  padding: 8px 20px 12px;
-  border-top: 1px solid var(--color-border-subtle);
+  padding: var(--vs-space-8) var(--vs-space-20) var(--vs-space-12);
+  border-top: 1px solid var(--vs-rule);
 }
 
 .todo-item {
@@ -219,54 +225,54 @@ const getStatusLabel = (status: string) => {
 .item-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--vs-radius-pill);
   flex-shrink: 0;
-  background: var(--color-text-tertiary);
-  opacity: 0.4;
+  background: var(--vs-ink-muted);
+  opacity: 0.45;
 }
 
 .todo-item.completed .item-dot {
-  background: var(--color-success);
+  background: var(--vs-success);
   opacity: 1;
 }
 
 .todo-item.processing .item-dot {
-  background: var(--color-primary-500);
+  background: var(--vs-accent);
   opacity: 1;
   animation: dotPulse 1.2s ease-in-out infinite;
 }
 
 .item-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-primary);
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink);
   min-width: 60px;
 }
 
 .item-desc {
-  font-size: 12px;
-  color: var(--color-text-secondary);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
   flex: 1;
 }
 
 .item-status {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink-muted);
 }
 
 .todo-item.completed .item-status {
-  color: var(--color-success);
+  color: var(--vs-success);
 }
 
 .todo-item.processing .item-status {
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
 }
 
 /* Transitions */
 .slide-down-enter-active,
 .slide-down-leave-active {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--vs-duration-state) var(--vs-ease-out);
   overflow: hidden;
 }
 
@@ -277,18 +283,33 @@ const getStatusLabel = (status: string) => {
   padding-top: 0;
   padding-bottom: 0;
 }
-/* ============ 响应式 ============ */
+
 @media (max-width: 768px) {
   .todo-collapsed {
-    padding: 8px 12px;
+    padding: var(--vs-space-8) var(--vs-space-12);
   }
 
   .steps-row {
-    gap: 4px;
+    gap: var(--vs-space-4);
   }
 
   .item-title {
     min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-todo-list,
+  .expand-btn,
+  .expand-btn svg,
+  .slide-down-enter-active,
+  .slide-down-leave-active {
+    transition: none;
+  }
+
+  .spin-dot,
+  .todo-item.processing .item-dot {
+    animation: none;
   }
 }
 </style>

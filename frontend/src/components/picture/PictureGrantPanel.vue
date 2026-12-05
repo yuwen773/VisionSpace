@@ -146,13 +146,19 @@ const statusColor = (status?: string) => {
 
 const loadGrants = async () => {
   if (!props.pictureId) return
-  const res = await listGrantsUsingGet({ pictureId: props.pictureId })
-  if (res.data.code === 0) {
-    visible.value = true
-    grants.value = res.data.data?.grants ?? []
-    canManage.value = canManageGrants(res.data.data)
-  } else {
-    // 没有授权查看资格：整个面板不出现，也不暴露资源授权信息
+  try {
+    const res = await listGrantsUsingGet({ pictureId: props.pictureId })
+    if (res.data.code === 0) {
+      visible.value = true
+      grants.value = res.data.data?.grants ?? []
+      canManage.value = canManageGrants(res.data.data)
+    } else {
+      // 没有授权查看资格：整个面板不出现，也不暴露资源授权信息
+      visible.value = false
+      grants.value = []
+      canManage.value = false
+    }
+  } catch {
     visible.value = false
     grants.value = []
     canManage.value = false
@@ -226,70 +232,70 @@ watch(() => props.pictureId, loadGrants)
 
 <style scoped lang="less">
 .grant-panel {
-  margin-top: var(--space-5);
-  padding: var(--space-4);
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  margin-top: var(--vs-space-16);
+  padding: var(--vs-space-16);
+  background: color-mix(in oklab, var(--vs-surface) 58%, transparent);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-lg);
 }
 
 .panel-header {
   display: flex;
   align-items: baseline;
-  gap: var(--space-3);
+  gap: var(--vs-space-8);
   flex-wrap: wrap;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--vs-space-12);
 }
 
 .panel-title {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--vs-space-8);
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--color-text-primary);
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 
   svg {
     width: 15px;
     height: 15px;
-    color: var(--color-primary);
+    color: var(--vs-accent);
   }
 }
 
 .panel-hint {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
 .grant-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--vs-space-8);
 }
 
 .grant-item {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--color-bg-tertiary, var(--color-bg-secondary));
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  gap: var(--vs-space-12);
+  padding: var(--vs-space-12);
+  background: var(--vs-chip-bg);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-md);
 }
 
 .grant-head {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--vs-space-8);
   flex-wrap: wrap;
-  min-width: 160px;
+  min-width: 140px;
 }
 
 .grantee-name {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
 .grant-meta {
@@ -297,14 +303,14 @@ watch(() => props.pictureId, loadGrants)
   flex-direction: column;
   gap: 2px;
   flex: 1;
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
 .grant-empty {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  margin: 0 0 var(--vs-space-12);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
 .revoke-btn {
@@ -314,28 +320,28 @@ watch(() => props.pictureId, loadGrants)
 .grant-form {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  gap: var(--vs-space-8);
+  margin-top: var(--vs-space-12);
 }
 
 .form-field {
-  width: 150px;
+  width: 140px;
 
   &.reason {
     flex: 1;
-    min-width: 180px;
+    min-width: 160px;
   }
 }
 
 .form-tip {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  margin: var(--vs-space-8) 0 0;
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
 .revoke-target {
-  margin-bottom: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
+  margin-bottom: var(--vs-space-12);
+  font-size: var(--vs-text-body);
+  color: var(--vs-ink);
 }
 </style>

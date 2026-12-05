@@ -5,35 +5,74 @@
       class="layout-scrim"
       :class="{ show: !leftCollapsed || rightExpanded }"
       aria-hidden="true"
+      @mousedown.prevent
       @click="emit('closeOverlays')"
     />
 
     <!-- 左栏：历史列表 -->
-    <aside class="layout-left" :class="{ collapsed: leftCollapsed }">
+    <aside
+      id="agent-history-panel"
+      ref="leftPanel"
+      class="layout-left"
+      :class="{ collapsed: leftCollapsed }"
+      :inert="leftCollapsed"
+      aria-label="对话历史"
+    >
       <slot name="left" />
     </aside>
 
     <!-- 中间：消息+输入 -->
-    <main class="layout-center">
+    <div class="layout-center">
       <slot name="center" />
-    </main>
+    </div>
 
     <!-- 右栏：资源面板 -->
-    <aside class="layout-right" :class="{ expanded: rightExpanded }">
+    <aside
+      id="agent-resource-panel"
+      ref="rightPanel"
+      class="layout-right"
+      :class="{ expanded: rightExpanded }"
+      :inert="!rightExpanded"
+      aria-label="资源"
+    >
       <slot name="right" />
     </aside>
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { ref, watch } from 'vue'
+
+const props = defineProps<{
   leftCollapsed?: boolean
   rightExpanded?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'closeOverlays'): void
+  (e: 'restoreFocus', panel: 'left' | 'right'): void
 }>()
+
+const leftPanel = ref<HTMLElement | null>(null)
+const rightPanel = ref<HTMLElement | null>(null)
+
+watch(
+  () => props.leftCollapsed,
+  (collapsed) => {
+    if (collapsed && leftPanel.value?.contains(document.activeElement)) {
+      emit('restoreFocus', 'left')
+    }
+  },
+)
+
+watch(
+  () => props.rightExpanded,
+  (expanded) => {
+    if (!expanded && rightPanel.value?.contains(document.activeElement)) {
+      emit('restoreFocus', 'right')
+    }
+  },
+)
 </script>
 
 <style scoped>
@@ -42,8 +81,7 @@ const emit = defineEmits<{
   display: flex;
   height: 100%;
   overflow: hidden;
-  background: var(--color-bg-primary);
-  position: relative;
+  background: transparent;
 }
 
 .layout-scrim {
@@ -51,14 +89,16 @@ const emit = defineEmits<{
 }
 
 .layout-left {
-  width: 276px;
+  width: 264px;
   flex-shrink: 0;
   transition:
     width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.25s ease;
   overflow: hidden;
-  background: var(--color-bg-secondary);
-  border-right: 1px solid var(--color-border-subtle);
+  background: var(--vs-glass-g1-bg);
+  -webkit-backdrop-filter: blur(var(--vs-glass-g1-blur)) saturate(var(--vs-glass-g1-saturate));
+  backdrop-filter: blur(var(--vs-glass-g1-blur)) saturate(var(--vs-glass-g1-saturate));
+  border-right: 1px solid color-mix(in oklab, var(--vs-rule) 52%, transparent);
 }
 
 .layout-left.collapsed {
@@ -74,25 +114,29 @@ const emit = defineEmits<{
   flex-direction: column;
   overflow: hidden;
   position: relative;
-  background: var(--color-bg-primary);
+  background: transparent;
 }
 
+/* 右栏做成浮在画布上的玻璃卡，留出 12px 呼吸位 */
 .layout-right {
   width: 0;
   flex-shrink: 0;
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 0;
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
-  background: var(--color-bg-secondary);
-  border-left: 1px solid var(--color-border-subtle);
+  background: transparent;
 }
 
 .layout-right.expanded {
-  width: 340px;
+  width: 364px;
+  padding: 12px 12px 12px 0;
 }
 
 @media (max-width: 1280px) {
   .layout-right.expanded {
-    width: 300px;
+    width: 324px;
   }
 }
 
@@ -112,9 +156,9 @@ const emit = defineEmits<{
     left: 0;
     z-index: 30;
     width: min(280px, 86vw);
-    background: var(--color-bg-secondary);
-    border-right: 1px solid var(--color-border-subtle);
-    box-shadow: var(--shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.35));
+    background: var(--vs-surface);
+    border-right: 1px solid var(--vs-edge-border);
+    box-shadow: var(--vs-shadow-s3);
   }
 
   .layout-left.collapsed {

@@ -55,51 +55,59 @@ defineEmits<{ refresh: []; preview: [url: string]; previewError: [] }>()
 
 <style scoped>
 .asset-result {
-  padding: 16px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 14px;
-  background: var(--color-bg-elevated);
+  padding: var(--vs-space-16);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-lg);
+  background: var(--vs-surface);
+  font-family: var(--vs-font-sans);
 }
 .result-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: var(--vs-space-16);
   margin-bottom: 14px;
 }
 .eyebrow {
-  color: var(--color-text-tertiary);
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  letter-spacing: 0.1em;
 }
 h4 {
-  margin: 4px 0 0;
-  font-family: var(--font-display);
-  color: var(--color-text-primary);
+  margin: var(--vs-space-4) 0 0;
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 .result-heading button {
   border: 0;
   background: transparent;
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
+  font-family: var(--vs-font-sans);
+  font-weight: var(--vs-weight-medium);
   cursor: pointer;
   white-space: nowrap;
+}
+.result-heading button:hover {
+  color: var(--vs-accent-hover);
 }
 .result-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
+  gap: var(--vs-space-12);
 }
 .asset-item {
   overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-md);
 }
 .asset-preview {
   display: block;
   width: 100%;
   padding: 0;
   border: 0;
-  background: var(--color-bg-primary);
+  background: var(--vs-raised);
   cursor: zoom-in;
 }
 .asset-preview img {
@@ -113,13 +121,13 @@ h4 {
   flex-direction: column;
   gap: 5px;
   padding: 10px;
-  font-size: 11px;
-  color: var(--color-text-secondary);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 .asset-facts strong {
-  color: var(--color-text-primary);
+  color: var(--vs-ink);
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-size: var(--vs-text-body);
 }
 .color-fact {
   display: flex;
@@ -129,35 +137,35 @@ h4 {
 .color-fact i {
   width: 10px;
   height: 10px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 50%;
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-pill);
 }
 .stale {
-  color: var(--color-warning, #a66a20);
+  color: var(--vs-warning);
 }
 .unavailable,
 .result-empty {
-  padding: 20px 12px;
-  color: var(--color-text-tertiary);
-  font-size: 13px;
+  padding: var(--vs-space-20) var(--vs-space-12);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
 }
 footer {
-  margin-top: 12px;
-  color: var(--color-text-tertiary);
-  font-size: 10px;
+  margin-top: var(--vs-space-12);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
 }
 button:focus-visible {
-  outline: 2px solid var(--color-primary-500);
-  outline-offset: 3px;
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
 }
 @media (max-width: 640px) {
   .asset-result {
-    padding: 12px;
+    padding: var(--vs-space-12);
   }
 
   .result-grid {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 8px;
+    gap: var(--vs-space-8);
   }
 }
 </style>

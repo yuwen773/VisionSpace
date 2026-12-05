@@ -1,126 +1,69 @@
 <template>
   <RecordSection
-    index="03"
     title="会员权益"
-    label="MEMBER"
-    lede="会员资格只看到期时间，与账号角色无关。兑换成功后，到期时间与页首徽标会立即更新。"
+    lede="会员资格与账号角色无关，只看到期时间。兑换成功后，到期时间会立即更新。"
   >
-    <!-- 通行证 -->
-    <div class="pass" :class="{ 'pass--vip': isVip }">
-      <svg
-        class="pass-guilloche"
-        viewBox="0 0 640 240"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          v-for="line in guillocheLines"
-          :key="line.id"
-          :d="line.d"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="0.8"
+    <!-- 状态卡 -->
+    <div class="vip-card" :class="{ 'is-vip': isVip }">
+      <span class="vip-card__icon" aria-hidden="true">
+        <Crown :size="22" />
+      </span>
+      <div class="vip-card__body">
+        <p class="vip-card__status">{{ isVip ? 'VIP 会员' : '普通用户' }}</p>
+        <p class="vip-card__meta">
+          {{ isVip ? `有效至 ${formatExpire(vipExpireTime)}` : '还没有开通会员' }}
+        </p>
+      </div>
+      <span class="vip-card__holder">{{ holderName }}</span>
+    </div>
+
+    <!-- 兑换 -->
+    <div class="uc-subhead redeem-heading">
+      <span>兑换会员</span>
+    </div>
+
+    <form class="redeem-form" @submit.prevent="onRedeem">
+      <label class="uc-label" for="uc-vip-code">兑换码</label>
+      <div class="redeem-row">
+        <input
+          id="uc-vip-code"
+          v-model="vipCode"
+          class="uc-field redeem-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="输入兑换码"
+          :maxlength="32"
+          :disabled="redeeming"
         />
-      </svg>
-
-      <div class="pass-main">
-        <span class="mono pass-kicker">VISIONSPACE / MEMBER PASS</span>
-        <p class="pass-status">{{ isVip ? 'VIP' : '普通用户' }}</p>
-        <p class="pass-holder">{{ holderName }}</p>
-        <div class="pass-meta">
-          <span>
-            <span class="mono">状态 / STATUS</span>
-            <b>{{ isVip ? '有效' : '未开通' }}</b>
-          </span>
-          <span>
-            <span class="mono">{{ isVip ? '有效至 / UNTIL' : '升级后 / AFTER' }}</span>
-            <b>{{ isVip ? formatExpire(vipExpireTime) : '—' }}</b>
-          </span>
-        </div>
-      </div>
-
-      <div class="pass-stub">
-        <span class="mono">NO.</span>
-        <span class="pass-no">{{ passNumber }}</span>
-        <span class="mono">VS</span>
-      </div>
-    </div>
-
-    <div class="member-grid">
-      <!-- 权益 -->
-      <div class="perks">
-        <div class="uc-subhead">
-          <span>{{ isVip ? '已生效的权益' : '开通后可用' }}</span>
-          <span class="mono">PRIVILEGES</span>
-        </div>
-        <ol class="perk-list">
-          <li v-for="(perk, index) in vipPerks" :key="perk" class="perk-row">
-            <span class="perk-no mono">{{ String(index + 1).padStart(2, '0') }}</span>
-            <span class="perk-name">{{ perk }}</span>
-            <Check
-              v-if="isVip"
-              :size="15"
-              :stroke-width="1.6"
-              class="perk-check"
-              aria-hidden="true"
-            />
-          </li>
-        </ol>
-        <p class="uc-hint">
-          兑换码由活动或运营方发放。会员到期后，上传与扩图会回到普通用户的限制，不会删除已有作品。
-        </p>
-      </div>
-
-      <!-- 兑换 -->
-      <div class="redeem">
-        <div class="uc-subhead">
-          <span>兑换通行证</span>
-          <span class="mono">REDEEM</span>
-        </div>
-        <form class="redeem-form" @submit.prevent="onRedeem">
-          <label class="uc-label" for="uc-vip-code">兑换码 / CODE</label>
-          <div class="redeem-row">
-            <input
-              id="uc-vip-code"
-              v-model="vipCode"
-              class="uc-field redeem-input"
-              type="text"
-              inputmode="text"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="输入兑换码"
-              :maxlength="32"
-              :disabled="redeeming"
-            />
-            <button
-              type="submit"
-              class="uc-btn uc-btn--solid"
-              :disabled="redeeming || !vipCode.trim()"
-            >
-              {{ redeeming ? '兑换中…' : '兑换' }}
-            </button>
-          </div>
-        </form>
-        <p
-          v-if="redeemMessage"
-          class="uc-status"
-          :class="redeemStatus === 'success' ? 'uc-status--ok' : 'uc-status--error'"
-          role="status"
-          aria-live="polite"
+        <button
+          type="submit"
+          class="uc-btn uc-btn--accent vs-focus-ring"
+          :disabled="redeeming || !vipCode.trim()"
         >
-          <CircleCheck v-if="redeemStatus === 'success'" :size="15" :stroke-width="1.7" />
-          <CircleX v-else :size="15" :stroke-width="1.7" />
-          {{ redeemMessage }}
-        </p>
+          {{ redeeming ? '兑换中…' : '兑换' }}
+        </button>
       </div>
-    </div>
+      <p class="uc-hint">兑换码由活动或运营方发放。</p>
+      <p
+        v-if="redeemMessage"
+        class="uc-status"
+        :class="redeemStatus === 'success' ? 'uc-status--ok' : 'uc-status--error'"
+        role="status"
+        aria-live="polite"
+      >
+        <CircleCheck v-if="redeemStatus === 'success'" :size="16" aria-hidden="true" />
+        <CircleX v-else :size="16" aria-hidden="true" />
+        {{ redeemMessage }}
+      </p>
+    </form>
   </RecordSection>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import dayjs from 'dayjs'
-import { CircleCheck, CircleX, Check } from 'lucide-vue-next'
+import { CircleCheck, CircleX, Crown } from 'lucide-vue-next'
 import { exchangeVipUsingPost } from '@/api/userController.ts'
 import { useLoginUserStore } from '@/stores/userLogin.ts'
 import RecordSection from '@/components/user-center/RecordSection.vue'
@@ -137,21 +80,6 @@ const isVip = computed(() => {
 const holderName = computed(
   () => loginUserStore.loginUser?.userName || loginUserStore.loginUser?.userAccount || '未命名',
 )
-const passNumber = computed(() => {
-  const id = loginUserStore.loginUser?.id
-  return id ? String(id).padStart(6, '0') : '000000'
-})
-
-// 通行证底纹：手工排布的同心波纹，纯静态，不随主题变化形状
-const guillocheLines = Array.from({ length: 11 }, (_, i) => {
-  const offset = i * 22 - 110
-  return {
-    id: i,
-    d: `M-40,${120 + offset} C80,${60 + offset} 180,${180 + offset} 300,${120 + offset} S520,${60 + offset} 680,${120 + offset}`,
-  }
-})
-
-const vipPerks = ['无限上传空间', '高清原图下载', 'AI 扩图无限制']
 
 const vipCode = ref('')
 const redeeming = ref(false)
@@ -159,7 +87,7 @@ const redeemMessage = ref('')
 const redeemStatus = ref<'success' | 'error'>('success')
 
 function formatExpire(value?: string) {
-  return value ? dayjs(value).format('YYYY.MM.DD') : ''
+  return value ? dayjs(value).format('YYYY 年 M 月 D 日') : ''
 }
 
 async function onRedeem() {
@@ -172,9 +100,9 @@ async function onRedeem() {
     const result = res.data.data
     if (res.data.code === 0 && result?.status === 'success') {
       redeemStatus.value = 'success'
-      redeemMessage.value = `兑换成功，会员到期 ${formatExpire(result.vipExpireTime)}`
+      redeemMessage.value = `兑换成功，会员有效至 ${formatExpire(result.vipExpireTime)}`
       vipCode.value = ''
-      // 刷新登录态，徽标与到期时间立即反映新权益
+      // 刷新登录态，页头徽标与到期时间立即反映新状态
       await loginUserStore.fetchUserLogin()
     } else if (result?.status === 'already_used') {
       redeemStatus.value = 'error'
@@ -196,268 +124,99 @@ async function onRedeem() {
 </script>
 
 <style scoped>
-/* ============ 通行证 ============ */
-.pass {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 168px;
-  min-height: 224px;
-  border: 1px solid var(--uc-line-strong);
-  background: var(--uc-bg-raised);
-  color: var(--uc-ink);
-  overflow: hidden;
+.vip-card {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-16);
+  padding: var(--vs-space-20) var(--vs-space-24);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-lg);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
 }
 
-.pass-guilloche {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--uc-accent);
-  opacity: 0.14;
-  pointer-events: none;
+.vip-card.is-vip {
+  border-color: color-mix(in oklab, var(--vs-accent) 36%, transparent);
+  background: var(--vs-chip-selected-bg);
+  box-shadow: var(--vs-chip-selected-shadow);
 }
 
-.pass-main {
-  position: relative;
-  z-index: 1;
-  padding: clamp(22px, 3.4vw, 34px);
+.vip-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--vs-radius-md);
+  background-color: var(--vs-raised);
+  color: var(--vs-ink-muted);
+}
+
+.vip-card.is-vip .vip-card__icon {
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
+  box-shadow: var(--vs-cta-shadow);
+}
+
+.vip-card__body {
+  flex: 1;
   min-width: 0;
 }
 
-.pass-kicker {
-  font-size: 9px;
-  letter-spacing: 0.2em;
-}
-
-.pass-status {
-  margin: clamp(16px, 3vh, 26px) 0 0;
-  font-family: var(--uc-serif);
-  font-size: clamp(38px, 5vw, 62px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-}
-
-.pass-holder {
-  margin: 10px 0 0;
-  font-size: 14px;
-  color: var(--uc-ink-2);
-}
-
-.pass-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: clamp(24px, 4vw, 56px);
-  margin-top: clamp(20px, 3vh, 32px);
-  padding-top: 16px;
-  border-top: 1px solid var(--uc-line);
-}
-
-.pass-meta span {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pass-meta b {
-  font-size: 14px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--uc-ink);
-}
-
-.pass-stub {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 16px;
-  border-left: 1px dashed var(--uc-line-strong);
-  background: rgba(244, 241, 234, 0.02);
-}
-
-.pass-stub::before,
-.pass-stub::after {
-  content: '';
-  position: absolute;
-  left: -9px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--uc-bg);
-  border: none;
-}
-
-.pass-stub::before {
-  top: -8px;
-}
-
-.pass-stub::after {
-  bottom: -8px;
-}
-
-.pass-no {
-  font-family: var(--uc-mono);
-  font-size: clamp(16px, 2vw, 22px);
-  line-height: 1;
-  color: var(--uc-ink);
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  letter-spacing: 0.06em;
-}
-
-/* 已开通：唯一使用深色面的对象，颜色仍收在紫色系内 */
-.pass--vip {
-  border-color: transparent;
-  background:
-    radial-gradient(110% 140% at 92% 0%, rgba(183, 162, 255, 0.24) 0%, transparent 58%),
-    linear-gradient(118deg, #120a26 0%, #231044 50%, #3b1d70 100%);
-  color: #fff;
-}
-
-.pass--vip .pass-guilloche {
-  color: rgba(255, 255, 255, 0.55);
-  opacity: 0.28;
-}
-
-.pass--vip .mono {
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.pass--vip .pass-holder {
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.pass--vip .pass-meta {
-  border-top-color: rgba(255, 255, 255, 0.28);
-}
-
-.pass--vip .pass-meta b {
-  color: #fff;
-}
-
-.pass--vip .pass-stub {
-  border-left-color: rgba(255, 255, 255, 0.36);
-  background: rgba(0, 0, 0, 0.16);
-}
-
-.pass--vip .pass-no {
-  color: #fff;
-}
-
-.pass--vip .pass-stub::before,
-.pass--vip .pass-stub::after {
-  background: var(--uc-bg);
-  border-color: transparent;
-}
-
-/* ============ 权益 + 兑换 ============ */
-.member-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
-  gap: clamp(28px, 5vw, 64px);
-  margin-top: clamp(36px, 5vh, 56px);
-}
-
-.perk-list {
+.vip-card__status {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--uc-line);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
 }
 
-.perk-row {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--uc-line);
+.vip-card__meta {
+  margin: 2px 0 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
 }
 
-.perk-no {
-  flex-shrink: 0;
-  font-size: 9px;
-  color: var(--uc-ink-3);
+.vip-card__holder {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.perk-name {
-  flex: 1;
-  font-size: 15px;
-  color: var(--uc-ink);
-}
-
-.perk-check {
-  flex-shrink: 0;
-  color: var(--uc-positive);
+/* 共享层的 `.uc-page .uc-subhead` 会把 margin 收成 0 0 16px，这里用双类名把上间距提回来 */
+.uc-subhead.redeem-heading {
+  margin-top: var(--vs-space-32);
 }
 
 .redeem-form {
-  margin-top: var(--space-2);
+  max-width: 480px;
 }
 
 .redeem-row {
   display: flex;
-  gap: 10px;
-  align-items: stretch;
+  align-items: center;
+  gap: var(--vs-space-12);
 }
 
 .redeem-input {
   flex: 1;
   min-width: 0;
-  font-family: var(--uc-mono);
-  font-size: 14px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
-.redeem-row .uc-btn {
-  flex-shrink: 0;
-  min-height: 46px;
-}
-
-@media (max-width: 900px) {
-  .member-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .pass {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 520px) {
+  .vip-card {
+    padding: var(--vs-space-16);
   }
 
-  .pass-stub {
-    flex-direction: row;
-    align-items: center;
-    border-left: none;
-    border-top: 1px dashed var(--uc-line-strong);
-    padding: 14px 20px;
-  }
-
-  .pass-stub::before,
-  .pass-stub::after {
-    left: auto;
-    top: -9px;
-  }
-
-  .pass-stub::before {
-    left: -8px;
-  }
-
-  .pass-stub::after {
-    right: -8px;
-    bottom: auto;
-  }
-
-  .pass-no {
-    writing-mode: horizontal-tb;
-  }
-
-  .redeem-row {
-    flex-direction: column;
+  .vip-card__holder {
+    display: none;
   }
 }
 </style>

@@ -1,8 +1,6 @@
 <template>
   <RecordSection
-    index="04"
     title="AI 偏好"
-    label="MEMORY"
     lede="你显式设置的偏好始终优先于 AI 从反馈中推断的结论。自动学习默认关闭，开启后才会积累偏好；任何一项都可以随时清除。"
   >
     <!-- 自动学习 -->
@@ -12,83 +10,64 @@
         <p class="uc-hint">
           {{
             autoLearn
-              ? '开启中：AI 会从你的反馈里学习偏好。'
-              : '关闭中：AI 不会记录或学习任何偏好。'
+              ? '已开启：AI 会从你的反馈里学习偏好。'
+              : '已关闭：AI 不会记录或学习任何偏好。'
           }}
         </p>
       </div>
       <button
         type="button"
         role="switch"
-        class="uc-switch"
+        class="uc-switch vs-focus-ring"
         :class="{ 'is-on': autoLearn }"
         :aria-checked="autoLearn"
+        aria-label="自动学习"
         :disabled="toggleLoading"
         @click="onToggleAutoLearn"
       >
-        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-        <span class="mono switch-state">{{ toggleLoading ? '…' : autoLearn ? 'ON' : 'OFF' }}</span>
+        <span class="uc-switch__track" aria-hidden="true"
+          ><span class="uc-switch__thumb"></span
+        ></span>
+        <span>{{ toggleLoading ? '保存中…' : autoLearn ? '已开启' : '已关闭' }}</span>
       </button>
     </div>
 
     <!-- 显式设置 -->
     <div class="uc-subhead explicit-heading">
       <span>显式设置</span>
-      <span class="mono">EXPLICIT</span>
     </div>
 
     <div class="uc-form-row">
-      <label class="uc-label" for="uc-liked-styles">
-        <span>喜欢的风格</span>
-        <span class="mono">LIKED STYLES</span>
-      </label>
-      <a-select
+      <label class="uc-label" for="uc-liked-styles">喜欢的风格</label>
+      <UcTagInput
         id="uc-liked-styles"
-        v-model:value="explicitForm.liked_styles"
-        mode="tags"
-        placeholder="输入并回车添加，例如：水彩、极简"
-        class="uc-tags"
-        :max-tag-count="8"
-        aria-label="喜欢的风格"
+        v-model="explicitForm.liked_styles"
+        placeholder="输入后回车添加，例如：水彩、极简"
       />
     </div>
 
     <div class="uc-form-row">
-      <label class="uc-label" for="uc-disliked-styles">
-        <span>不喜欢的风格</span>
-        <span class="mono">DISLIKED STYLES</span>
-      </label>
-      <a-select
+      <label class="uc-label" for="uc-disliked-styles">不喜欢的风格</label>
+      <UcTagInput
         id="uc-disliked-styles"
-        v-model:value="explicitForm.disliked_styles"
-        mode="tags"
-        placeholder="输入并回车添加，例如：过于写实"
-        class="uc-tags"
-        :max-tag-count="8"
-        aria-label="不喜欢的风格"
+        v-model="explicitForm.disliked_styles"
+        placeholder="输入后回车添加，例如：过于写实"
       />
     </div>
 
     <div class="uc-form-row">
-      <label class="uc-label" for="uc-liked-colors">
-        <span>喜欢的色调</span>
-        <span class="mono">LIKED COLORS</span>
-      </label>
-      <a-select
+      <label class="uc-label" for="uc-liked-colors">喜欢的色调</label>
+      <UcTagInput
         id="uc-liked-colors"
-        v-model:value="explicitForm.liked_colors"
-        mode="tags"
-        placeholder="输入并回车添加，例如：亮色系"
-        class="uc-tags"
-        :max-tag-count="8"
-        aria-label="喜欢的色调"
+        v-model="explicitForm.liked_colors"
+        placeholder="输入后回车添加，例如：亮色系"
       />
     </div>
 
     <div class="uc-form-row">
       <label class="uc-label" for="uc-notes">
         <span>补充说明</span>
-        <span class="mono">{{ explicitForm.notes.length }} / 2000</span>
+        <span class="uc-label__count">{{ explicitForm.notes.length }} / 2000</span>
       </label>
       <textarea
         id="uc-notes"
@@ -101,12 +80,17 @@
     </div>
 
     <div class="uc-actions">
-      <button type="button" class="uc-btn uc-btn--solid" :disabled="saving" @click="doSaveExplicit">
+      <button
+        type="button"
+        class="uc-btn uc-btn--accent vs-focus-ring"
+        :disabled="saving"
+        @click="doSaveExplicit"
+      >
         {{ saving ? '保存中…' : '保存设置' }}
       </button>
       <button
         type="button"
-        class="uc-btn uc-btn--danger"
+        class="uc-btn uc-btn--danger vs-focus-ring"
         :disabled="clearing || confirmingClear"
         @click="askClear"
       >
@@ -120,13 +104,17 @@
         <button
           ref="confirmButton"
           type="button"
-          class="uc-btn uc-btn--danger"
+          class="uc-btn uc-btn--danger vs-focus-ring"
           :disabled="clearing"
           @click="doClear"
         >
           {{ clearing ? '清除中…' : '确认清除' }}
         </button>
-        <button type="button" class="uc-btn uc-btn--quiet" @click="confirmingClear = false">
+        <button
+          type="button"
+          class="uc-btn uc-btn--quiet vs-focus-ring"
+          @click="confirmingClear = false"
+        >
           取消
         </button>
       </div>
@@ -135,12 +123,11 @@
     <!-- 学习产物 -->
     <div class="uc-subhead learned-heading">
       <span>AI 学到的偏好</span>
-      <span class="mono">LEARNED</span>
     </div>
 
     <div v-if="hasLearned" class="learned-block">
       <div v-if="learnedLists.liked_styles.length" class="learned-row">
-        <span class="learned-key mono">喜欢的风格</span>
+        <span class="learned-key">喜欢的风格</span>
         <span class="learned-tags">
           <span v-for="item in learnedLists.liked_styles" :key="`ls-${item}`" class="uc-chip">{{
             item
@@ -148,7 +135,7 @@
         </span>
       </div>
       <div v-if="learnedLists.disliked_styles.length" class="learned-row">
-        <span class="learned-key mono">不喜欢的风格</span>
+        <span class="learned-key">不喜欢的风格</span>
         <span class="learned-tags">
           <span v-for="item in learnedLists.disliked_styles" :key="`ds-${item}`" class="uc-chip">{{
             item
@@ -156,7 +143,7 @@
         </span>
       </div>
       <div v-if="learnedLists.liked_colors.length" class="learned-row">
-        <span class="learned-key mono">喜欢的色调</span>
+        <span class="learned-key">喜欢的色调</span>
         <span class="learned-tags">
           <span v-for="item in learnedLists.liked_colors" :key="`lc-${item}`" class="uc-chip">{{
             item
@@ -188,6 +175,7 @@ import {
   updatePreferenceUsingPost,
 } from '@/api/agentPreferenceController'
 import RecordSection from '@/components/user-center/RecordSection.vue'
+import UcTagInput from '@/components/user-center/UcTagInput.vue'
 
 /** 界面编辑用的显式设置形状（提交时包进 PreferenceUpdateRequest.explicit） */
 interface PreferenceExplicitForm {
@@ -323,152 +311,89 @@ onMounted(loadPreference)
 </script>
 
 <style scoped>
-/* ============ 自动学习 ============ */
 .learn-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-6);
-  padding: var(--space-5) var(--space-5);
-  border: 1px solid var(--uc-line);
-  margin-bottom: clamp(28px, 4vh, 40px);
+  gap: var(--vs-space-16);
+  padding: var(--vs-space-16) var(--vs-space-20);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-lg);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+}
+
+.learn-copy {
+  min-width: 0;
 }
 
 .learn-title {
-  margin: 0 0 4px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--uc-ink);
+  margin: 0;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-medium);
 }
 
 .learn-copy .uc-hint {
-  margin: 0;
+  margin-top: 2px;
 }
 
-.uc-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px;
-  border: none;
-  background: transparent;
-  color: var(--uc-ink-2);
-  cursor: pointer;
+/* 共享层的 `.uc-page .uc-subhead` 会把 margin 收成 0 0 16px，这里用双类名把上间距提回来 */
+.uc-subhead.explicit-heading,
+.uc-subhead.learned-heading {
+  margin-top: var(--vs-space-32);
 }
 
-.switch-track {
-  position: relative;
-  display: block;
-  width: 46px;
-  height: 26px;
-  border: 1px solid var(--uc-line-strong);
-  border-radius: 999px;
-  background: transparent;
-  transition:
-    background var(--transition-base),
-    border-color var(--transition-base);
-}
-
-.switch-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--uc-ink-3);
-  transition:
-    transform 0.24s var(--uc-ease),
-    background var(--transition-base);
-}
-
-.uc-switch.is-on .switch-track {
-  background: var(--uc-accent);
-  border-color: var(--uc-accent);
-}
-
-.uc-switch.is-on .switch-thumb {
-  transform: translateX(20px);
-  background: #0b0716;
-}
-
-.uc-switch.is-on .switch-state {
-  color: var(--uc-accent);
-}
-
-.uc-switch:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-.switch-state {
-  min-width: 26px;
-  font-size: 9px;
-}
-
-/* ============ 显式设置 ============ */
-.explicit-heading {
-  padding-top: var(--space-2);
-}
-
-/* ============ 清除确认 ============ */
 .clear-confirm {
-  margin-top: var(--space-5);
-  padding: var(--space-5);
-  border: 1px solid color-mix(in srgb, var(--uc-danger) 45%, transparent);
+  margin-top: var(--vs-space-16);
+  padding: var(--vs-space-16) var(--vs-space-20);
+  border: 1px solid color-mix(in oklab, var(--vs-danger) 40%, transparent);
+  border-radius: var(--vs-radius-md);
+  background-color: color-mix(in oklab, var(--vs-danger) 8%, transparent);
 }
 
 .clear-confirm p {
-  margin: 0 0 var(--space-4);
-  font-size: 14px;
-  line-height: 1.8;
-  color: var(--uc-ink-2);
-}
-
-/* ============ 学习产物 ============ */
-.learned-heading {
-  padding-top: clamp(32px, 5vh, 48px);
-}
-
-.learned-block {
-  padding: var(--space-4) 0 0;
-  border-top: 1px solid var(--uc-line);
+  margin: 0 0 var(--vs-space-12);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
 }
 
 .learned-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--vs-space-16);
   align-items: baseline;
-  gap: var(--space-4);
-  padding: 10px 0;
-  border-bottom: 1px solid var(--uc-line);
+  padding: var(--vs-space-12) 0;
+  border-bottom: 1px solid var(--vs-rule);
 }
 
 .learned-key {
-  flex: 0 0 110px;
-  font-size: 9px;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
 }
 
 .learned-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--vs-space-8);
 }
 
 .learned-empty {
-  padding: var(--space-4) 0 0;
-  border-top: 1px solid var(--uc-line);
+  margin-top: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 520px) {
   .learn-row {
+    flex-direction: column;
     align-items: flex-start;
-    flex-direction: row;
-    padding: var(--space-4);
   }
 
   .learned-row {
-    flex-direction: column;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vs-space-4);
   }
 }
 </style>

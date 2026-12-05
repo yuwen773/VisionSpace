@@ -87,7 +87,7 @@
             </a-avatar>
           </button>
           <template #overlay>
-            <div class="user-menu">
+            <div class="user-menu vs-glass vs-glass-g2 vs-shadow-2">
               <div class="user-menu__identity">
                 <span class="user-menu__name">{{ loginUserStore.loginUser.userAccount }}</span>
                 <span class="user-menu__role">{{ roleText }}</span>
@@ -226,6 +226,7 @@ import {
   ChevronDown,
   Compass,
   Folder,
+  FolderPlus,
   LogIn,
   LogOut,
   Menu,
@@ -237,6 +238,7 @@ import {
   Sun,
   User,
   UserPlus,
+  Users,
   X,
 } from 'lucide-vue-next'
 import { useLoginUserStore } from '@/stores/userLogin.ts'
@@ -344,14 +346,19 @@ const spaceMenuItems = computed<MenuProps['items']>(() => {
       children: teamSpaceList.value.map((item) => ({
         key: `/space/${item.spaceId}`,
         label: item.space?.spaceName || '未命名空间',
+        icon: () => h(Users, { size: 16 }),
       })),
     })
   }
 
   items.push(
     { type: 'divider' },
-    { key: '/add_space', label: '创建空间' },
-    { key: `/add_space?type=${SPACE_TYPE_ENUM.TEAM}`, label: '创建团队空间' },
+    { key: '/add_space', label: '创建空间', icon: () => h(FolderPlus, { size: 16 }) },
+    {
+      key: `/add_space?type=${SPACE_TYPE_ENUM.TEAM}`,
+      label: '创建团队空间',
+      icon: () => h(UserPlus, { size: 16 }),
+    },
   )
   return items
 })
@@ -376,7 +383,12 @@ const userMenuItems = computed<MenuProps['items']>(() => {
     items.push({ key: '/moderation', label: '内容处置', icon: () => h(ShieldCheck, { size: 16 }) })
   }
   items.push({ type: 'divider' })
-  items.push({ key: 'logout', label: '退出登录', icon: () => h(LogOut, { size: 16 }) })
+  items.push({
+    key: 'logout',
+    label: '退出登录',
+    danger: true,
+    icon: () => h(LogOut, { size: 16 }),
+  })
   return items
 })
 
@@ -470,52 +482,49 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   pointer-events: none;
 }
 
-/* ========== 导航条：G1 轻玻璃，60px 高，圆角 16px ========== */
+/* ========== 导航条：悬浮 G1 轻玻璃胶囊（60px 高，对齐 components/01-core） ========== */
 .app-header__bar {
   pointer-events: auto;
   display: flex;
   align-items: center;
   gap: var(--vs-space-12);
   height: var(--shell-header-bar-height, var(--vs-header-height));
-  max-width: var(--container-2xl, 1400px);
+  max-width: 1392px;
   margin: 0 auto;
-  padding: 0 var(--vs-space-12) 0 var(--vs-space-16);
-  border-radius: var(--vs-radius-lg);
-  /* 玻璃填充本身由 .vs-glass-g1 提供，这里只补一层顶部高光 */
-  box-shadow:
-    var(--vs-shadow-s1),
-    inset 0 1px 0 var(--vs-edge-highlight);
+  padding: 0 14px 0 20px;
+  border-radius: var(--vs-radius-pill);
 }
 
 /* ========== 品牌 ========== */
 .app-header__brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
-  border-radius: var(--vs-radius-sm);
+  border-radius: var(--vs-radius-pill);
   color: var(--vs-ink);
   text-decoration: none;
 }
 
 .app-header__logo {
   display: block;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--vs-radius-sm);
 }
 
 .app-header__wordmark {
   font-size: var(--vs-text-title);
   line-height: var(--vs-leading-title);
   font-weight: var(--vs-weight-semibold);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 /* ========== 主导航 ========== */
 .app-header__nav {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   margin: 0 auto;
 }
 
@@ -523,10 +532,10 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 40px;
-  padding: 0 var(--vs-space-12);
+  height: 36px;
+  padding: 0 var(--vs-space-16);
   border: 0;
-  border-radius: var(--vs-radius-sm);
+  border-radius: var(--vs-radius-pill);
   background: transparent;
   color: var(--vs-ink-muted);
   font-size: var(--vs-text-control);
@@ -536,11 +545,13 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   white-space: nowrap;
   cursor: pointer;
   transition:
+    background var(--vs-duration-state) var(--vs-ease-out),
     background-color var(--vs-duration-state) var(--vs-ease-out),
-    color var(--vs-duration-hover) var(--vs-ease-out);
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out);
 
   &:hover {
-    background: var(--vs-raised);
+    background: var(--vs-chip-bg-hover);
     color: var(--vs-ink);
   }
 
@@ -549,8 +560,10 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   }
 
   &.is-active {
-    background: var(--vs-accent-soft);
-    color: var(--vs-accent);
+    background: var(--vs-chip-selected-bg);
+    color: var(--vs-chip-selected-ink);
+    font-weight: var(--vs-weight-semibold);
+    box-shadow: var(--vs-chip-selected-shadow);
   }
 }
 
@@ -564,7 +577,7 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
 .app-header__actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -576,7 +589,7 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: var(--vs-radius-sm);
+  border-radius: var(--vs-radius-pill);
   background: transparent;
   color: var(--vs-ink-muted);
   cursor: pointer;
@@ -585,7 +598,7 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
     color var(--vs-duration-hover) var(--vs-ease-out);
 
   &:hover {
-    background: var(--vs-raised);
+    background: var(--vs-chip-bg-hover);
     color: var(--vs-ink);
   }
 }
@@ -594,15 +607,16 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   display: inline-flex;
   align-items: center;
   height: 36px;
-  padding: 0 var(--vs-space-12);
-  border-radius: var(--vs-radius-sm);
+  padding: 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-pill);
   color: var(--vs-ink);
   font-size: var(--vs-text-control);
   font-weight: var(--vs-weight-medium);
   text-decoration: none;
+  transition: background-color var(--vs-duration-hover) var(--vs-ease-out);
 
   &:hover {
-    background: var(--vs-raised);
+    background: var(--vs-chip-bg-hover);
   }
 }
 
@@ -610,22 +624,27 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   display: inline-flex;
   align-items: center;
   height: 36px;
-  padding: 0 var(--vs-space-16);
-  border-radius: var(--vs-radius-sm);
-  background: var(--vs-accent);
+  padding: 0 18px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-cta-bg);
+  box-shadow: var(--vs-cta-shadow);
   color: var(--vs-ink-on-accent);
   font-size: var(--vs-text-control);
   font-weight: var(--vs-weight-medium);
   text-decoration: none;
-  transition: background-color var(--vs-duration-hover) var(--vs-ease-out);
+  transition:
+    background var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 
   &:hover {
-    background: var(--vs-accent-hover);
+    background: var(--vs-cta-bg-hover);
     color: var(--vs-ink-on-accent);
+    transform: translateY(-0.5px);
   }
 
   &:active {
     background: var(--vs-accent-pressed);
+    transform: translateY(0.5px);
   }
 }
 
@@ -640,9 +659,10 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
   border-radius: var(--vs-radius-pill);
   background: transparent;
   cursor: pointer;
+  transition: background-color var(--vs-duration-hover) var(--vs-ease-out);
 
   &:hover {
-    background: var(--vs-raised);
+    background: var(--vs-chip-bg-hover);
   }
 }
 
@@ -651,11 +671,18 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
 }
 
 .user-menu {
-  min-width: 200px;
+  min-width: 208px;
   padding: var(--vs-space-8);
-  border-radius: var(--vs-radius-md);
-  background: var(--vs-surface);
-  box-shadow: var(--vs-shadow-s2);
+  border-radius: var(--vs-radius-lg);
+}
+
+.user-menu :deep(.ant-dropdown-menu),
+.user-menu :deep(.ant-menu) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }
 
 .user-menu__identity {
@@ -689,7 +716,7 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
 
 @media (max-width: 767px) {
   .app-header__bar {
-    padding: 0 8px 0 12px;
+    padding: 0 16px 0 16px;
     gap: var(--vs-space-8);
   }
 

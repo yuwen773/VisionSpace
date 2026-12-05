@@ -41,6 +41,23 @@ describe('AgentChatInput 的附件状态机', () => {
       global: { stubs: { ImagePreview: true } },
     })
 
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    '保留输入法确认时的草稿，普通 Enter 只发送一次 (%j)',
+    async (composition) => {
+      const wrapper = mountInput()
+      const textarea = wrapper.get('textarea')
+      await textarea.setValue('中文草稿')
+
+      await textarea.trigger('keydown', { key: 'Enter', ...composition })
+      await textarea.trigger('keydown', { key: 'Enter', shiftKey: true })
+      expect(wrapper.emitted('send')).toBeUndefined()
+      expect(textarea.element.value).toBe('中文草稿')
+
+      await textarea.trigger('keydown', { key: 'Enter' })
+      expect(wrapper.emitted('send')).toEqual([['中文草稿', []]])
+    },
+  )
+
   it('选完文件立即逐张上传，并显示完成状态', async () => {
     const wrapper = mountInput()
     await selectFiles(wrapper, [pngFile()])
