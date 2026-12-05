@@ -91,6 +91,8 @@ Multi-layered architecture with cross-cutting managers:
 
 **Theme system:** CSS custom properties in `design-tokens.css` and `design-tokens-ziyan.css`. Switched at runtime by `useTheme` composable changing `<html>` class. Lucide icons auto-adapt via `currentColor`.
 
+**App shell:** `components/GlobalHeader.vue` + `components/layout/GlobalBottomNav.vue` render inside `layout/BasicLayout.vue`, which owns the `--shell-header-*` / `--shell-bottom-nav-space` size contract. Pages read those variables for fixed offsets (e.g. LandingPage's progress rail) instead of hard-coding header heights; see `docs/design/ds3/vds32-shell.md`.
+
 ### Database
 
 - PostgreSQL 18. Schema is created only by Flyway (`src/main/resources/db/migration`, baseline `V1__baseline.sql`); the app never runs DDL at startup (`spring.flyway.enabled=false`). Two roles: `vision_migrator` (DDL/owner) and `vision_app` (DML only) — applications and tests always connect as `vision_app`.
