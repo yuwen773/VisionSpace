@@ -29,6 +29,8 @@ application-prod.yml
 !/docs/design/ds3/evidence/*.png
 !/docs/design/ds3/evidence/vds31/
 !/docs/design/ds3/evidence/vds31/*.png
+!/docs/design/ds3/evidence/vds32/
+!/docs/design/ds3/evidence/vds32/*.png
 !/docs/design/ds3/references/
 !/docs/design/ds3/references/*/
 !/docs/design/ds3/references/*/*.png
