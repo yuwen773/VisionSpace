@@ -121,3 +121,8 @@ __pycache__/
 
 # VDS-33 dev mock 的本地图片缓存（由 frontend/scripts/cache-vds33-images.mjs 生成）
 frontend/.vds33-images/
+
+# 本地 agent 工具目录与锁文件（非项目资产，不入库）
+/.agents/
+/.workbuddy/
+/skills-lock.json

@@ -23,7 +23,7 @@
 `target/asset-color-calibration.json`，记录标签/规则哈希、逐项分数及真实素材验证状态。
 
 2026-11-08 项目负责人在查看人工核对材料后回复“确认可以”，确认全部 12 个合成样本的建议分类。标签状态已改为 **CONFIRMED**，分类及标定/独立验证分组保持不变。此确认仅覆盖合成颜色标签，不表示真实素材效果已验收。
-人工确认入口：[离线色卡页](../fixtures/asset-color-review.html)、[确认表及记录](../../to-questionnaire-54-asset-colors.md)。标定报告记录更新后的标签哈希与不变的规则哈希。
+人工确认入口：[离线色卡页](../fixtures/asset-color-review.html)、[确认表及记录](../fixtures/asset-color-questionnaire-54.md)。标定报告记录更新后的标签哈希与不变的规则哈希。
 确认后已重跑 `python -I scripts/calibrate-asset-colors.py`：`humanAcceptance=CONFIRMED`，独立验证 6/6 匹配；阈值不变。标签 SHA-256 为 `0c1577b230f63065b33bacb74dcff768c561f0892f7bc456f9ad23f52fd0f9e7`。
 测试规则 `blue-purple-synthetic-v1` 使用蓝/紫双锚点与阈值 `0.7265004584445067`，阈值等号在 HTTP 用例中实际覆盖。
 生产默认不启用颜色规则。经标签确认、标定及评估后，可将规则放入受控配置文件，并设置
