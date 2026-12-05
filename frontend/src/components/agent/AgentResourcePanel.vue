@@ -39,7 +39,6 @@
     <!-- Tab 内容 -->
     <div class="panel-body">
       <AssetBoardEditor
-        v-if="assetResults.length"
         :results="assetResults"
         :privacy-epoch="privacyEpoch"
         :thread-id="threadId"

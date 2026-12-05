@@ -19,7 +19,7 @@
 - `frontend/src/components/agent/LeftSidebar.vue`：会话导航改为 DS3 令牌，去掉品牌循环动效；分组按原始时间戳计算。
 - `frontend/src/components/agent/AgentChatInput.vue`：输入区改为「正文在上、工具条在下」的 G2 玻璃卡（参考稿构图），保留附件、拖拽、粘贴、草稿隔离、发送/停止互斥。
 - `frontend/src/components/agent/AgentMessageList.vue`：欢迎态、提示卡、打字指示、回到底部按钮统一令牌。
-- `frontend/src/components/agent/AgentResourcePanel.vue`：素材面板改为浮动玻璃卡；标题「素材」，图片/链接分段 Tab；空素材时不再显示候选板编辑器。
+- `frontend/src/components/agent/AgentResourcePanel.vue`：素材面板改为浮动玻璃卡；标题「素材」，图片/链接分段 Tab；保持候选板编辑器常驻挂载以支持 `?board=` / `?task=` 恢复与跨会话草稿保留。
 - `frontend/src/components/agent/message/UserMessage.vue`：用户气泡改为 G2 玻璃，去掉霓虹描边与左侧光条。
 - `frontend/src/components/agent/message/AssistantMessage.vue`：助手回复不套气泡；生成结果改为 1–4 张结果网格（正文内重复图片不再二次渲染）；补点赞按钮的 `aria-label` 与 `aria-pressed`。
 - `frontend/src/components/agent/settings/`（`SettingsModal.vue`、`McpServicePanel.vue`、`McpServerForm.vue`）：已按 DS3 令牌补齐双主题与移动端适配，移除「用户偏好 · 待开发」假入口并改为跳转 `/user/center#preference`。

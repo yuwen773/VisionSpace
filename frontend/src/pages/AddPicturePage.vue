@@ -23,7 +23,7 @@
           <div class="ap-title-group">
             <h1 class="ap-title">{{ isEdit ? '编辑作品' : '上传作品' }}</h1>
             <div class="ap-meta-pills">
-              <span class="ap-pill ap-pill--accent">
+              <span class="ap-pill ap-pill--accent header-space">
                 <Folder :size="13" aria-hidden="true" />
                 <span>{{ spaceName || '公开图库' }}</span>
               </span>
