@@ -27,7 +27,7 @@
     "ant-design-vue": "^4.2.6",
     "axios": "^1.21.0",
     "dayjs": "^1.11.20",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "echarts": "^6.1.0",
     "file-saver": "^2.0.5",
     "highlight.js": "^11.9.0",
@@ -46,7 +46,9 @@
   "overrides": {
     "@umijs/openapi": {
       "mockjs": "npm:better-mock@0.3.7"
-    }
+    },
+    "cross-spawn": "7.1.0",
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@tsconfig/node22": "22.0.0",
