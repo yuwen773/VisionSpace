@@ -13,7 +13,9 @@
 # 退出码：0 通过；1 断言失败；2 BLOCKED_ENV。
 [CmdletBinding()]
 param(
-    [switch]$SkipInstall
+    [switch]$SkipInstall,
+    [switch]$SkipFrontendBuild,
+    [string]$BackendJar
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -79,8 +81,11 @@ try {
             npm ci --no-audit --no-fund *> (Join-Path $runDir 'npm-ci.log')
             if ($LASTEXITCODE -ne 0) { throw 'frontend dependency install failed' }
         }
-        npm run build-only *> (Join-Path $runDir 'frontend-build.log')
-        if ($LASTEXITCODE -ne 0) { throw 'frontend build failed' }
+        if (-not $SkipFrontendBuild) {
+            npm run build-only *> (Join-Path $runDir 'frontend-build.log')
+            if ($LASTEXITCODE -ne 0) { throw 'frontend build failed' }
+        }
+        if (-not (Test-Path -LiteralPath 'dist/index.html' -PathType Leaf)) { throw 'frontend build output missing' }
     } finally { Pop-Location }
     $certPath = Join-Path $runDir 'entry.crt'
     $keyPath = Join-Path $runDir 'entry.key'
@@ -98,18 +103,23 @@ try {
     $results['isolation'] = 'PASS'
 
     Write-Host "== backend jar =="
-    Push-Location $repo
-    try {
-        mvn -B --no-transfer-progress -DskipTests clean package *> (Join-Path $runDir 'mvn-package.log')
-        if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath (Join-Path $runDir 'mvn-package.log') -SimpleMatch 'BUILD SUCCESS')) {
-            throw 'backend build failed or Maven did not execute'
-        }
-    } finally { Pop-Location }
+    if (-not $BackendJar) {
+        # 构建必须锚定仓库根：脚本可能从任意工作目录被调用。
+        Push-Location $repo
+        try {
+            mvn -B --no-transfer-progress -DskipTests clean package *> (Join-Path $runDir 'mvn-package.log')
+            if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath (Join-Path $runDir 'mvn-package.log') -SimpleMatch 'BUILD SUCCESS')) {
+                throw 'backend build failed or Maven did not execute'
+            }
+        } finally { Pop-Location }
+        $BackendJar = Join-Path $repo 'target/vision-space-0.0.1-SNAPSHOT.jar'
+    }
+    if (-not (Test-Path -LiteralPath $BackendJar -PathType Leaf)) { throw 'backend JAR missing' }
     $backendPort = Free-Port
     $backendArgs = @(
         '-Duser.timezone=UTC',
         '-Xmx256m', '-Xms128m',
-        '-jar', (Join-Path $repo 'target/vision-space-0.0.1-SNAPSHOT.jar'),
+        '-jar', $BackendJar,
         '--spring.profiles.active=browser',
         "--spring.config.additional-location=file:$(Join-Path $repo 'e2e/application-browser.yml')",
         "--server.port=$backendPort",

@@ -14,7 +14,7 @@
 # 用法：
 #   pwsh.exe -NoLogo -NoProfile -File scripts/collab-verification/collab-dual-instance.ps1
 [CmdletBinding()]
-param()
+param([string]$BackendJar)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
@@ -81,14 +81,17 @@ try {
     Write-Host "   postgres=$postgresPort redis=$redisPort"
 
     Write-Host "== [2/6] package backend jar =="
-    Push-Location $repo
-    & mvn -B --no-transfer-progress -DskipTests package *> (Join-Path $runDir 'package.log')
-    if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath (Join-Path $runDir 'package.log') -SimpleMatch 'BUILD SUCCESS')) {
-        throw 'mvn package failed or Maven did not execute; see package.log'
+    if (-not $BackendJar) {
+        Push-Location $repo
+        try {
+            & mvn -B --no-transfer-progress -DskipTests package *> (Join-Path $runDir 'package.log')
+            if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath (Join-Path $runDir 'package.log') -SimpleMatch 'BUILD SUCCESS')) {
+                throw 'mvn package failed or Maven did not execute; see package.log'
+            }
+            $BackendJar = Join-Path $repo 'target/vision-space-0.0.1-SNAPSHOT.jar'
+        } finally { Pop-Location }
     }
-    $jar = Get-ChildItem (Join-Path $repo 'target/*.jar') | Where-Object { $_.Name -notmatch '\.original\.jar$' } | Select-Object -First 1
-    if (-not $jar) { throw 'no jar produced' }
-    Pop-Location
+    if (-not (Test-Path -LiteralPath $BackendJar -PathType Leaf)) { throw 'backend JAR missing' }
 
     Write-Host "== [3/6] start two backend instances =="
     $portA = Free-Port; $portB = Free-Port
@@ -121,7 +124,7 @@ spring:
     $commonArgs = @(
         # 验收实例内存占用收敛：协作验收不需要大堆，两实例 + PostgreSQL + Redis 同机并存
         '-Duser.timezone=UTC', '-Xmx256m', '-Xms128m',
-        '-jar', $jar.FullName,
+        '-jar', $BackendJar,
         "--server.port=$portA",
         # 不用 local profile（它依赖 gitignore 的本地配置文件），占位密钥走命令行
         '--spring.profiles.active=default',

@@ -71,6 +71,10 @@ class PublishEvidenceTest(unittest.TestCase):
             (source / "summary.json").write_text(json.dumps({
                 "head": "a" * 40,
                 "results": {"frontend-build": "FAIL"},
+                "gateDurationsMs": {
+                    "frontend-build": 1250,
+                    "backend": 9000,
+                },
                 "gateFailures": {
                     "frontend-build": "scripts/tests/test-postgres-persistence.ps1 exited 1",
                     "backend": "credential=leaked-value",
@@ -79,6 +83,7 @@ class PublishEvidenceTest(unittest.TestCase):
             result = subprocess.run([sys.executable, "-I", "scripts/publish-evidence.py", str(source), str(output)], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             summary = json.loads((output / "summary.json").read_text())
+            self.assertEqual(summary["gateDurationsMs"], {"frontend-build": 1250})
             self.assertEqual(summary["gateFailures"], {"frontend-build": "scripts/tests/test-postgres-persistence.ps1 exited 1"})
             self.assertNotIn("leaked-value", (output / "summary.json").read_text())
 

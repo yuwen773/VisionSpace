@@ -33,9 +33,7 @@ jobs:
       - name: Isolated PostgreSQL, Redis, HTTP regressions and frontend checks
         shell: pwsh
         run: |
-          npm ci --prefix frontend --no-audit --no-fund
-          node frontend/node_modules/playwright-core/cli.js install --with-deps chromium
-          ./scripts/acceptance.ps1 *> "$env:RUNNER_TEMP/srf-acceptance.raw.log"
+          ./scripts/acceptance.ps1 -InstallChromium *> "$env:RUNNER_TEMP/srf-acceptance.raw.log"
           $gateExit = $LASTEXITCODE
           Write-Host "acceptance exit: $gateExit"
           exit $gateExit

@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param(
     # Skip `npm ci` when the worktree already has node_modules.
-    [switch]$SkipInstall
+    [switch]$SkipInstall,
+    [switch]$SkipFrontendBuild,
+    [string]$BackendJar
 )
 
 # 浏览器真实链路验收（工单 32 / 原 30.4）。
@@ -111,8 +113,11 @@ try {
             npm ci --no-audit --no-fund *> (Join-Path $runDir 'npm-ci.log')
             if ($LASTEXITCODE -ne 0) { throw 'frontend dependency install failed' }
         }
-        npm run build-only *> (Join-Path $runDir 'frontend-build.log')
-        if ($LASTEXITCODE -ne 0) { throw 'frontend build failed' }
+        if (-not $SkipFrontendBuild) {
+            npm run build-only *> (Join-Path $runDir 'frontend-build.log')
+            if ($LASTEXITCODE -ne 0) { throw 'frontend build failed' }
+        }
+        if (-not (Test-Path -LiteralPath 'dist/index.html' -PathType Leaf)) { throw 'frontend build output missing' }
         $playwrightCheck = node -e "import('playwright-core').then(()=>process.exit(0)).catch(()=>process.exit(3))" 2>&1
         if ($LASTEXITCODE -ne 0) { throw 'BLOCKED_ENV: playwright-core is not installed; run npm i -D playwright-core' }
     } finally { Pop-Location }
@@ -145,16 +150,20 @@ try {
     $results['isolation'] = 'PASS'
 
     # 后端在随机端口启动，数据源与 Redis 指向本轮实例。
-    # 可执行 jar 由本轮构建产生，避免使用其他分支遗留的 target/ 产物。
-    Push-Location $repo
-    try {
-        mvn -B --no-transfer-progress -DskipTests clean package *> (Join-Path $runDir 'mvn-package.log')
-        if ($LASTEXITCODE -ne 0) { throw 'backend build failed' }
-    } finally { Pop-Location }
+    if (-not $BackendJar) {
+        # 构建必须锚定仓库根：脚本可能从任意工作目录被调用。
+        Push-Location $repo
+        try {
+            mvn -B --no-transfer-progress -DskipTests clean package *> (Join-Path $runDir 'mvn-package.log')
+            if ($LASTEXITCODE -ne 0) { throw 'backend build failed' }
+        } finally { Pop-Location }
+        $BackendJar = Join-Path $repo 'target/vision-space-0.0.1-SNAPSHOT.jar'
+    }
+    if (-not (Test-Path -LiteralPath $BackendJar -PathType Leaf)) { throw 'backend JAR missing' }
     $backendPort = Free-Port
     $backendArgs = @(
         '-Duser.timezone=UTC',
-        '-jar', (Join-Path $repo 'target/vision-space-0.0.1-SNAPSHOT.jar'),
+        '-jar', $BackendJar,
         '--spring.profiles.active=browser',
         "--spring.config.additional-location=file:$(Join-Path $repo 'e2e/application-browser.yml')",
         "--server.port=$backendPort"

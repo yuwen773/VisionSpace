@@ -7,6 +7,10 @@ on:
   merge_group:
   workflow_dispatch:
 
+concurrency:
+  group: srf-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -18,6 +22,8 @@ jobs:
     uses: ./.github/workflows/acceptance.yml
   container:
     uses: ./.github/workflows/container-verification.yml
+    with:
+      shared-regressions-in-acceptance: true
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -34,10 +40,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend --no-audit --no-fund
-      - run: node frontend/node_modules/playwright-core/cli.js install --with-deps chromium
+      - run: node frontend/node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
       - name: HTTPS, dual-instance collaboration, UI and diagram DOM/network matrix
         shell: pwsh
-        run: ./scripts/srf-browser.ps1
+        run: ./scripts/srf-browser.ps1 -SkipInstall
       - name: Project safe browser outcomes
         if: always()
         run: |

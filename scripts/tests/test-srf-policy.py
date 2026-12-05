@@ -28,6 +28,30 @@ class PolicyTest(unittest.TestCase):
         discovered = {path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts/tests").glob("test-*.ps1")}
         self.assertEqual(discovered, wired)
 
+    def test_container_delegates_shared_regressions_to_required_acceptance(self):
+        srf = (ROOT / ".github/workflows/srf.yml").read_text(encoding="utf-8")
+        container = (ROOT / ".github/workflows/container-verification.yml").read_text(encoding="utf-8")
+        self.assertIn("shared-regressions-in-acceptance: true", srf)
+        guarded = set(re.findall(
+            r"if: \$\{\{ !inputs\.shared-regressions-in-acceptance \}\}\n"
+            r"\s+shell: pwsh\n\s+run: \./(scripts/tests/test-[a-zA-Z0-9_-]+\.ps1)",
+            container,
+        ))
+        self.assertEqual(guarded, {
+            "scripts/tests/test-postgres-init.ps1",
+            "scripts/tests/test-container-verification.ps1",
+        })
+        self.assertLessEqual(guarded, {entry["path"] for entry in POLICY["runnerTests"]})
+
+    def test_acceptance_prepares_browser_dependencies_before_backend_tests(self):
+        workflow = (ROOT / ".github/workflows/acceptance.yml").read_text(encoding="utf-8")
+        acceptance = (ROOT / "scripts/acceptance.ps1").read_text(encoding="utf-8")
+        self.assertIn("./scripts/acceptance.ps1 -InstallChromium", workflow)
+        backend = acceptance.index("Run-Gate 'backend'")
+        self.assertLess(acceptance.index("Run-Gate 'frontend-install'"), backend)
+        self.assertLess(acceptance.index("Run-Gate 'chromium-install'"), backend)
+        self.assertEqual(acceptance.count("npm ci "), 1)
+
     def test_artifact_selection_cannot_mix_workflow_attempts(self):
         workflows = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / ".github/workflows").glob("*.yml"))
         names = re.findall(r"^\s+name: (srf-.+)$", workflows, re.M)

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$InstallChromium)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -20,6 +20,7 @@ $runId = if ($env:VS_SRF_RUN_ID) { $env:VS_SRF_RUN_ID } else { $nonce }
 $dockerResources = [ordered]@{ containers = @(); volumes = @() }
 $database = "vs_acceptance_$nonce"
 $results = [ordered]@{}
+$durationsMs = [ordered]@{}
 # 每个失败关卡的“为什么”。只记结构化原因（脚本路径 + 退出码这类），
 # 不记日志正文：日志里可能有 Cookie、SQL 参数与请求体。
 # 没有它，CI 上只会看到一个红灯状态码，无法定位是哪一步、哪条规则挂的。
@@ -58,6 +59,7 @@ function Get-AcceptancePython {
 function Run-Gate([string]$Name, [scriptblock]$Command) {
     Write-Host "Running $Name"
     $log = Join-Path $runDir "$Name.log"
+    $timer = [Diagnostics.Stopwatch]::StartNew()
     try {
         & $Command *> $log
         if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE" }
@@ -77,6 +79,8 @@ function Run-Gate([string]$Name, [scriptblock]$Command) {
         if ($reason.Length -gt 200) { $reason = $reason.Substring(0, 200) }
         if ($reason) { $failures[$Name] = $reason }
         Get-Content -LiteralPath $log -Tail 25 | Write-Host
+    } finally {
+        $durationsMs[$Name] = $timer.ElapsedMilliseconds
     }
 }
 
@@ -99,13 +103,12 @@ try {
         & $python -I (Join-Path $PSScriptRoot 'tests/verify-secret-scan.py')
         if ($LASTEXITCODE -ne 0) { throw "verify-secret-scan exited $LASTEXITCODE" }
         foreach ($test in Get-ChildItem (Join-Path $PSScriptRoot 'tests/test-*.py')) {
+            if ($test.Name -eq 'test-pg-test-coverage-map.py') { continue }
             & $python -I $test.FullName
             if ($LASTEXITCODE -ne 0) { throw "$($test.Name) exited $LASTEXITCODE" }
         }
     }
-    # §5.8 的覆盖对照计数要进 summary。runner-tests 里的那次通配执行只留退出码，
-    # 证据看不出「退役几个、新增几个」，也就判断不了是不是靠净删除换绿；
-    # 这里再跑一次（纯文件扫描，秒级），把计数落成 JSON 供 summary 引用。
+    # §5.8 的覆盖对照单独执行一次，退出码与计数都进入本轮证据。
     Run-Gate 'test-coverage-map' {
         $python = Get-AcceptancePython
         & $python -I (Join-Path $PSScriptRoot 'tests/test-pg-test-coverage-map.py') `
@@ -114,7 +117,19 @@ try {
     }
     # 候选内容脱敏扫描：只记录文件:行号:规则名，不输出命中内容。
     Run-Gate 'secret-scan' { & pwsh -NoLogo -NoProfile -File (Join-Path $PSScriptRoot 'secret-scan.ps1') }
+    # HttpPictureContentAuthTest uses Playwright during the backend Maven suite.
+    Run-Gate 'frontend-install' { npm ci --prefix frontend --no-audit --no-fund }
+    if ($InstallChromium -and $results['frontend-install'] -eq 'PASS') {
+        Run-Gate 'chromium-install' {
+            $installArgs = @('install', '--only-shell', 'chromium')
+            if ($IsLinux) { $installArgs += '--with-deps' }
+            node frontend/node_modules/playwright-core/cli.js @installArgs
+        }
+    }
     try {
+        if ($results['frontend-install'] -ne 'PASS' -or ($InstallChromium -and $results['chromium-install'] -ne 'PASS')) {
+            throw 'BLOCKED_ENV: the backend browser test requires installed frontend and Chromium dependencies.'
+        }
         # 隔离服务全部走 Docker：postgres:18.7 + redis:7.2.4。
         # PostgreSQL 18 起数据目录版本化（PGDATA=/var/lib/postgresql/18/docker），
         # 卷必须挂到 /var/lib/postgresql；旧路径 /var/lib/postgresql/data 已不存在。
@@ -276,7 +291,6 @@ psql --no-psqlrc -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$ACCEP
     }
     Push-Location (Join-Path $repo 'frontend')
     try {
-        Run-Gate 'frontend-install' { npm ci --no-audit --no-fund }
         if ($results['frontend-install'] -eq 'PASS') {
             Run-Gate 'frontend-lint' { npm run lint:check }
             Run-Gate 'frontend-format' { npm run format:check }
@@ -404,6 +418,7 @@ psql --no-psqlrc -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$ACCEP
         infrastructure = 'docker'
         docker = $dockerResources
         results = $results
+        gateDurationsMs = $durationsMs
         gateFailures = $failures
         testCoverage = $testCoverage
         logs = $runDir
