@@ -575,6 +575,27 @@ body.admin-mode .ant-pagination-total-text {
   font-size: 12px;
 }
 
+/* G0 纸面隔离：清除全局 antd 主题里挂载的玻璃模糊，避免穿透到后台浮层与控件 */
+body.admin-mode .ant-btn-default,
+body.admin-mode .ant-input,
+body.admin-mode .ant-input-affix-wrapper,
+body.admin-mode .ant-input-password,
+body.admin-mode .ant-select-selector,
+body.admin-mode .ant-select-dropdown,
+body.admin-mode .ant-picker-panel-container,
+body.admin-mode .ant-modal-content,
+body.admin-mode .ant-drawer-content,
+body.admin-mode .ant-dropdown-menu,
+body.admin-mode .ant-menu-submenu-popup,
+body.admin-mode .ant-popover-inner,
+body.admin-mode .ant-tooltip-inner,
+body.admin-mode .ant-message-notice-content,
+body.admin-mode .ant-notification-notice,
+body.admin-mode .ant-alert {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 /* 浮层 */
 body.admin-mode .ant-modal-content {
   padding: 0;

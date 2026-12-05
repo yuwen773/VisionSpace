@@ -9,12 +9,14 @@
     >
       <div class="ap-uploader-empty">
         <span class="ap-uploader-mark" :class="{ 'is-loading': loading }" aria-hidden="true">
-          <LoadingOutlined v-if="loading" class="animate-spin" />
-          <Camera v-else :size="30" :stroke-width="1.3" />
+          <LoadingOutlined v-if="loading" class="ap-spin" />
+          <UploadCloud v-else :size="28" :stroke-width="1.6" />
         </span>
-        <span class="ap-uploader-main">{{ loading ? '正在上传' : '拖入图片，或点击选择' }}</span>
-        <span class="ap-uploader-sub aw-mono">
-          {{ loading ? 'UPLOADING — 请稍候' : 'JPG / PNG · ≤ 2 MB' }}
+        <span class="ap-uploader-main">{{
+          loading ? '正在上传图片…' : '拖入图片，或点击选择文件'
+        }}</span>
+        <span class="ap-uploader-sub">
+          {{ loading ? '上传完成后即可补充作品信息' : '支持 JPG / PNG 格式，单张不超过 2 MB' }}
         </span>
       </div>
     </a-upload>
@@ -24,7 +26,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
 import { LoadingOutlined } from '@ant-design/icons-vue'
-import { Camera } from 'lucide-vue-next'
+import { UploadCloud } from 'lucide-vue-next'
 import { message } from 'ant-design-vue'
 import type { UploadProps } from 'ant-design-vue'
 import { uploadPictureUsingPost } from '@/api/pictureController.ts'
@@ -40,8 +42,7 @@ const props = defineProps<Props>()
 
 const loading = ref<boolean>(false)
 
-// 上传图片的操作
-const handleUpload = async ({ file }: any) => {
+const handleUpload = async ({ file }: { file: File }) => {
   loading.value = true
   try {
     const params: API.PictureUploadRequest = props.picture ? { id: props.picture.id } : {}
@@ -56,17 +57,18 @@ const handleUpload = async ({ file }: any) => {
     } else {
       message.error(res.data.message || '上传失败')
     }
-  } catch (err: any) {
-    message.error('图片上传失败：' + err.message)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : '未知错误'
+    message.error('图片上传失败：' + msg)
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
-// 上传图片前的校验
 const beforeUpload = (file: NonNullable<UploadProps['fileList']>[number]) => {
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png'
   if (!isJpgOrPng) {
-    message.error('不支持上传该格式文件')
+    message.error('仅支持 JPG / PNG 格式的图片')
   }
   const isLt2M = (file.size ?? 0) / 1024 / 1024 < 2
   if (!isLt2M) {
@@ -87,21 +89,25 @@ const beforeUpload = (file: NonNullable<UploadProps['fileList']>[number]) => {
   width: 100% !important;
   height: 100% !important;
 
-  :deep(.ant-upload-wrapper) {
+  :deep(.ant-upload-wrapper),
+  :deep(.ant-upload-list) {
     width: 100%;
     height: 100%;
   }
 
-  :deep(.ant-upload.ant-upload-select) {
+  :deep(.ant-upload),
+  :deep(.ant-upload.ant-upload-select),
+  :deep(.ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload.ant-upload-select) {
     width: 100% !important;
     height: 100% !important;
-    min-height: clamp(300px, 44vh, 520px);
+    min-height: clamp(280px, 42vh, 460px);
     margin: 0 !important;
+    padding: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
+    box-shadow: none !important;
     overflow: visible;
-    transition: none;
 
     &:hover {
       border: 0 !important;
@@ -117,11 +123,11 @@ const beforeUpload = (file: NonNullable<UploadProps['fileList']>[number]) => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: var(--vs-space-12);
   width: 100%;
   height: 100%;
-  min-height: clamp(300px, 44vh, 520px);
-  padding: 24px;
+  min-height: clamp(280px, 42vh, 460px);
+  padding: var(--vs-space-24);
   text-align: center;
   cursor: pointer;
 }
@@ -130,47 +136,53 @@ const beforeUpload = (file: NonNullable<UploadProps['fileList']>[number]) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 62px;
-  height: 62px;
-  margin-bottom: 4px;
-  border: 1px solid var(--aw-line-2);
-  border-radius: 50%;
-  color: var(--aw-ink-2);
+  width: 64px;
+  height: 64px;
+  border-radius: var(--vs-radius-pill);
+  border: 1px solid var(--vs-chip-border);
+  background: var(--vs-chip-bg);
+  color: var(--vs-accent);
+  box-shadow: var(--vs-chip-shadow);
   transition:
-    color 0.4s var(--aw-ease),
-    border-color 0.4s var(--aw-ease),
-    transform 0.5s var(--aw-ease),
-    background-color 0.4s var(--aw-ease);
+    background-color var(--vs-duration-state) var(--vs-ease-out),
+    border-color var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-state) var(--vs-ease-out);
 }
 
 .ap-uploader:hover .ap-uploader-mark {
-  color: var(--aw-accent);
-  border-color: var(--aw-accent);
-  background: var(--aw-accent-soft);
+  background: var(--vs-accent-soft);
+  border-color: color-mix(in oklab, var(--vs-accent) 36%, transparent);
   transform: translateY(-2px);
 }
 
 .ap-uploader-mark.is-loading {
-  color: var(--aw-accent);
-  border-color: var(--aw-accent);
+  background: var(--vs-accent-soft);
+  border-color: color-mix(in oklab, var(--vs-accent) 40%, transparent);
+}
+
+.ap-spin {
+  font-size: 24px;
 }
 
 .ap-uploader-main {
-  font-family: var(--aw-sans);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--aw-ink);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
 .ap-uploader-sub {
-  color: var(--aw-ink-3);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  color: var(--vs-ink-muted);
 }
 
 @media (max-width: 480px) {
   .ap-uploader-empty,
   .ap-uploader :deep(.ant-upload.ant-upload-select) {
-    min-height: 260px;
+    min-height: 240px;
   }
 }
 </style>

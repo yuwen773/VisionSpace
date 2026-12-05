@@ -1,50 +1,46 @@
 <template>
-  <!-- 底部 -->
   <footer class="global-footer">
-    <!-- 链接网格 -->
-    <div class="footer-grid">
-      <!-- Logo 列 -->
-      <div class="footer-brand">
-        <div class="footer-logo">
-          <img src="@/assets/logo.svg" alt="VisionSpace" />
-          <span class="footer-logo-text text-gradient">VisionSpace</span>
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="/" class="footer-logo vs-focus-ring">
+            <img src="@/assets/logo.svg" alt="" width="28" height="28" />
+            <span class="footer-logo-text">VisionSpace</span>
+          </a>
+          <p class="footer-description">视觉发现与 AI 创作协同空间</p>
         </div>
-        <p class="footer-description">企业级智能协同图片空间</p>
+
+        <div class="footer-section">
+          <h4 class="footer-title">产品</h4>
+          <ul class="footer-links">
+            <li><a href="/" class="vs-focus-ring">主页</a></li>
+            <li><a href="/explore" class="vs-focus-ring">探索图库</a></li>
+            <li><a href="/agent" class="vs-focus-ring">SpaceMind</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-section">
+          <h4 class="footer-title">工作区</h4>
+          <ul class="footer-links">
+            <li><a href="/my_space" class="vs-focus-ring">我的空间</a></li>
+            <li><a href="/add_space" class="vs-focus-ring">创建空间</a></li>
+            <li><a href="/add_picture" class="vs-focus-ring">上传图片</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-section">
+          <h4 class="footer-title">账户</h4>
+          <ul class="footer-links">
+            <li><a href="/user/center" class="vs-focus-ring">用户中心</a></li>
+            <li><a href="/user/login" class="vs-focus-ring">登录</a></li>
+            <li><a href="/user/register" class="vs-focus-ring">注册</a></li>
+          </ul>
+        </div>
       </div>
 
-      <!-- 产品列 -->
-      <div class="footer-section">
-        <h4 class="footer-title">产品</h4>
-        <ul class="footer-links">
-          <li><a href="/">主页</a></li>
-          <li><a href="/add_space">创建空间</a></li>
-          <li><a href="/add_picture">上传图片</a></li>
-        </ul>
+      <div class="footer-bottom">
+        <p>&copy; 2026 VisionSpace · Crafted by 周can &amp; yuwen</p>
       </div>
-
-      <!-- 支持列 -->
-      <div class="footer-section">
-        <h4 class="footer-title">支持</h4>
-        <ul class="footer-links">
-          <li><a href="#">帮助中心</a></li>
-          <li><a href="#">API 文档</a></li>
-          <li><a href="#">联系我们</a></li>
-        </ul>
-      </div>
-
-      <!-- 关于列 -->
-      <div class="footer-section">
-        <h4 class="footer-title">关于</h4>
-        <ul class="footer-links">
-          <li><a href="#">关于我们</a></li>
-          <li><a href="#">隐私政策</a></li>
-          <li><a href="#">服务条款</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="footer-bottom">
-      <p>&copy; 2026 VisionSpace. Made with ❤️ by 周can & yuwen</p>
     </div>
   </footer>
 </template>
@@ -53,164 +49,136 @@
 
 <style lang="less" scoped>
 .global-footer {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  border-top: 1px solid var(--color-border-subtle);
-  padding: var(--space-12) var(--space-6) var(--space-6);
   width: 100%;
+  background: color-mix(in oklab, var(--vs-surface) 76%, var(--vs-canvas));
+  border-top: 1px solid var(--vs-rule);
+  padding: var(--vs-space-40) var(--vs-space-24) var(--vs-space-24);
+  font-family: var(--vs-font-sans);
 }
 
-/* ========== Logo 区域 ========== */
-.footer-brand {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  margin-left: var(--space-10);
+.footer-inner {
+  max-width: 1392px;
+  margin: 0 auto;
 }
 
 .footer-grid {
-  max-width: var(--container-2xl);
-  margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.8fr 1fr 1fr 1fr;
-  gap: var(--space-6) var(--space-5);
-  margin-bottom: var(--space-10);
+  grid-template-columns: 1.8fr repeat(3, minmax(0, 1fr));
+  gap: var(--vs-space-32) var(--vs-space-24);
+  margin-bottom: var(--vs-space-32);
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-space-12);
+}
+
+.footer-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  border-radius: var(--vs-radius-sm);
+  text-decoration: none;
+
+  img {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--vs-radius-sm);
+  }
+}
+
+.footer-logo-text {
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+  letter-spacing: -0.015em;
+  color: var(--vs-ink);
+}
+
+.footer-description {
+  margin: 0;
+  max-width: 280px;
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  color: var(--vs-ink-muted);
 }
 
 .footer-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-}
-
-.footer-logo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-}
-
-.footer-logo img {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-}
-
-.footer-logo-text {
-  font-family: var(--font-brand);
-  font-size: var(--text-3xl);
-  font-weight: var(--font-bold);
-}
-
-.footer-description {
-  font-size: var(--text-lg);
-  color: var(--color-text-tertiary);
-  line-height: var(--leading-relaxed);
+  gap: var(--vs-space-12);
 }
 
 .footer-title {
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-  margin-bottom: var(--space-2);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  margin: 0;
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
+  letter-spacing: 0.04em;
 }
 
 .footer-links {
+  margin: 0;
+  padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
+  gap: var(--vs-space-8);
 
-.footer-links li a {
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-  transition: all var(--transition-fast);
-  display: inline-block;
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    border-radius: var(--vs-radius-xs);
+    font-size: var(--vs-text-body);
+    line-height: var(--vs-leading-body);
+    color: var(--vs-ink-muted);
+    text-decoration: none;
+    transition: color var(--vs-duration-hover) var(--vs-ease-out);
 
-  &:hover {
-    color: var(--color-primary-400);
-    transform: translateX(4px);
+    &:hover {
+      color: var(--vs-accent);
+    }
   }
 }
 
 .footer-bottom {
-  max-width: var(--container-2xl);
-  margin: 0 auto;
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--vs-space-20);
+  border-top: 1px solid var(--vs-rule);
   text-align: center;
 
   p {
-    font-size: var(--text-sm);
-    /* footer 版权是正文信息，不能用 disabled 色（1.8–2.6:1） */
-    color: var(--color-text-tertiary);
     margin: 0;
+    font-size: var(--vs-text-caption);
+    line-height: var(--vs-leading-caption);
+    color: var(--vs-ink-muted);
   }
 }
 
-/* ========== 响应式 ========== */
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .footer-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-6);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--vs-space-24);
   }
 
   .footer-brand {
-    grid-column: span 3;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    margin-bottom: var(--space-4);
-    margin-left: var(--space-10);
-  }
-
-  .footer-logo {
-    margin-right: var(--space-4);
-  }
-
-  .footer-logo img {
-    width: 44px;
-    height: 44px;
-  }
-
-  .footer-logo-text {
-    font-size: var(--text-xl);
-  }
-
-  .footer-description {
-    font-size: var(--text-base);
-  }
-
-  .footer-section {
-    gap: var(--space-5);
-  }
-
-  .footer-title {
-    font-size: var(--text-base);
-    margin-bottom: var(--space-3);
-  }
-
-  .footer-links {
-    gap: var(--space-3);
-  }
-
-  .footer-links li a {
-    font-size: var(--text-sm);
+    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 640px) {
-  .footer-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-3);
-    margin-bottom: var(--space-4);
+  .global-footer {
+    padding: var(--vs-space-24) var(--vs-space-16) var(--vs-space-20);
   }
 
-  .footer-brand {
-    grid-column: span 3;
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--vs-space-20);
+    margin-bottom: var(--vs-space-24);
   }
 }
 </style>

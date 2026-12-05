@@ -1,5 +1,5 @@
 /**
- * VDS-33 视觉验收用的**仅开发环境** Mock 数据。
+ * VDS-33（探索）/ VDS-34（详情）视觉验收用的**仅开发环境** Mock 数据。
  *
  * 为什么需要它：本机 `.env` 仍是 MySQL 时代的配置，与迁移后的 PostgreSQL 部署不匹配，
  * 仓库里也没有可导入的 PG 种子数据。直接起后端只能得到空图库，无法用于视觉验收。
@@ -16,6 +16,64 @@ import { existsSync, readFileSync } from 'node:fs'
 import nodePath from 'node:path'
 
 export const MOCK_ENABLED = process.env.VDS33_MOCK === '1'
+/** 详情页需要登录态才能通过路由守卫；只在显式设置时生效 */
+export const MOCK_LOGIN_ENABLED = MOCK_ENABLED && process.env.VDS34_MOCK_LOGIN === '1'
+/** SpaceMind 演示会话：只给版式截图用，默认关闭 */
+export const MOCK_CHAT_ENABLED = MOCK_ENABLED && process.env.VDS36_MOCK_CHAT === '1'
+/** 个人空间（VDS-37）：只给版式截图用，默认关闭 */
+export const MOCK_SPACE_ENABLED = MOCK_ENABLED && process.env.VDS37_MOCK_SPACE === '1'
+/** 认证页（VDS-38）：只返回业务错误，用来看错误态版式；绝不伪造登录成功 */
+export const MOCK_AUTH_ENABLED = MOCK_ENABLED && process.env.VDS38_MOCK_AUTH === '1'
+/** 用户中心（VDS-39）：登录用户资料、统计、最近上传、空间列表与 AI 偏好；默认关闭 */
+export const MOCK_USER_ENABLED = MOCK_ENABLED && process.env.VDS39_MOCK_USER === '1'
+/** 用户中心（VDS-39）：额外给一个未过期的会员到期时间，用来看 VIP 徽标；默认关闭 */
+export const MOCK_USER_VIP_ENABLED = MOCK_USER_ENABLED && process.env.VDS39_MOCK_VIP === '1'
+/** 团队空间（VDS-40）：两个团队空间、成员与改名 / 角色 / 移除；默认关闭 */
+export const MOCK_TEAM_ENABLED = MOCK_ENABLED && process.env.VDS40_MOCK_TEAM === '1'
+const MOCK_SPACE_ID = 9001
+const MOCK_SPACE_SIZE = 240_000
+
+const mockClock = (offsetMinutes: number) => {
+  const d = new Date(Date.now() - offsetMinutes * 60000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
+const DEMO_SESSION = {
+  sessionId: 'vds36-demo',
+  title: '未来感视觉作品',
+  lastMessage: '好的，为你生成以下 4 张图像：',
+  messageCount: 2,
+  summaryContent: null,
+  createdTime: mockClock(30),
+  updatedTime: mockClock(2),
+}
+
+const DEMO_MESSAGES = [
+  {
+    id: 1,
+    role: 'USER',
+    subType: null,
+    content: '基于这张图片的色彩和质感，生成一组具有未来感的视觉作品。',
+    isSummary: false,
+    createdTime: mockClock(6),
+  },
+  {
+    id: 2,
+    role: 'ASSISTANT',
+    subType: null,
+    content: [
+      '好的，为你生成以下 4 张图像：',
+      '',
+      '![未来感视觉 1](/vds33-mock/img/vds33-a3.jpg)',
+      '![未来感视觉 2](/vds33-mock/img/vds33-a9.jpg)',
+      '![未来感视觉 3](/vds33-mock/img/vds33-a14.jpg)',
+      '![未来感视觉 4](/vds33-mock/img/vds33-a21.jpg)',
+    ].join('\n'),
+    isSummary: false,
+    createdTime: mockClock(5),
+  },
+]
 
 interface MockPicture {
   id: number
@@ -362,6 +420,377 @@ function toRecord(picture: MockPicture) {
 }
 
 /**
+ * mock 的服务端主色：真实环境由后端聚类得出，这里按缓存图的实际画面取色，
+ * 避免详情页色板首色与画面无关。取值由 `scripts/derive-vds34-main-colors.mjs`
+ * 用与页面相同的分桶算法算出；换图后重跑该脚本。
+ */
+const MAIN_COLORS: Record<string, string> = {
+  'vds33-a1': '#ddd7e3',
+  'vds33-a2': '#2c2c2c',
+  'vds33-a3': '#cad5db',
+  'vds33-a4': '#030402',
+  'vds33-a5': '#060b09',
+  'vds33-a6': '#fefefd',
+  'vds33-a7': '#7699a6',
+  'vds33-a8': '#e0ebf1',
+  'vds33-a9': '#182b46',
+  'vds33-a10': '#565a6b',
+  'vds33-a11': '#d2dce7',
+  'vds33-a12': '#06080a',
+  'vds33-a13': '#b6b9a8',
+  'vds33-a14': '#010101',
+  'vds33-a15': '#c8c8c8',
+  'vds33-a16': '#e7faed',
+  'vds33-a17': '#37363a',
+  'vds33-a18': '#29211d',
+  'vds33-a19': '#b8a9a7',
+  'vds33-a20': '#f8f4f5',
+  'vds33-a21': '#673617',
+  'vds33-a22': '#372d26',
+  'vds33-a23': '#b7b6b6',
+  'vds33-a24': '#151617',
+  'vds33-a25': '#031429',
+  'vds33-a26': '#797975',
+  'vds33-a27': '#f7f7f8',
+  'vds33-a28': '#484848',
+  'vds33-a29': '#19120a',
+  'vds33-a30': '#e2e4ab',
+}
+
+/** 个人空间演示：固定 18 件作品，容量与件数都和返回数据一致 */
+const MOCK_SPACE_PICTURES = GALLERY.slice(0, 18)
+const MOCK_SPACE = {
+  id: MOCK_SPACE_ID,
+  spaceName: '我的空间',
+  spaceType: 0,
+  spaceLevel: 0,
+  maxSize: 100 * 1024 * 1024,
+  maxCount: 200,
+  totalSize: MOCK_SPACE_PICTURES.length * MOCK_SPACE_SIZE,
+  totalCount: MOCK_SPACE_PICTURES.length,
+  status: 0,
+  userId: '1',
+  createTime: '2026-09-01T08:00:00.000Z',
+  editTime: '2026-11-30T08:00:00.000Z',
+  permissionList: [
+    'spaceUser:manage',
+    'picture:view',
+    'picture:upload',
+    'picture:edit',
+    'picture:delete',
+  ],
+}
+
+const toSpaceRecord = (picture: MockPicture) => ({
+  ...toRecord(picture),
+  spaceId: MOCK_SPACE_ID,
+})
+
+// ---------- 用户中心（VDS-39） ----------
+const MOCK_TEAM_SPACE_ID = 9002
+const MOCK_EMPTY_SPACE_ID = 9003
+
+/** 登录用户：资料取自 mock 文案，createTime 固定；头像指向已缓存的图 */
+const createInitialUser = () => ({
+  id: '1',
+  userName: '林深',
+  userAccount: 'linshen',
+  userAvatar: imageUrl(GALLERY[0]),
+  userProfile: '喜欢在清晨和傍晚拍照，偏爱自然光与建筑。',
+  userRole: 'user',
+  createTime: '2024-05-18T08:00:00.000Z',
+  vipExpireTime: MOCK_USER_VIP_ENABLED ? '2027-06-30T08:00:00.000Z' : null,
+})
+
+const MOCK_USER = createInitialUser()
+
+/** 用户自己的作品：前 18 件在个人空间，其余在团队空间；统计与列表都从这里算 */
+const MOCK_USER_PICTURES = GALLERY.map((picture, index) => ({
+  ...toRecord(picture),
+  spaceId: index < 18 ? MOCK_SPACE_ID : MOCK_TEAM_SPACE_ID,
+}))
+
+const MOCK_USER_SPACES = [
+  {
+    ...MOCK_SPACE,
+    id: MOCK_SPACE_ID,
+    spaceName: '我的空间',
+    spaceType: 0,
+    maxSize: 100 * 1024 * 1024,
+    maxCount: 200,
+    totalCount: 18,
+    totalSize: 18 * MOCK_SPACE_SIZE,
+  },
+  {
+    ...MOCK_SPACE,
+    id: MOCK_TEAM_SPACE_ID,
+    spaceName: '工作室',
+    spaceType: 1,
+    maxSize: 500 * 1024 * 1024,
+    maxCount: 1000,
+    totalCount: 12,
+    totalSize: 12 * MOCK_SPACE_SIZE,
+  },
+  {
+    ...MOCK_SPACE,
+    id: MOCK_EMPTY_SPACE_ID,
+    spaceName: '旅行素材',
+    spaceType: 0,
+    maxSize: 100 * 1024 * 1024,
+    maxCount: 200,
+    totalCount: 0,
+    totalSize: 0,
+  },
+]
+
+// ---------- 团队空间（VDS-40） ----------
+const MOCK_TEAM_TWO_ID = 9004
+
+type MockTeamMember = {
+  id: number
+  spaceId: number
+  userId: string
+  spaceRole: string
+  createTime: string
+  user: {
+    id: string
+    userName: string
+    userAccount: string
+    userAvatar: string
+  }
+}
+
+const createInitialTeamSpaces = () => [
+  {
+    ...MOCK_SPACE,
+    id: MOCK_TEAM_SPACE_ID,
+    spaceName: '工作室',
+    spaceType: 1,
+    maxSize: 500 * 1024 * 1024,
+    maxCount: 1000,
+    totalCount: 12,
+    totalSize: 12 * MOCK_SPACE_SIZE,
+    createTime: '2026-03-12T09:20:00.000Z',
+    editTime: '2026-11-28T09:20:00.000Z',
+    user: { id: '1', userName: '林深', userAccount: 'linshen' },
+  },
+  {
+    ...MOCK_SPACE,
+    id: MOCK_TEAM_TWO_ID,
+    spaceName: '品牌视觉组',
+    spaceType: 1,
+    maxSize: 500 * 1024 * 1024,
+    maxCount: 1000,
+    totalCount: 6,
+    totalSize: 6 * MOCK_SPACE_SIZE,
+    createTime: '2026-05-08T02:40:00.000Z',
+    editTime: '2026-11-20T02:40:00.000Z',
+    user: { id: '1', userName: '林深', userAccount: 'linshen' },
+  },
+]
+
+const mockTeamSpaces = createInitialTeamSpaces()
+
+const createInitialTeamMembers = (): MockTeamMember[] => [
+  {
+    id: 9101,
+    spaceId: MOCK_TEAM_SPACE_ID,
+    userId: '1',
+    spaceRole: 'admin',
+    createTime: '2026-03-12T09:20:00.000Z',
+    user: { id: '1', userName: '林深', userAccount: 'linshen', userAvatar: imageUrl(GALLERY[0]) },
+  },
+  {
+    id: 9102,
+    spaceId: MOCK_TEAM_SPACE_ID,
+    userId: '2',
+    spaceRole: 'editor',
+    createTime: '2026-03-14T06:10:00.000Z',
+    user: { id: '2', userName: '白鹭', userAccount: 'bailu', userAvatar: imageUrl(GALLERY[3]) },
+  },
+  {
+    id: 9103,
+    spaceId: MOCK_TEAM_SPACE_ID,
+    userId: '3',
+    spaceRole: 'editor',
+    createTime: '2026-04-02T11:05:00.000Z',
+    user: { id: '3', userName: '陈屿', userAccount: 'chenyu', userAvatar: imageUrl(GALLERY[6]) },
+  },
+  {
+    id: 9104,
+    spaceId: MOCK_TEAM_SPACE_ID,
+    userId: '4',
+    spaceRole: 'viewer',
+    createTime: '2026-05-19T03:30:00.000Z',
+    user: { id: '4', userName: '周栎', userAccount: 'zhouli', userAvatar: imageUrl(GALLERY[9]) },
+  },
+  {
+    id: 9105,
+    spaceId: MOCK_TEAM_SPACE_ID,
+    userId: '5',
+    spaceRole: 'viewer',
+    createTime: '2026-06-07T08:45:00.000Z',
+    // 没有头像的成员，用来验证首字母兜底
+    user: { id: '5', userName: '何岸', userAccount: 'hean', userAvatar: '' },
+  },
+  {
+    id: 9106,
+    spaceId: MOCK_TEAM_SPACE_ID,
+    userId: '6',
+    spaceRole: 'viewer',
+    createTime: '2026-07-22T10:15:00.000Z',
+    user: { id: '6', userName: '苏禾', userAccount: 'suhe', userAvatar: imageUrl(GALLERY[12]) },
+  },
+  {
+    id: 9201,
+    spaceId: MOCK_TEAM_TWO_ID,
+    userId: '1',
+    spaceRole: 'admin',
+    createTime: '2026-05-08T02:40:00.000Z',
+    user: { id: '1', userName: '林深', userAccount: 'linshen', userAvatar: imageUrl(GALLERY[0]) },
+  },
+  {
+    id: 9202,
+    spaceId: MOCK_TEAM_TWO_ID,
+    userId: '7',
+    spaceRole: 'editor',
+    createTime: '2026-05-11T07:00:00.000Z',
+    user: { id: '7', userName: '江迟', userAccount: 'jiangchi', userAvatar: imageUrl(GALLERY[15]) },
+  },
+  {
+    id: 9203,
+    spaceId: MOCK_TEAM_TWO_ID,
+    userId: '8',
+    spaceRole: 'viewer',
+    createTime: '2026-06-30T09:00:00.000Z',
+    user: { id: '8', userName: '许诺', userAccount: 'xunuo', userAvatar: imageUrl(GALLERY[18]) },
+  },
+]
+
+const mockTeamMembers = createInitialTeamMembers()
+
+/** 团队空间的作品：9002 取后 12 件，9004 取后 6 件；列表接口按 spaceId 取对应子集 */
+const teamPicturesOf = (spaceId: number): MockPicture[] => {
+  if (spaceId === MOCK_TEAM_SPACE_ID) return GALLERY.slice(18, 30)
+  if (spaceId === MOCK_TEAM_TWO_ID) return GALLERY.slice(24, 30)
+  return []
+}
+
+const MOCK_SPACE_LEVELS = ['普通版', '专业版', '旗舰版'].map((text, value) => {
+  const maxCount = 100 * 10 ** value
+  return { text, value, maxCount, maxSize: maxCount * 1024 * 1024 }
+})
+
+const mockCounts = (keys: string[]) => {
+  const counts = new Map<string, number>()
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1)
+  return [...counts.entries()]
+}
+
+const mockPeriod = (timestamp: string, dimension?: string) => {
+  if (dimension === 'month') return timestamp.slice(0, 7)
+  const day = timestamp.slice(0, 10)
+  if (dimension !== 'week') return day
+  const thursday = new Date(`${day}T00:00:00Z`)
+  thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7))
+  const year = thursday.getUTCFullYear()
+  const week = Math.ceil(((thursday.getTime() - Date.UTC(year, 0, 1)) / 86_400_000 + 1) / 7)
+  return `${year}-${String(week).padStart(2, '0')}`
+}
+
+const mockSpaceAnalysis = (endpoint: string, space: typeof MOCK_SPACE, timeDimension?: string) => {
+  const pictures = space.id === MOCK_SPACE_ID ? MOCK_SPACE_PICTURES : teamPicturesOf(space.id)
+  switch (endpoint) {
+    case 'usage':
+      return {
+        usedSize: space.totalSize,
+        maxSize: space.maxSize,
+        usedCount: space.totalCount,
+        maxCount: space.maxCount,
+        sizeUsageRatio: (space.totalSize * 100) / space.maxSize,
+        countUsageRatio: (space.totalCount * 100) / space.maxCount,
+      }
+    case 'category':
+      return mockCounts(pictures.map((picture) => picture.category)).map(([category, count]) => ({
+        category,
+        count,
+        totalSize: count * MOCK_SPACE_SIZE,
+      }))
+    case 'tag':
+      return mockCounts(pictures.flatMap((picture) => picture.tags))
+        .sort((a, b) => b[1] - a[1])
+        .map(([tag, count]) => ({ tag, count }))
+    case 'size':
+      // Every fixture picture has the same size in toRecord.
+      return [
+        { sizeRange: '<100KB', count: 0 },
+        { sizeRange: '100KB-500KB', count: pictures.length },
+        { sizeRange: '500KB-1MB', count: 0 },
+        { sizeRange: '>1MB', count: 0 },
+      ]
+    case 'user':
+      return mockCounts(
+        pictures.map((picture) => mockPeriod(toRecord(picture).createTime, timeDimension)),
+      )
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([period, count]) => ({ period, count }))
+    default:
+      return undefined
+  }
+}
+
+/** AI 偏好：写操作在 mock 里真的改这份状态，刷新后保持 */ const createInitialPreference = () => ({
+  autoLearn: true,
+  explicit: {
+    liked_styles: ['水彩', '极简'],
+    disliked_styles: [] as string[],
+    liked_colors: ['亮色系'],
+    notes: '整体偏亮，避免暗色调。',
+  },
+  learned: {
+    liked_styles: ['自然光'],
+    disliked_styles: [] as string[],
+    liked_colors: [] as string[],
+  },
+  feedbackHistory: [{ id: 'fb-1', signal: 'like', target: 'vds33-a3' }],
+})
+
+const mockPreference = createInitialPreference()
+
+const mockPreferenceView = () => ({
+  autoLearn: mockPreference.autoLearn,
+  explicit: { ...mockPreference.explicit },
+  learned: { ...mockPreference.learned },
+  feedbackHistory: [...mockPreference.feedbackHistory],
+  preferenceVersion: 1,
+  dataEpoch: 1,
+})
+
+/** 详情接口比列表多出的字段：作者、主色、体积与行为计数 */
+function toDetail(picture: MockPicture) {
+  return {
+    ...toRecord(picture),
+    previewUrl: imageUrl(picture),
+    picColor: MAIN_COLORS[picture.seed] ?? '',
+    picScale: Number((picture.picWidth / picture.picHeight).toFixed(4)),
+    userId: '1',
+    spaceId: null,
+    user: {
+      id: '1',
+      userName: '林深',
+      userAccount: 'linshen',
+      userAvatar: '',
+    },
+    permissionList: [],
+    viewCount: 128,
+    likeCount: 12,
+    collectCount: 0,
+    downloadCount: 7,
+    shareCount: 3,
+  }
+}
+
+/**
  * 推荐流：同一类型的分页顺序固定，换页只是往后取。
  * hot / quality 用固定优先级，latest 按 id 倒序，random 按页轮转（同一页稳定）。
  */
@@ -442,6 +871,30 @@ export function vds33MockPlugin(): Plugin {
           return
         }
 
+        // 只给本地自检用：把用户中心 mock 状态复位，截图与交互脚本可以反复跑
+        if (path === '/vds33-mock/reset-user' && req.method === 'POST') {
+          Object.assign(MOCK_USER, createInitialUser())
+          Object.assign(mockPreference, createInitialPreference())
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(JSON.stringify({ code: 0, message: 'ok', data: true }))
+          return
+        }
+
+        // 团队空间自检复位：改名、角色、移除都会改内存状态
+        if (path === '/vds33-mock/reset-team' && req.method === 'POST') {
+          mockTeamSpaces.splice(0, mockTeamSpaces.length, ...createInitialTeamSpaces())
+          mockTeamMembers.splice(0, mockTeamMembers.length, ...createInitialTeamMembers())
+          const listed = MOCK_USER_SPACES.find((space) => space.id === MOCK_TEAM_SPACE_ID)
+          if (listed) listed.spaceName = '工作室'
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(JSON.stringify({ code: 0, message: 'ok', data: true }))
+          return
+        }
+
         if (!path.startsWith('/api/')) return next()
 
         const send = (body: unknown) => {
@@ -474,11 +927,182 @@ export function vds33MockPlugin(): Plugin {
           return
         }
 
+        // 详情页（VDS-34）：列表里的作品都有详情；不存在的标识按真实后端返回业务码
+        if (path === '/api/picture/get/vo' && req.method === 'GET') {
+          const id = Number(url.searchParams.get('id'))
+          const found = GALLERY.find((picture) => picture.id === id)
+          if (!found) {
+            send({ code: 40400, message: '图片不存在', data: null })
+            return
+          }
+          send({ code: 0, message: 'ok', data: toDetail(found) })
+          return
+        }
+
         if (path === '/api/picture/tag_category' && req.method === 'GET') {
           send({
             code: 0,
             message: 'ok',
             data: { categoryList: CATEGORY_LIST, tagList: TAG_LIST },
+          })
+          return
+        }
+
+        // 个人空间（VDS-37）与团队空间（VDS-40）：详情、空间内作品与按颜色搜图
+        if (
+          path === '/api/space/get/vo' &&
+          req.method === 'GET' &&
+          (MOCK_SPACE_ENABLED || MOCK_TEAM_ENABLED)
+        ) {
+          const id = Number(url.searchParams.get('id'))
+          const team = MOCK_TEAM_ENABLED
+            ? mockTeamSpaces.find((space) => space.id === id)
+            : undefined
+          if (team) {
+            send({ code: 0, message: 'ok', data: team })
+            return
+          }
+          if (MOCK_SPACE_ENABLED && id === MOCK_SPACE_ID) {
+            send({ code: 0, message: 'ok', data: MOCK_SPACE })
+            return
+          }
+          send({ code: 40400, message: '空间不存在', data: null })
+          return
+        }
+
+        if (path === '/api/picture/search/color' && req.method === 'POST' && MOCK_SPACE_ENABLED) {
+          void readBody(req).then(() => {
+            // 颜色相似度不在 mock 里计算：给一份固定的子集，只验证版式与筛选状态
+            const records = MOCK_SPACE_PICTURES.filter((_, index) => index % 3 === 0).map(
+              toSpaceRecord,
+            )
+            send({ code: 0, message: 'ok', data: records })
+          })
+          return
+        }
+
+        if (path === '/api/space/list/level' && req.method === 'GET' && MOCK_SPACE_ENABLED) {
+          send({ code: 0, message: 'ok', data: MOCK_SPACE_LEVELS })
+          return
+        }
+
+        if (
+          path.startsWith('/api/space/analyze/') &&
+          req.method === 'POST' &&
+          (MOCK_SPACE_ENABLED || MOCK_TEAM_ENABLED)
+        ) {
+          void readBody(req).then((raw) => {
+            try {
+              const { spaceId, timeDimension, queryAll, queryPublic } = JSON.parse(raw || '{}')
+              if (queryAll || queryPublic || path.endsWith('/rank')) {
+                send({ code: 40101, message: '无权限', data: null })
+                return
+              }
+              const id = Number(spaceId)
+              const space =
+                MOCK_SPACE_ENABLED && id === MOCK_SPACE_ID
+                  ? MOCK_SPACE
+                  : MOCK_TEAM_ENABLED
+                    ? mockTeamSpaces.find((team) => team.id === id)
+                    : undefined
+              if (!space) {
+                send({ code: 40400, message: '空间不存在', data: null })
+                return
+              }
+              const data = mockSpaceAnalysis(path.split('/').at(-1) ?? '', space, timeDimension)
+              send(
+                data === undefined
+                  ? { code: 40000, message: '不支持的分析类型', data: null }
+                  : { code: 0, message: 'ok', data },
+              )
+            } catch {
+              send({ code: 40000, message: '请求参数错误', data: null })
+            }
+          })
+          return
+        }
+
+        // 团队空间（VDS-40）：成员列表 / 我的团队 / 角色调整 / 移除成员
+        const teamSpaceUserRoute = [
+          '/api/spaceUser/list',
+          '/api/spaceUser/list/my',
+          '/api/spaceUser/edit',
+          '/api/spaceUser/delete',
+        ].includes(path)
+
+        if (MOCK_TEAM_ENABLED && teamSpaceUserRoute && req.method === 'POST') {
+          void readBody(req).then((raw) => {
+            let body: { id?: number; spaceId?: number; spaceRole?: string } = {}
+            try {
+              body = raw ? JSON.parse(raw) : {}
+            } catch {
+              body = {}
+            }
+            if (path === '/api/spaceUser/list') {
+              const rows = mockTeamMembers.filter(
+                (member) => member.spaceId === Number(body.spaceId),
+              )
+              send({ code: 0, message: 'ok', data: rows })
+              return
+            }
+            if (path === '/api/spaceUser/list/my') {
+              const rows = mockTeamMembers
+                .filter((member) => member.userId === '1')
+                .map((member) => ({
+                  ...member,
+                  space: mockTeamSpaces.find((space) => space.id === member.spaceId),
+                }))
+              send({ code: 0, message: 'ok', data: rows })
+              return
+            }
+            if (path === '/api/spaceUser/edit') {
+              const member = mockTeamMembers.find((item) => item.id === Number(body.id))
+              if (!member) {
+                send({ code: 40400, message: '成员不存在', data: null })
+                return
+              }
+              if (!['viewer', 'editor', 'admin'].includes(body.spaceRole ?? '')) {
+                send({ code: 40000, message: '空间角色不合法', data: null })
+                return
+              }
+              member.spaceRole = body.spaceRole as string
+              send({ code: 0, message: 'ok', data: true })
+              return
+            }
+            const index = mockTeamMembers.findIndex((item) => item.id === Number(body.id))
+            if (index < 0) {
+              send({ code: 40400, message: '成员不存在', data: null })
+              return
+            }
+            mockTeamMembers.splice(index, 1)
+            send({ code: 0, message: 'ok', data: true })
+          })
+          return
+        }
+
+        // 团队改名：同时改用户中心空间列表里的同一条，切页后名字保持一致
+        if (MOCK_TEAM_ENABLED && path === '/api/space/edit' && req.method === 'POST') {
+          void readBody(req).then((raw) => {
+            let body: { id?: number; spaceName?: string } = {}
+            try {
+              body = raw ? JSON.parse(raw) : {}
+            } catch {
+              body = {}
+            }
+            const target = mockTeamSpaces.find((space) => space.id === Number(body.id))
+            const name = (body.spaceName ?? '').trim()
+            if (!target) {
+              send({ code: 40400, message: '空间不存在', data: null })
+              return
+            }
+            if (!name || name.length > 30) {
+              send({ code: 40000, message: '空间名称长度必须在 1 到 30 之间', data: null })
+              return
+            }
+            target.spaceName = name
+            const listed = MOCK_USER_SPACES.find((space) => space.id === target.id)
+            if (listed) listed.spaceName = name
+            send({ code: 0, message: 'ok', data: true })
           })
           return
         }
@@ -489,7 +1113,11 @@ export function vds33MockPlugin(): Plugin {
               current?: number
               pageSize?: number
               searchText?: string
+              name?: string
               category?: string
+              spaceId?: number
+              sortField?: string
+              sortOrder?: string
             } = {}
             try {
               query = raw ? JSON.parse(raw) : {}
@@ -498,6 +1126,49 @@ export function vds33MockPlugin(): Plugin {
             }
             const current = Math.max(1, Number(query.current) || 1)
             const pageSize = Math.max(1, Number(query.pageSize) || 24)
+            if (pageSize > 30) {
+              send({ code: 40000, message: '请求参数错误', data: null })
+              return
+            }
+
+            const requestedSpaceId = Number(query.spaceId)
+            const spacePictures =
+              MOCK_SPACE_ENABLED && requestedSpaceId === MOCK_SPACE_ID
+                ? MOCK_SPACE_PICTURES
+                : MOCK_TEAM_ENABLED
+                  ? teamPicturesOf(requestedSpaceId)
+                  : []
+
+            if (spacePictures.length) {
+              const keyword = (query.name ?? query.searchText ?? '').trim().toLowerCase()
+              const rows = spacePictures.filter((picture) => {
+                if (query.category && picture.category !== query.category) return false
+                if (!keyword) return true
+                return `${picture.name} ${picture.introduction} ${picture.tags.join(' ')}`
+                  .toLowerCase()
+                  .includes(keyword)
+              })
+              if (query.sortField === 'name') {
+                rows.sort((a, b) => a.name.localeCompare(b.name, 'zh'))
+              } else {
+                // createTime 随 id 增大而变早：id 升序 = 最近上传
+                rows.sort((a, b) => (query.sortOrder === 'ascend' ? b.id - a.id : a.id - b.id))
+              }
+              send({
+                code: 0,
+                message: 'ok',
+                data: {
+                  records: rows
+                    .slice((current - 1) * pageSize, current * pageSize)
+                    .map((picture) => ({ ...toRecord(picture), spaceId: requestedSpaceId })),
+                  total: rows.length,
+                  current,
+                  size: pageSize,
+                },
+              })
+              return
+            }
+
             const keyword = (query.searchText ?? '').trim().toLowerCase()
             const filtered = GALLERY.filter((picture) => {
               if (query.category && picture.category !== query.category) return false
@@ -520,9 +1191,202 @@ export function vds33MockPlugin(): Plugin {
           return
         }
 
-        // 未登录状态与真实后端一致：HTTP 200 + 业务码 40100，不伪造登录态
+        // 认证页（VDS-38）：登录与注册都只回业务错误，文案取自后端真实校验
+        if (path === '/api/user/login' && req.method === 'POST' && MOCK_AUTH_ENABLED) {
+          void readBody(req).then(() => send({ code: 40000, message: '用户密码错误', data: null }))
+          return
+        }
+
+        if (path === '/api/user/register' && req.method === 'POST' && MOCK_AUTH_ENABLED) {
+          void readBody(req).then(() => send({ code: 40000, message: '账号重复', data: null }))
+          return
+        }
+
+        // 用户中心（VDS-39）：资料、统计、最近上传、空间列表与 AI 偏好
+        if (MOCK_USER_ENABLED && path === '/api/user/picture/stats' && req.method === 'GET') {
+          const uploadCount = MOCK_USER_PICTURES.length
+          const reviewPassCount = uploadCount - 3
+          send({
+            code: 0,
+            message: 'ok',
+            data: {
+              uploadCount,
+              reviewPassCount,
+              reviewPassRate: Number(((reviewPassCount * 100) / uploadCount).toFixed(2)),
+              // 后端该字段恒为 0（收藏列表暂无实现），页面不展示
+              likeCount: 0,
+            },
+          })
+          return
+        }
+
+        if (MOCK_USER_ENABLED && path === '/api/user/picture/recent' && req.method === 'GET') {
+          const count = Math.min(50, Math.max(1, Number(url.searchParams.get('count')) || 6))
+          send({ code: 0, message: 'ok', data: MOCK_USER_PICTURES.slice(0, count) })
+          return
+        }
+
+        if (MOCK_USER_ENABLED && path === '/api/space/list/page/vo' && req.method === 'POST') {
+          void readBody(req).then(() =>
+            send({
+              code: 0,
+              message: 'ok',
+              data: {
+                records: MOCK_USER_SPACES,
+                total: MOCK_USER_SPACES.length,
+                current: 1,
+                size: MOCK_USER_SPACES.length,
+              },
+            }),
+          )
+          return
+        }
+
+        if (MOCK_USER_ENABLED && path === '/api/user/update' && req.method === 'POST') {
+          void readBody(req).then((raw) => {
+            try {
+              const body = JSON.parse(raw || '{}') as { userName?: string; userProfile?: string }
+              if (typeof body.userName === 'string') MOCK_USER.userName = body.userName
+              if (typeof body.userProfile === 'string') MOCK_USER.userProfile = body.userProfile
+            } catch {
+              // 保持原值
+            }
+            send({ code: 0, message: 'ok', data: true })
+          })
+          return
+        }
+
+        if (MOCK_USER_ENABLED && path === '/api/user/avatar/upload' && req.method === 'POST') {
+          void readBody(req).then(() => {
+            // 与真实后端一致：上传成功后重新拉登录态就能拿到新头像
+            MOCK_USER.userAvatar = imageUrl(GALLERY[4])
+            send({ code: 0, message: 'ok', data: MOCK_USER.userAvatar })
+          })
+          return
+        }
+
+        if (MOCK_USER_ENABLED && path === '/api/agent/preference' && req.method === 'GET') {
+          send({ code: 0, message: 'ok', data: mockPreferenceView() })
+          return
+        }
+
+        if (
+          MOCK_USER_ENABLED &&
+          path === '/api/agent/preference/auto-learn' &&
+          req.method === 'POST'
+        ) {
+          void readBody(req).then((raw) => {
+            try {
+              const body = JSON.parse(raw || '{}') as { enabled?: boolean }
+              mockPreference.autoLearn = Boolean(body.enabled)
+            } catch {
+              // 保持原值
+            }
+            send({ code: 0, message: 'ok', data: mockPreferenceView() })
+          })
+          return
+        }
+
+        if (MOCK_USER_ENABLED && path === '/api/agent/preference/update' && req.method === 'POST') {
+          void readBody(req).then((raw) => {
+            try {
+              const body = JSON.parse(raw || '{}') as {
+                explicit?: Record<string, unknown>
+              }
+              const explicit = body.explicit ?? {}
+              const asList = (value: unknown) =>
+                Array.isArray(value) ? value.map(String) : ([] as string[])
+              mockPreference.explicit = {
+                liked_styles: asList(explicit['liked_styles']),
+                disliked_styles: asList(explicit['disliked_styles']),
+                liked_colors: asList(explicit['liked_colors']),
+                notes: typeof explicit['notes'] === 'string' ? explicit['notes'] : '',
+              }
+            } catch {
+              // 保持原值
+            }
+            send({ code: 0, message: 'ok', data: mockPreferenceView() })
+          })
+          return
+        }
+
+        if (MOCK_USER_ENABLED && path === '/api/agent/preference/clear' && req.method === 'POST') {
+          mockPreference.autoLearn = false
+          mockPreference.explicit = {
+            liked_styles: [],
+            disliked_styles: [],
+            liked_colors: [],
+            notes: '',
+          }
+          mockPreference.learned = { liked_styles: [], disliked_styles: [], liked_colors: [] }
+          mockPreference.feedbackHistory = []
+          send({ code: 0, message: 'ok', data: mockPreferenceView() })
+          return
+        }
+
+        // 未登录状态与真实后端一致：HTTP 200 + 业务码 40100，不伪造登录态。
+        // 详情页（VDS-34）被路由守卫要求登录，只有显式设置 VDS34_MOCK_LOGIN=1 时
+        // 才返回一个 mock 用户，用于在登录态下看详情页版式；默认仍是匿名。
         if (path === '/api/user/get/login' && req.method === 'GET') {
+          if (MOCK_USER_ENABLED) {
+            send({ code: 0, message: 'ok', data: { ...MOCK_USER } })
+            return
+          }
+          if (MOCK_LOGIN_ENABLED) {
+            send({
+              code: 0,
+              message: 'ok',
+              data: {
+                id: '1',
+                userName: '林深',
+                userAccount: 'linshen',
+                userAvatar: '',
+                userRole: 'user',
+              },
+            })
+            return
+          }
           send({ code: 40100, message: '未登录', data: null })
+          return
+        }
+
+        // mock 登录态没有真实会话，页头查团队空间会被真实后端拒绝（403），
+        // 报错与页面无关但会污染控制台；登录态下直接给空列表
+        if (path === '/api/spaceUser/list/my' && req.method === 'POST' && MOCK_LOGIN_ENABLED) {
+          void readBody(req).then(() => send({ code: 0, message: 'ok', data: [] }))
+          return
+        }
+
+        // 我的空间列表同理：mock 会话在真实后端没有空间数据，给空分页
+        if (path === '/api/space/list/page/vo' && req.method === 'POST' && MOCK_LOGIN_ENABLED) {
+          void readBody(req).then(() =>
+            send({
+              code: 0,
+              message: 'ok',
+              data: { records: [], total: 0, current: 1, size: 10 },
+            }),
+          )
+          return
+        }
+
+        // SpaceMind 演示会话（VDS-36）：只用于版式截图，生成结果仍走真实图片缓存。
+        // 未显式打开 VDS36_MOCK_CHAT=1 时不生效，正常开发仍打真实接口。
+        if (MOCK_CHAT_ENABLED && path === '/api/agent/sessions' && req.method === 'GET') {
+          send({ code: 0, message: 'ok', data: [DEMO_SESSION] })
+          return
+        }
+
+        if (MOCK_CHAT_ENABLED && path.startsWith('/api/agent/history/') && req.method === 'GET') {
+          send({
+            code: 0,
+            message: 'ok',
+            data: { messages: DEMO_MESSAGES, hasMore: false, nextCursor: null },
+          })
+          return
+        }
+
+        if (MOCK_CHAT_ENABLED && path.startsWith('/api/agent/recovery/') && req.method === 'GET') {
+          send({ code: 0, message: 'ok', data: null })
           return
         }
 

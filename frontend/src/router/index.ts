@@ -1,6 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import BasicLayout from '@/layout/BasicLayout.vue'
-import AdminLayout from '@/layout/AdminLayout.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,7 +19,7 @@ const router = createRouter({
     // 用户端路由（BasicLayout 包裹）
     {
       path: '/',
-      component: BasicLayout,
+      component: () => import('@/layout/BasicLayout.vue'),
       children: [
         {
           path: '',
@@ -33,7 +31,7 @@ const router = createRouter({
           path: 'explore',
           name: 'Explore',
           component: () => import('@/pages/ExplorePage.vue'),
-          meta: { showFooter: true, title: '探索图库' },
+          meta: { fullWidth: true, showFooter: true, title: '探索图库' },
         },
         {
           path: 'add_picture',
@@ -46,19 +44,19 @@ const router = createRouter({
           name: 'PictureDetail',
           component: () => import('@/pages/PictureDetailPage.vue'),
           props: true,
-          meta: { title: '图片详情' },
+          meta: { fullWidth: true, title: '图片详情' },
         },
         {
           path: 'add_space',
           name: 'AddSpace',
           component: () => import('@/pages/user/AddSpacePage.vue'),
-          meta: { title: '创建空间' },
+          meta: { fullWidth: true, title: '创建空间' },
         },
         {
           path: 'my_space',
           name: 'MySpace',
           component: () => import('@/pages/MySpacePage.vue'),
-          meta: { showFooter: true, title: '我的空间' },
+          meta: { fullWidth: true, showFooter: true, title: '我的空间' },
         },
         {
           path: 'space/:id',
@@ -72,14 +70,14 @@ const router = createRouter({
           name: 'SpaceAnalyze',
           component: () => import('@/pages/SpaceAnalyzePage.vue'),
           props: true,
-          meta: { showFooter: true, title: '空间分析' },
+          meta: { fullWidth: true, showFooter: true, title: '空间分析' },
         },
         {
           path: 'spaceUserManage/:spaceId',
           name: 'SpaceUserManage',
           component: () => import('@/pages/admin/SpaceUserManagePage.vue'),
           props: true,
-          meta: { title: '空间成员' },
+          meta: { fullWidth: true, title: '空间成员' },
         },
         {
           path: 'agent',
@@ -98,14 +96,14 @@ const router = createRouter({
           path: 'moderation',
           name: 'Moderation',
           component: () => import('@/pages/moderation/ModerationPage.vue'),
-          meta: { title: '内容处置', requiresAuth: true },
+          meta: { fullWidth: true, title: '内容处置', requiresAuth: true },
         },
       ],
     },
     // 管理端路由（AdminLayout 包裹）
     {
       path: '/admin',
-      component: AdminLayout,
+      component: () => import('@/layout/AdminLayout.vue'),
       redirect: '/admin/dashboard',
       children: [
         {

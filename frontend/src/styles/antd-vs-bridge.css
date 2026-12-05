@@ -8,293 +8,564 @@
  * - 真正生效的是组件级 CSS 覆盖。本文件就是那层覆盖，取值全部来自 --vs-*，
  *   两套主题共用同一份语义，不再各写一套色值。
  *
+ * 管理端隔离（surfaces.md Admin 契约）：
+ * - 管理端（AdminLayout 挂载 `body.admin-mode`）采用独立的 G0 扁平纸面体系（admin-theme.css），
+ *   不机械移植玻璃与大圆角。本文件所有规则统一限定在 `body:not(.admin-mode)` 下，
+ *   避免此处的 `!important` 玻璃/圆角规则穿透并污染后台浮层、下拉与按钮。
+ *
  * 为什么仍然不引入 ConfigProvider：
  * 实测需要对齐的是浮层与表单的表面、文字、边界与焦点；用组件级覆盖可以不改变
- * antd 其余行为（尺寸、动画、虚拟滚动、无障碍语义），风险面最小。等后续页面迁移
- * （VDS-33..36）确实需要全量 token 换装时，再按测量结论决定是否引入 ConfigProvider。
+ * antd 其余行为（尺寸、动画、虚拟滚动、无障碍语义），风险面最小。
  *
  * 为什么用 !important：
  * antd 的运行时样式在 <head> 里晚于静态 CSS 注入，同特异性下静态规则会输。
  * 这里只对"必须压过运行时默认值"的属性使用 !important，并逐条注释原因。
  */
 
-/* ========== 浮层：表面 / 文字 / 边界 / 阴影 ========== */
+/* ========== 浮层：G2 磨砂玻璃 / 光学边缘 / 紫调漫反射阴影 ========== */
 
-/* Modal：DS3 对话框用 G2 或高不透明度 G0；这里取实体表面 + S3 阴影 */
-.ant-modal .ant-modal-content {
-  background-color: var(--vs-surface) !important; /* 压过运行时注入的白色底色 */
+/* Modal：G2 磨砂玻璃 + 亮白边缘 + S3 阴影 */
+body:not(.admin-mode) .ant-modal .ant-modal-content {
+  background-color: var(--vs-glass-g2-bg) !important; /* 压过运行时注入的白色底色 */
+  -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
   color: var(--vs-ink);
-  border: 1px solid var(--vs-rule);
+  border: 1px solid var(--vs-edge-border);
   border-radius: var(--vs-radius-xl);
-  box-shadow: var(--vs-shadow-s3);
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    0 0 0 1px var(--vs-edge-ring),
+    var(--vs-shadow-s3);
 }
 
-.ant-modal .ant-modal-header,
-.ant-modal .ant-modal-footer {
+body:not(.admin-mode) .ant-modal .ant-modal-header,
+body:not(.admin-mode) .ant-modal .ant-modal-footer {
   background-color: transparent;
   border-color: var(--vs-rule);
 }
 
-.ant-modal .ant-modal-title,
-.ant-modal .ant-modal-confirm-title {
-  color: var(--vs-ink);
+body:not(.admin-mode) .ant-modal .ant-modal-title,
+body:not(.admin-mode) .ant-modal .ant-modal-confirm-title {
+  color: var(--vs-ink) !important;
   font-family: var(--vs-font-sans);
   font-weight: var(--vs-weight-semibold);
 }
 
-.ant-modal .ant-modal-confirm-content,
-.ant-modal .ant-modal-body {
-  color: var(--vs-ink-muted);
+body:not(.admin-mode) .ant-modal .ant-modal-confirm-content,
+body:not(.admin-mode) .ant-modal .ant-modal-body {
+  color: var(--vs-ink-muted) !important;
 }
 
-.ant-modal .ant-modal-close {
-  color: var(--vs-ink-muted);
+body:not(.admin-mode) .ant-modal .ant-modal-close {
+  color: var(--vs-ink-muted) !important;
+  border-radius: var(--vs-radius-pill);
 }
 
-.ant-modal .ant-modal-close:hover {
-  background-color: var(--vs-raised);
-  color: var(--vs-ink);
+body:not(.admin-mode) .ant-modal .ant-modal-close:hover {
+  background-color: var(--vs-raised) !important;
+  color: var(--vs-ink) !important;
 }
 
-/* Drawer */
-.ant-drawer .ant-drawer-content,
-.ant-drawer .ant-drawer-header,
-.ant-drawer .ant-drawer-body,
-.ant-drawer .ant-drawer-footer {
-  background-color: var(--vs-surface) !important;
-  color: var(--vs-ink);
+/* Drawer：G2 磨砂玻璃容器 */
+body:not(.admin-mode) .ant-drawer .ant-drawer-content {
+  background-color: var(--vs-glass-g2-bg) !important;
+  -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  color: var(--vs-ink) !important;
 }
 
-.ant-drawer .ant-drawer-header {
-  border-color: var(--vs-rule);
+body:not(.admin-mode) .ant-drawer .ant-drawer-header,
+body:not(.admin-mode) .ant-drawer .ant-drawer-body,
+body:not(.admin-mode) .ant-drawer .ant-drawer-footer {
+  background-color: transparent !important;
+  color: var(--vs-ink) !important;
 }
 
-.ant-drawer .ant-drawer-title {
-  color: var(--vs-ink);
+body:not(.admin-mode) .ant-drawer .ant-drawer-header {
+  border-color: var(--vs-rule) !important;
+}
+
+body:not(.admin-mode) .ant-drawer .ant-drawer-title {
+  color: var(--vs-ink) !important;
   font-weight: var(--vs-weight-semibold);
 }
 
-.ant-drawer .ant-drawer-close {
-  color: var(--vs-ink-muted);
+body:not(.admin-mode) .ant-drawer .ant-drawer-close {
+  color: var(--vs-ink-muted) !important;
 }
 
-/* Dropdown / Menu */
-.ant-dropdown .ant-dropdown-menu,
-.ant-dropdown-menu-submenu .ant-dropdown-menu {
-  background-color: var(--vs-surface) !important;
-  border: 1px solid var(--vs-rule);
-  border-radius: var(--vs-radius-lg);
-  box-shadow: var(--vs-shadow-s2);
+/* Dropdown / Menu：参考 components/01-core 浮层菜单（G2 磨砂 + 柔边 + S2 阴影）
+ * 必须使用三层选择器 + !important，压过 antd v4 运行时注入的
+ * `.ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item { color: rgba(0,0,0,.88) }`，
+ * 避免深色主题（极光）下黑底黑字导致对比度归零。
+ */
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu,
+body:not(.admin-mode) .ant-dropdown-menu-submenu .ant-dropdown-menu {
+  padding: 6px !important;
+  background-color: var(--vs-glass-g2-bg) !important;
+  -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  border: 1px solid var(--vs-edge-border) !important;
+  border-radius: var(--vs-radius-lg) !important;
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    0 0 0 1px var(--vs-edge-ring),
+    var(--vs-shadow-s2) !important;
 }
 
-.ant-dropdown .ant-dropdown-menu-item,
-.ant-dropdown .ant-dropdown-menu-submenu-title {
-  color: var(--vs-ink);
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item,
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-submenu-title,
+body:not(.admin-mode) .ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-item,
+body:not(.admin-mode)
+  .ant-dropdown-menu-submenu
+  .ant-dropdown-menu
+  .ant-dropdown-menu-submenu-title,
+body:not(.admin-mode) .ant-dropdown .ant-menu .ant-menu-item,
+body:not(.admin-mode) .ant-dropdown .ant-menu .ant-menu-submenu-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px !important;
+  color: var(--vs-ink) !important;
+  font-size: var(--vs-text-body) !important;
+  font-weight: var(--vs-weight-medium) !important;
+  line-height: 1.35 !important;
+  border-radius: var(--vs-radius-md) !important;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item
+  .ant-dropdown-menu-title-content,
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item
+  .ant-dropdown-menu-title-content
+  > a,
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-submenu-title
+  .ant-dropdown-menu-title-content {
+  color: inherit !important;
+}
+
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item
+  .ant-dropdown-menu-item-icon,
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-submenu-title
+  .ant-dropdown-menu-item-icon {
+  margin-inline-end: 0 !important;
+  color: var(--vs-ink-muted) !important;
+  flex-shrink: 0;
+  transition: color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item:hover,
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-active,
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-submenu-title:hover,
+body:not(.admin-mode) .ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-item:hover {
+  background-color: var(--vs-raised) !important;
+  color: var(--vs-ink) !important;
+}
+
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item:hover
+  .ant-dropdown-menu-item-icon,
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item-active
+  .ant-dropdown-menu-item-icon {
+  color: var(--vs-ink) !important;
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-selected {
+  background-color: var(--vs-accent-soft) !important;
+  color: var(--vs-accent) !important;
+  font-weight: var(--vs-weight-semibold) !important;
+}
+
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item-selected
+  .ant-dropdown-menu-item-icon {
+  color: var(--vs-accent) !important;
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-danger,
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item-danger
+  .ant-dropdown-menu-item-icon {
+  color: var(--vs-danger) !important;
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-danger:hover,
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item-danger.ant-dropdown-menu-item-active {
+  background-color: color-mix(in oklab, var(--vs-danger) 12%, transparent) !important;
+  color: var(--vs-danger) !important;
+}
+
+body:not(.admin-mode)
+  .ant-dropdown
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item-danger:hover
+  .ant-dropdown-menu-item-icon {
+  color: var(--vs-danger) !important;
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-group-title {
+  padding: 6px 12px 4px !important;
+  color: var(--vs-ink-muted) !important;
+  font-size: var(--vs-text-caption) !important;
+  font-weight: var(--vs-weight-medium) !important;
+  line-height: 1.4 !important;
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-divider {
+  background-color: var(--vs-rule) !important;
+  margin: 6px 4px !important;
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-disabled {
+  color: var(--vs-ink-disabled) !important;
+}
+
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-submenu-expand-icon {
+  color: var(--vs-ink-muted) !important;
+}
+
+/* Select 下拉：G2 磨砂玻璃 */
+body:not(.admin-mode) .ant-select-dropdown {
+  padding: 6px !important;
+  background-color: var(--vs-glass-g2-bg) !important;
+  -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  border: 1px solid var(--vs-edge-border) !important;
+  border-radius: var(--vs-radius-lg) !important;
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    0 0 0 1px var(--vs-edge-ring),
+    var(--vs-shadow-s2) !important;
+}
+
+body:not(.admin-mode) .ant-select-dropdown .ant-select-item {
+  color: var(--vs-ink) !important;
   border-radius: var(--vs-radius-sm);
 }
 
-.ant-dropdown .ant-dropdown-menu-item:hover,
-.ant-dropdown .ant-dropdown-menu-submenu-title:hover {
+body:not(.admin-mode)
+  .ant-select-dropdown
+  .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
   background-color: var(--vs-raised) !important;
-  color: var(--vs-ink);
+  color: var(--vs-ink) !important;
 }
 
-.ant-dropdown .ant-dropdown-menu-item-selected {
+body:not(.admin-mode)
+  .ant-select-dropdown
+  .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
   background-color: var(--vs-accent-soft) !important;
-  color: var(--vs-ink);
-}
-
-/* Select 下拉 */
-.ant-select-dropdown {
-  background-color: var(--vs-surface) !important;
-  border: 1px solid var(--vs-rule);
-  border-radius: var(--vs-radius-lg);
-  box-shadow: var(--vs-shadow-s2);
-}
-
-.ant-select-item {
-  color: var(--vs-ink);
-  border-radius: var(--vs-radius-sm);
-}
-
-.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-  background-color: var(--vs-raised) !important;
-}
-
-.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
-  background-color: var(--vs-accent-soft) !important;
-  color: var(--vs-ink);
+  color: var(--vs-accent) !important;
   font-weight: var(--vs-weight-medium);
 }
 
-/* Popover */
-.ant-popover .ant-popover-inner {
-  background-color: var(--vs-surface) !important;
-  color: var(--vs-ink);
-  border: 1px solid var(--vs-rule);
-  border-radius: var(--vs-radius-lg);
-  box-shadow: var(--vs-shadow-s2);
+body:not(.admin-mode) .ant-select-dropdown .ant-select-item-option-disabled {
+  color: var(--vs-ink-disabled) !important;
 }
 
-.ant-popover .ant-popover-title {
-  color: var(--vs-ink);
-  border-color: var(--vs-rule);
+/* Popover：G2 磨砂玻璃 */
+body:not(.admin-mode) .ant-popover .ant-popover-inner {
+  background-color: var(--vs-glass-g2-bg) !important;
+  -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  color: var(--vs-ink) !important;
+  border: 1px solid var(--vs-edge-border) !important;
+  border-radius: var(--vs-radius-lg) !important;
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    0 0 0 1px var(--vs-edge-ring),
+    var(--vs-shadow-s2) !important;
 }
 
-.ant-popover .ant-popover-inner-content,
-.ant-popover .ant-popover-message {
-  color: var(--vs-ink-muted);
+body:not(.admin-mode) .ant-popover .ant-popover-title {
+  color: var(--vs-ink) !important;
+  border-color: var(--vs-rule) !important;
+}
+
+body:not(.admin-mode) .ant-popover .ant-popover-inner-content,
+body:not(.admin-mode) .ant-popover .ant-popover-message,
+body:not(.admin-mode) .ant-popover .ant-popover-message-title {
+  color: var(--vs-ink-muted) !important;
 }
 
 /* Tooltip：非唯一信息载体，保持高对比的深色/浅色反相底 */
-.ant-tooltip .ant-tooltip-inner {
+body:not(.admin-mode) .ant-tooltip .ant-tooltip-inner {
   background-color: var(--vs-ink) !important;
   color: var(--vs-canvas) !important;
   border-radius: var(--vs-radius-sm);
   box-shadow: var(--vs-shadow-s2);
 }
 
-.ant-tooltip .ant-tooltip-arrow::before {
+body:not(.admin-mode) .ant-tooltip .ant-tooltip-arrow::before {
   background-color: var(--vs-ink) !important;
 }
 
-/* Message / 全局提示：不承载唯一重要信息 */
-.ant-message .ant-message-notice-content {
-  background-color: var(--vs-surface) !important;
+/* Message / 全局提示：G2 磨砂轻胶囊 */
+body:not(.admin-mode) .ant-message .ant-message-notice-content {
+  background-color: var(--vs-glass-g2-bg) !important;
+  -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
+  backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
   color: var(--vs-ink);
-  border: 1px solid var(--vs-rule);
+  border: 1px solid var(--vs-edge-border);
+  border-radius: var(--vs-radius-pill);
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    0 0 0 1px var(--vs-edge-ring),
+    var(--vs-shadow-s2);
+}
+
+body:not(.admin-mode) .ant-message .ant-message-custom-content {
+  color: var(--vs-ink);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body:not(.admin-mode) .ant-modal .ant-modal-content,
+  body:not(.admin-mode) .ant-drawer .ant-drawer-content,
+  body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu,
+  body:not(.admin-mode) .ant-dropdown-menu-submenu .ant-dropdown-menu,
+  body:not(.admin-mode) .ant-select-dropdown,
+  body:not(.admin-mode) .ant-popover .ant-popover-inner,
+  body:not(.admin-mode) .ant-message .ant-message-notice-content {
+    background-color: var(--vs-surface) !important;
+  }
+}
+
+/* ========== 表单控件：柔润底衬 + 轻量光学边界（不再使用刺眼灰框） ========== */
+
+body:not(.admin-mode) .ant-input,
+body:not(.admin-mode) .ant-input-affix-wrapper,
+body:not(.admin-mode) .ant-input-number,
+body:not(.admin-mode) .ant-picker,
+body:not(.admin-mode) .ant-select .ant-select-selector {
+  background-color: var(--vs-input-bg) !important;
+  color: var(--vs-ink) !important;
+  border-color: var(--vs-input-border) !important;
   border-radius: var(--vs-radius-md);
-  box-shadow: var(--vs-shadow-s2);
+  box-shadow: var(--vs-input-shadow);
+  transition:
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-focus) var(--vs-ease-out);
 }
 
-.ant-message .ant-message-custom-content {
-  color: var(--vs-ink);
+body:not(.admin-mode) .ant-select .ant-select-selection-item,
+body:not(.admin-mode) .ant-select .ant-select-selection-search-input,
+body:not(.admin-mode) .ant-input-number .ant-input-number-input,
+body:not(.admin-mode) .ant-picker .ant-picker-input > input {
+  color: var(--vs-ink) !important;
 }
 
-/* ========== 表单控件：表面 / 文字 / 边界 ========== */
+body:not(.admin-mode) .ant-select .ant-select-arrow,
+body:not(.admin-mode) .ant-select .ant-select-clear,
+body:not(.admin-mode) .ant-input-clear-icon {
+  color: var(--vs-ink-muted) !important;
+}
 
-.ant-input,
-.ant-input-affix-wrapper,
-.ant-input-number,
-.ant-picker,
-.ant-select .ant-select-selector {
+body:not(.admin-mode) .ant-select-multiple .ant-select-selection-item {
+  background-color: var(--vs-accent-soft) !important;
+  border-color: color-mix(in oklab, var(--vs-accent) 24%, transparent) !important;
+  color: var(--vs-accent) !important;
+  border-radius: var(--vs-radius-pill) !important;
+}
+
+body:not(.admin-mode) .ant-select-multiple .ant-select-selection-item-remove {
+  color: var(--vs-accent) !important;
+}
+
+body:not(.admin-mode) .ant-form-item .ant-form-item-label > label {
+  color: var(--vs-ink) !important;
+  font-family: var(--vs-font-sans);
+  font-weight: var(--vs-weight-medium);
+}
+
+body:not(.admin-mode) .ant-input-affix-wrapper > input.ant-input,
+body:not(.admin-mode) .ant-input-affix-wrapper > input.ant-input:hover,
+body:not(.admin-mode) .ant-input-affix-wrapper > input.ant-input:focus {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--vs-ink) !important;
+}
+
+body:not(.admin-mode) .ant-input::placeholder,
+body:not(.admin-mode) .ant-select .ant-select-selection-placeholder,
+body:not(.admin-mode) .ant-input-number .ant-input-number-input::placeholder {
+  color: var(--vs-ink-placeholder) !important;
+}
+
+body:not(.admin-mode) .ant-input:hover,
+body:not(.admin-mode) .ant-input-affix-wrapper:hover,
+body:not(.admin-mode) .ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+  border-color: color-mix(in oklab, var(--vs-accent) 45%, transparent) !important;
   background-color: var(--vs-surface) !important;
-  color: var(--vs-ink);
-  /* 运行时的控件边界是低对比的浅灰，作为"可辨识边界"不合格（DESIGN.md control-border） */
-  border-color: var(--vs-control-border) !important;
-  border-radius: var(--vs-radius-md);
 }
 
-.ant-input::placeholder,
-.ant-select .ant-select-selection-placeholder {
-  color: var(--vs-ink-placeholder);
-}
-
-.ant-input:hover,
-.ant-input-affix-wrapper:hover,
-.ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+body:not(.admin-mode) .ant-input:focus,
+body:not(.admin-mode) .ant-input-affix-wrapper-focused,
+body:not(.admin-mode) .ant-select-focused .ant-select-selector {
   border-color: var(--vs-accent) !important;
+  background-color: var(--vs-surface) !important;
+  box-shadow: 0 0 0 3px var(--vs-focus-halo) !important;
 }
 
-.ant-input[disabled],
-.ant-input-affix-wrapper-disabled,
-.ant-select-disabled .ant-select-selector {
+body:not(.admin-mode) .ant-input[disabled],
+body:not(.admin-mode) .ant-input-affix-wrapper-disabled,
+body:not(.admin-mode) .ant-select-disabled .ant-select-selector {
   color: var(--vs-ink-disabled) !important;
   background-color: var(--vs-raised) !important;
+  box-shadow: none;
 }
 
 /* ========== Button 与选择类控件 ==========
- * Gates A 之后 antd 主按钮仍沿用旧主题的渐变（极光是蓝紫渐变，紫漾是紫粉渐变），
- * 与 DESIGN.md「主色实体按钮、次级中性色、危险红色语义」不一致，且两套主题各写一套。
- * 这里统一为 --vs-* 实体色 + 同一几何：40px 高、12px 圆角、14px/500。
- * 只覆盖共享组件层的视觉状态，不改动任何页面的结构与交互。
+ * 主按钮采用光感丝滑紫调渐变 + 顶部内高光 + 柔紫投影；
+ * 次级按钮采用轻盈半透明表面 + 微阴影，呼应 components/01-core.png。
  */
-.ant-btn {
+body:not(.admin-mode) .ant-btn {
   height: var(--vs-control-height-button);
-  padding: 0 var(--vs-space-16);
+  padding: 0 var(--vs-space-20);
   border-radius: var(--vs-radius-md) !important;
   font-family: var(--vs-font-sans);
   font-size: var(--vs-text-control);
   font-weight: var(--vs-weight-medium);
-  box-shadow: none !important;
   transition:
+    background var(--vs-duration-state) var(--vs-ease-out),
     background-color var(--vs-duration-state) var(--vs-ease-out),
     border-color var(--vs-duration-state) var(--vs-ease-out),
-    color var(--vs-duration-hover) var(--vs-ease-out);
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
-.ant-btn-primary {
-  background: var(--vs-accent) !important;
-  border-color: var(--vs-accent) !important;
+body:not(.admin-mode) .ant-btn-primary {
+  background: var(--vs-cta-bg) !important;
+  border-color: transparent !important;
   color: var(--vs-ink-on-accent) !important;
+  box-shadow: var(--vs-cta-shadow) !important;
 }
 
-.ant-btn-primary:not(:disabled):hover {
-  background: var(--vs-accent-hover) !important;
-  border-color: var(--vs-accent-hover) !important;
+body:not(.admin-mode) .ant-btn-primary:not(:disabled):hover {
+  background: var(--vs-cta-bg-hover) !important;
+  border-color: transparent !important;
   color: var(--vs-ink-on-accent) !important;
+  transform: translateY(-0.5px);
 }
 
-.ant-btn-primary:not(:disabled):active {
+body:not(.admin-mode) .ant-btn-primary:not(:disabled):active {
   background: var(--vs-accent-pressed) !important;
-  border-color: var(--vs-accent-pressed) !important;
+  border-color: transparent !important;
+  transform: translateY(0.5px);
 }
 
-.ant-btn-default {
-  background: var(--vs-raised) !important;
-  border-color: var(--vs-rule) !important;
+body:not(.admin-mode) .ant-btn-default {
+  background: var(--vs-chip-bg) !important;
+  border-color: var(--vs-chip-border) !important;
+  color: var(--vs-ink) !important;
+  box-shadow: var(--vs-chip-shadow) !important;
+}
+
+body:not(.admin-mode) .ant-btn-default:not(:disabled):hover {
+  background: var(--vs-chip-bg-hover) !important;
+  border-color: color-mix(in oklab, var(--vs-accent) 32%, transparent) !important;
   color: var(--vs-ink) !important;
 }
 
-.ant-btn-default:not(:disabled):hover {
-  border-color: var(--vs-accent) !important;
-  color: var(--vs-ink) !important;
-}
-
-.ant-btn-text,
-.ant-btn-link {
+body:not(.admin-mode) .ant-btn-text,
+body:not(.admin-mode) .ant-btn-link {
   background: transparent !important;
+  border-color: transparent !important;
   color: var(--vs-ink) !important;
+  box-shadow: none !important;
 }
 
-.ant-btn-text:not(:disabled):hover {
+body:not(.admin-mode) .ant-btn-text:not(:disabled):hover {
   background: var(--vs-raised) !important;
 }
 
-.ant-btn-dangerous {
+body:not(.admin-mode) .ant-btn-dangerous {
   color: var(--vs-danger) !important;
-  border-color: var(--vs-danger) !important;
+  border-color: color-mix(in oklab, var(--vs-danger) 42%, transparent) !important;
 }
 
-.ant-btn:disabled,
-.ant-btn[disabled] {
+body:not(.admin-mode) .ant-btn:disabled,
+body:not(.admin-mode) .ant-btn[disabled] {
   background: var(--vs-raised) !important;
   border-color: var(--vs-rule) !important;
   color: var(--vs-ink-disabled) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+@media (prefers-contrast: more) {
+  body:not(.admin-mode) .ant-input,
+  body:not(.admin-mode) .ant-input-affix-wrapper,
+  body:not(.admin-mode) .ant-input-number,
+  body:not(.admin-mode) .ant-picker,
+  body:not(.admin-mode) .ant-select .ant-select-selector,
+  body:not(.admin-mode) .ant-btn-default {
+    border-color: var(--vs-control-border) !important;
+  }
+}
+
+@media (forced-colors: active) {
+  body:not(.admin-mode) .ant-input,
+  body:not(.admin-mode) .ant-input-affix-wrapper,
+  body:not(.admin-mode) .ant-select .ant-select-selector,
+  body:not(.admin-mode) .ant-btn {
+    border: 1px solid ButtonText !important;
+    box-shadow: none !important;
+  }
 }
 
 /* 选中态统一用强调色；勾选符号用 on-accent，避免深色主题下白勾落在浅紫底上 */
-.ant-checkbox-checked .ant-checkbox-inner,
-.ant-radio-checked .ant-radio-inner,
-.ant-switch.ant-switch-checked {
+body:not(.admin-mode) .ant-checkbox-checked .ant-checkbox-inner,
+body:not(.admin-mode) .ant-radio-checked .ant-radio-inner,
+body:not(.admin-mode) .ant-switch.ant-switch-checked {
   background-color: var(--vs-accent) !important;
   border-color: var(--vs-accent) !important;
 }
 
-.ant-checkbox-checked .ant-checkbox-inner::after {
+body:not(.admin-mode) .ant-checkbox-checked .ant-checkbox-inner::after {
   border-color: var(--vs-ink-on-accent) !important;
 }
 
-.ant-switch.ant-switch-checked:not(.ant-switch-disabled):hover {
+body:not(.admin-mode) .ant-switch.ant-switch-checked:not(.ant-switch-disabled):hover {
   background-color: var(--vs-accent-hover) !important;
 }
 
-.ant-radio-checked .ant-radio-inner::after {
+body:not(.admin-mode) .ant-radio-checked .ant-radio-inner::after {
   background-color: var(--vs-ink-on-accent) !important;
 }
 
 /* Empty：空态只保留原因与下一步，配色跟随文字层级 */
-.ant-empty .ant-empty-description {
+body:not(.admin-mode) .ant-empty .ant-empty-description {
   color: var(--vs-ink-muted);
 }
 
@@ -302,27 +573,27 @@
  * antd 默认焦点是低对比的光晕；DESIGN.md 要求 2px 实心外轮廓，
  * 且光晕不可代替聚焦轮廓。
  */
-.ant-btn:focus-visible,
-.ant-input:focus-visible,
-.ant-select .ant-select-selector:focus-visible,
-.ant-dropdown .ant-dropdown-menu-item:focus-visible,
-.ant-modal .ant-modal-close:focus-visible,
-.ant-drawer .ant-drawer-close:focus-visible {
+body:not(.admin-mode) .ant-btn:focus-visible,
+body:not(.admin-mode) .ant-input:focus-visible,
+body:not(.admin-mode) .ant-select .ant-select-selector:focus-visible,
+body:not(.admin-mode) .ant-dropdown .ant-dropdown-menu-item:focus-visible,
+body:not(.admin-mode) .ant-modal .ant-modal-close:focus-visible,
+body:not(.admin-mode) .ant-drawer .ant-drawer-close:focus-visible {
   outline: var(--vs-focus-width) solid var(--vs-focus);
   outline-offset: var(--vs-focus-offset);
 }
 
 /* ========== 字体 ========== */
-.ant-btn,
-.ant-input,
-.ant-select,
-.ant-dropdown,
-.ant-menu,
-.ant-modal,
-.ant-drawer,
-.ant-tooltip,
-.ant-popover,
-.ant-message,
-.ant-empty {
+body:not(.admin-mode) .ant-btn,
+body:not(.admin-mode) .ant-input,
+body:not(.admin-mode) .ant-select,
+body:not(.admin-mode) .ant-dropdown,
+body:not(.admin-mode) .ant-menu,
+body:not(.admin-mode) .ant-modal,
+body:not(.admin-mode) .ant-drawer,
+body:not(.admin-mode) .ant-tooltip,
+body:not(.admin-mode) .ant-popover,
+body:not(.admin-mode) .ant-message,
+body:not(.admin-mode) .ant-empty {
   font-family: var(--vs-font-sans);
 }

@@ -1,114 +1,172 @@
 <template>
-  <div id="moderationPage">
-    <header class="page-header">
-      <h1 class="page-title">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        </svg>
-        内容处置台
-      </h1>
-      <p class="page-subtitle">
-        隔离违规资源并保留处置记录。处置只改变可见性，不改变归属与成员关系；这里不展示任何资源内容。
-      </p>
-    </header>
-
-    <!-- 隔离操作 -->
-    <section class="panel">
-      <h2 class="panel-title">隔离资源</h2>
-      <div class="form-grid">
-        <a-select v-model:value="form.resourceType" class="form-item">
-          <a-select-option value="picture">图片</a-select-option>
-          <a-select-option value="feedback-attachment">反馈附件</a-select-option>
-        </a-select>
-        <!-- 资源标识按十进制字符串输入：雪花值超出 JS 安全整数范围，
-             用数字控件会丢精度，处置动作会落到别的资源上 -->
-        <a-input
-          v-model:value="form.resourceId"
-          :maxlength="20"
-          placeholder="资源 ID（十进制数字）"
-          class="form-item"
-        />
-        <a-textarea
-          v-model:value="form.reason"
-          :rows="2"
-          :maxlength="500"
-          placeholder="处置理由（必填）"
-          class="form-item reason"
-        />
-        <a-button type="primary" :loading="submitting" class="form-item" @click="doQuarantine">
-          隔离
-        </a-button>
-      </div>
-    </section>
-
-    <!-- 隔离中的资源 -->
-    <section class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">隔离中的资源</h2>
-        <a-button size="small" :loading="loading" @click="loadList">刷新</a-button>
-      </div>
-
-      <p v-if="!loading && list.length === 0" class="empty-text">当前没有隔离中的资源</p>
-
-      <ul v-else class="record-list">
-        <li v-for="record in list" :key="recordKey(record)" class="record-item">
-          <div class="record-main">
-            <span class="record-type">{{ resourceTypeText(record.resourceType) }}</span>
-            <span class="record-id">#{{ record.resourceId }}</span>
-            <span class="record-name">{{ record.resourceName || '（无名称）' }}</span>
-            <span class="record-status">{{ isolationStatusText(record.status) }}</span>
-          </div>
-          <div class="record-meta">
-            <span>处置人：{{ record.operatorUserName || record.operatorId || '-' }}</span>
-            <span>处置时间：{{ formatDateTime(record.createTime) }}</span>
-            <span v-if="record.reason">理由：{{ record.reason }}</span>
-          </div>
-          <div class="record-actions">
-            <a-button size="small" @click="showHistory(record)">处置历史</a-button>
-            <a-button size="small" type="primary" @click="openRelease(record)">恢复</a-button>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 恢复确认 -->
-    <a-modal
-      v-model:open="releaseVisible"
-      title="恢复资源"
-      ok-text="确认恢复"
-      cancel-text="取消"
-      @ok="doRelease"
-    >
-      <p class="modal-target">
-        {{ resourceTypeText(releaseTarget?.resourceType) }} #{{ releaseTarget?.resourceId }}
-      </p>
-      <p class="modal-hint">恢复不改变原有归属与成员关系，也不会扩大任何人的访问范围。</p>
-      <a-textarea
-        v-model:value="releaseReason"
-        :rows="3"
-        :maxlength="500"
-        placeholder="恢复理由（必填）"
+  <div id="moderationPage" class="mod-page" :class="{ 'is-dark': currentTheme === 'aurora' }">
+    <div class="mod-ribbon" aria-hidden="true">
+      <img
+        :src="ribbonAsset.src"
+        alt=""
+        :width="ribbonAsset.width"
+        :height="ribbonAsset.height"
+        decoding="async"
       />
-    </a-modal>
+    </div>
 
-    <!-- 处置历史 -->
-    <a-modal v-model:open="historyVisible" title="处置历史" :footer="null">
-      <p v-if="history.length === 0" class="empty-text">没有处置记录</p>
-      <ul v-else class="history-list">
-        <li v-for="(item, index) in history" :key="index" class="history-item">
-          <span class="history-status">{{ isolationStatusText(item.status) }}</span>
-          <span>操作者：{{ item.operatorUserName || item.operatorId || '-' }}</span>
-          <span>{{ formatDateTime(item.createTime) }}</span>
-          <span v-if="item.reason">理由：{{ item.reason }}</span>
-        </li>
-      </ul>
-    </a-modal>
+    <div class="mod-shell">
+      <header class="mod-header">
+        <span class="mod-header__icon" aria-hidden="true">
+          <ShieldCheck :size="22" :stroke-width="1.8" />
+        </span>
+        <div>
+          <h1 class="mod-title">内容处置台</h1>
+          <p class="mod-subtitle">
+            隔离违规资源并保留处置记录。处置只改变可见性，不改变归属与成员关系；这里不展示任何资源内容。
+          </p>
+        </div>
+      </header>
+
+      <!-- 隔离操作 -->
+      <section class="mod-card vs-glass vs-glass-g2 vs-shadow-2" aria-labelledby="mod-action-title">
+        <h2 id="mod-action-title" class="mod-card__title">隔离资源</h2>
+        <form class="mod-form" @submit.prevent="doQuarantine">
+          <div class="mod-field mod-field--type">
+            <label for="mod-resource-type" class="mod-label">资源类型</label>
+            <a-select id="mod-resource-type" v-model:value="form.resourceType" class="mod-control">
+              <a-select-option value="picture">图片</a-select-option>
+              <a-select-option value="feedback-attachment">反馈附件</a-select-option>
+            </a-select>
+          </div>
+
+          <!-- 资源标识按十进制字符串输入：雪花值超出 JS 安全整数范围，
+               用数字控件会丢精度，处置动作会落到别的资源上 -->
+          <div class="mod-field mod-field--id">
+            <label for="mod-resource-id" class="mod-label">资源 ID</label>
+            <a-input
+              id="mod-resource-id"
+              v-model:value="form.resourceId"
+              :maxlength="20"
+              inputmode="numeric"
+              placeholder="十进制数字 ID"
+              class="mod-control"
+            />
+          </div>
+
+          <div class="mod-field mod-field--reason">
+            <label for="mod-reason" class="mod-label">处置理由</label>
+            <a-textarea
+              id="mod-reason"
+              v-model:value="form.reason"
+              :rows="2"
+              :maxlength="500"
+              placeholder="说明隔离原因（必填）"
+              class="mod-control"
+            />
+          </div>
+
+          <div class="mod-field mod-field--submit">
+            <a-button
+              type="primary"
+              html-type="submit"
+              :loading="submitting"
+              class="mod-submit-btn"
+            >
+              隔离资源
+            </a-button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 隔离中的资源 -->
+      <section class="mod-card vs-glass vs-glass-g2 vs-shadow-2" aria-labelledby="mod-list-title">
+        <div class="mod-card__head">
+          <div class="mod-card__title-group">
+            <h2 id="mod-list-title" class="mod-card__title">隔离中的资源</h2>
+            <span class="mod-count">{{ list.length }} 项</span>
+          </div>
+          <button
+            type="button"
+            class="mod-refresh-btn vs-focus-ring"
+            :disabled="loading"
+            @click="loadList"
+          >
+            <RefreshCw :size="14" :class="{ 'mod-spin': loading }" aria-hidden="true" />
+            <span>刷新</span>
+          </button>
+        </div>
+
+        <div v-if="!loading && list.length === 0" class="mod-empty">
+          <ShieldCheck :size="26" aria-hidden="true" />
+          <p>当前没有隔离中的资源</p>
+        </div>
+
+        <ul v-else class="mod-record-list">
+          <li v-for="record in list" :key="recordKey(record)" class="mod-record-item">
+            <div class="mod-record-main">
+              <span class="mod-record-type">{{ resourceTypeText(record.resourceType) }}</span>
+              <span class="mod-record-id">#{{ record.resourceId }}</span>
+              <span class="mod-record-name">{{ record.resourceName || '（无名称）' }}</span>
+              <span class="mod-record-status">{{ isolationStatusText(record.status) }}</span>
+            </div>
+
+            <div class="mod-record-meta">
+              <span>处置人：{{ record.operatorUserName || record.operatorId || '-' }}</span>
+              <span>处置时间：{{ formatDateTime(record.createTime) }}</span>
+              <span v-if="record.reason">理由：{{ record.reason }}</span>
+            </div>
+
+            <div class="mod-record-actions">
+              <a-button size="small" @click="showHistory(record)">处置历史</a-button>
+              <a-button size="small" type="primary" @click="openRelease(record)">恢复</a-button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 恢复确认 -->
+      <a-modal
+        v-model:open="releaseVisible"
+        title="恢复资源"
+        ok-text="确认恢复"
+        cancel-text="取消"
+        :confirm-loading="submitting"
+        @ok="doRelease"
+      >
+        <p class="mod-modal-target">
+          {{ resourceTypeText(releaseTarget?.resourceType) }} #{{ releaseTarget?.resourceId }}
+        </p>
+        <p class="mod-modal-hint">恢复不改变原有归属与成员关系，也不会扩大任何人的访问范围。</p>
+        <label for="mod-release-reason" class="mod-label mod-modal-label">恢复理由</label>
+        <a-textarea
+          id="mod-release-reason"
+          v-model:value="releaseReason"
+          :rows="3"
+          :maxlength="500"
+          placeholder="填写恢复理由（必填）"
+        />
+      </a-modal>
+
+      <!-- 处置历史 -->
+      <a-modal v-model:open="historyVisible" title="处置历史" :footer="null">
+        <p v-if="history.length === 0" class="mod-empty-inline">没有处置记录</p>
+        <ul v-else class="mod-history-list">
+          <li v-for="(item, index) in history" :key="index" class="mod-history-item">
+            <div class="mod-history-top">
+              <span class="mod-history-status">{{ isolationStatusText(item.status) }}</span>
+              <span class="mod-history-time">{{ formatDateTime(item.createTime) }}</span>
+            </div>
+            <span class="mod-history-op"
+              >操作者：{{ item.operatorUserName || item.operatorId || '-' }}</span
+            >
+            <span v-if="item.reason" class="mod-history-reason">理由：{{ item.reason }}</span>
+          </li>
+        </ul>
+      </a-modal>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
+import { RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import {
   formatDateTime,
   historyUsingGet,
@@ -118,6 +176,13 @@ import {
   releaseUsingPost,
   resourceTypeText,
 } from '@/api-custom/resourceProtection'
+import { useTheme } from '@/composables/useTheme'
+import { DS3_OPTICAL_RIBBON } from '@/assets/ds3/brandMedia'
+
+const { currentTheme } = useTheme()
+const ribbonAsset = computed(() =>
+  currentTheme.value === 'aurora' ? DS3_OPTICAL_RIBBON.dark : DS3_OPTICAL_RIBBON.light,
+)
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -239,206 +304,370 @@ const showHistory = async (record: API.ModerationResourceVO) => {
   }
 }
 
-onMounted(loadList)
+onMounted(() => {
+  void loadList()
+})
 </script>
 
 <style scoped lang="less">
-#moderationPage {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-6);
+.mod-page {
+  position: relative;
+  min-height: calc(100vh - var(--shell-header-offset, 72px));
+  margin-top: calc(var(--shell-header-offset, 72px) * -1);
+  padding: calc(var(--shell-header-offset, 72px) + var(--vs-space-24)) var(--vs-space-24)
+    var(--vs-space-64);
+  background: var(--vs-canvas);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  overflow-x: clip;
 }
 
-.page-header {
-  margin-bottom: var(--space-6);
-}
+.mod-ribbon {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 440px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.7) 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.7) 58%, transparent 100%);
 
-.page-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
-
-  svg {
-    width: 24px;
-    height: 24px;
-    color: var(--color-primary);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    opacity: 0.68;
   }
 }
 
-.page-subtitle {
+.mod-page.is-dark .mod-ribbon img {
+  opacity: 0.5;
+}
+
+.mod-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-space-20);
+}
+
+.mod-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vs-space-16);
+}
+
+.mod-header__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-accent-soft);
+  border: 1px solid color-mix(in oklab, var(--vs-accent) 24%, transparent);
+  color: var(--vs-accent);
+}
+
+.mod-title {
+  margin: 0 0 6px;
+  font-size: var(--vs-text-page-title);
+  line-height: var(--vs-leading-page-title);
+  font-weight: var(--vs-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--vs-ink);
+}
+
+.mod-subtitle {
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  color: var(--vs-ink-muted);
 }
 
-.panel {
-  margin-bottom: var(--space-5);
-  padding: var(--space-5);
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+.mod-card {
+  padding: var(--vs-space-24);
+  border-radius: var(--vs-radius-xl);
 }
 
-.panel-head {
+.mod-card__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: var(--vs-space-12);
+  margin-bottom: var(--vs-space-16);
 }
 
-.panel-title {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--color-text-primary);
+.mod-card__title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.panel-head .panel-title {
+.mod-card__title {
+  margin: 0 0 var(--vs-space-16);
+  font-size: var(--vs-text-section-title);
+  line-height: var(--vs-leading-section-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
+}
+
+.mod-card__head .mod-card__title {
   margin-bottom: 0;
 }
 
-.form-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-start;
+.mod-count {
+  padding: 2px 10px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-raised);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
-.form-item {
-  width: 160px;
+.mod-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
+  box-shadow: var(--vs-chip-shadow);
+  cursor: pointer;
 
-  &.reason {
-    flex: 1;
-    min-width: 240px;
+  &:hover:not(:disabled) {
+    background: var(--vs-chip-bg-hover);
+    color: var(--vs-accent);
   }
 }
 
-.empty-text {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
+.mod-spin {
+  animation: mod-rotate 0.8s linear infinite;
 }
 
-.record-list {
+@keyframes mod-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========== 隔离表单 ========== */
+.mod-form {
+  display: grid;
+  grid-template-columns: 160px 200px minmax(240px, 1fr) auto;
+  gap: var(--vs-space-16);
+  align-items: start;
+}
+
+.mod-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mod-field--submit {
+  padding-top: 24px;
+}
+
+.mod-label {
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink-muted);
+}
+
+.mod-control {
+  width: 100%;
+}
+
+/* ========== 列表与空态 ========== */
+.mod-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vs-space-8);
+  padding: var(--vs-space-32) var(--vs-space-16);
+  color: var(--vs-ink-muted);
+
+  p {
+    margin: 0;
+    font-size: var(--vs-text-body);
+  }
+}
+
+.mod-empty-inline {
+  margin: 0;
+  font-size: var(--vs-text-body);
+  color: var(--vs-ink-muted);
+}
+
+.mod-record-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--vs-space-12);
 }
 
-.record-item {
+.mod-record-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--color-bg-tertiary, var(--color-bg-secondary));
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  gap: var(--vs-space-12) var(--vs-space-16);
+  padding: var(--vs-space-16);
+  border-radius: var(--vs-radius-lg);
+  background: color-mix(in oklab, var(--vs-raised) 62%, transparent);
+  border: 1px solid var(--vs-rule);
 }
 
-.record-main {
+.mod-record-main {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 10px;
   flex-wrap: wrap;
   min-width: 240px;
 }
 
-.record-type {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--color-text-primary);
+.mod-record-type {
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
-.record-id {
-  font-family: var(--font-mono, monospace);
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+.mod-record-id {
+  font-family: var(--vs-font-mono);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.record-name {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+.mod-record-name {
+  font-size: var(--vs-text-body);
+  color: var(--vs-ink-muted);
 }
 
-.record-status {
-  padding: 2px 8px;
-  font-size: var(--text-xs);
-  color: var(--color-error);
-  background: var(--color-error-bg);
-  border-radius: var(--radius-full);
+.mod-record-status {
+  padding: 2px 10px;
+  border-radius: var(--vs-radius-pill);
+  background: color-mix(in oklab, var(--vs-danger) 14%, transparent);
+  color: var(--vs-danger);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
 }
 
-.record-meta {
+.mod-record-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
   flex: 1;
   min-width: 220px;
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  color: var(--vs-ink-muted);
 }
 
-.record-actions {
+.mod-record-actions {
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--vs-space-8);
   margin-left: auto;
 }
 
-.modal-target {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
+/* ========== 弹窗内容 ========== */
+.mod-modal-target {
+  margin: 0 0 6px;
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
-.modal-hint {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+.mod-modal-hint {
+  margin: 0 0 var(--vs-space-12);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
-.history-list {
+.mod-modal-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.mod-history-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 10px;
 }
 
-.history-item {
+.mod-history-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-bg-tertiary, var(--color-bg-secondary));
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  gap: 4px;
+  padding: 12px var(--vs-space-16);
+  border-radius: var(--vs-radius-md);
+  background: color-mix(in oklab, var(--vs-raised) 65%, transparent);
+  border: 1px solid var(--vs-rule);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
-.history-status {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
+.mod-history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-@media (max-width: 768px) {
-  #moderationPage {
-    padding: var(--space-5) var(--space-4);
+.mod-history-status {
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
+}
+
+.mod-history-time {
+  font-family: var(--vs-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .mod-form {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .form-item {
-    width: 100%;
+  .mod-field--reason,
+  .mod-field--submit {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .mod-page {
+    padding: calc(var(--shell-header-offset, 72px) + var(--vs-space-16)) var(--vs-space-16)
+      var(--vs-space-48);
+  }
+
+  .mod-card {
+    padding: var(--vs-space-16);
+    border-radius: var(--vs-radius-lg);
+  }
+
+  .mod-form {
+    grid-template-columns: 1fr;
   }
 }
 </style>

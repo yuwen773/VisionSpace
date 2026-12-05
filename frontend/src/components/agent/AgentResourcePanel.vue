@@ -1,9 +1,9 @@
 <template>
-  <div class="resource-panel">
+  <div class="resource-panel vs-glass vs-glass-g2 vs-shadow-2">
     <!-- 面板头部 -->
     <div class="panel-header">
       <div class="panel-title-group">
-        <h3 class="panel-title">资源</h3>
+        <h3 class="panel-title">素材</h3>
         <span v-if="totalCount > 0" class="panel-count">{{ totalCount }}</span>
       </div>
       <button class="close-btn" @click="emit('close')" aria-label="关闭面板">
@@ -20,11 +20,6 @@
           <line x1="6" y1="6" x2="18" y2="18" />
         </svg>
       </button>
-    </div>
-
-    <!-- 统计行 -->
-    <div v-if="totalCount > 0" class="panel-stats">
-      <span>搜索了 {{ totalCount }} 个资源</span>
     </div>
 
     <!-- Tab 切换 -->
@@ -44,6 +39,7 @@
     <!-- Tab 内容 -->
     <div class="panel-body">
       <AssetBoardEditor
+        v-if="assetResults.length"
         :results="assetResults"
         :privacy-epoch="privacyEpoch"
         :thread-id="threadId"
@@ -76,21 +72,28 @@
           <circle cx="8.5" cy="8.5" r="1.5" />
           <polyline points="21 15 16 10 5 21" />
         </svg>
-        <p>暂无资源</p>
-        <span>Agent 搜索的图片和链接将展示在这里</span>
+        <p>暂无素材</p>
+        <span>生成与检索的图片、链接会汇总在这里</span>
       </div>
 
       <!-- 图片 Tab -->
       <div v-else-if="activeTab === 'image'" class="image-grid">
-        <div
-          v-for="(img, index) in images"
-          :key="index"
-          class="image-item"
-          @click="emit('previewImage', img.url)"
-        >
-          <img :src="img.url" :alt="img.title || '图片'" loading="lazy" />
+        <div v-for="(img, index) in images" :key="index" class="image-item">
+          <button
+            type="button"
+            class="image-item-preview"
+            :aria-label="'预览图片：' + (img.title || index + 1)"
+            @click="emit('previewImage', img.url)"
+          >
+            <img :src="img.url" :alt="img.title || '图片'" loading="lazy" />
+          </button>
           <div class="image-overlay">
-            <button class="overlay-btn" @click.stop="emit('downloadImage', img.url)">
+            <button
+              type="button"
+              class="overlay-btn"
+              aria-label="下载图片"
+              @click="emit('downloadImage', img.url)"
+            >
               <svg
                 width="14"
                 height="14"
@@ -111,6 +114,7 @@
       <!-- 链接 Tab -->
       <div v-else-if="activeTab === 'link'" class="link-list">
         <SourceCard v-for="link in links" :key="link.url" :link="link" />
+        <p v-if="links.length === 0" class="link-empty">这条回复没有附带链接</p>
       </div>
     </div>
   </div>
@@ -175,122 +179,143 @@ const totalCount = computed(() => props.images.length + props.links.length)
 
 <style scoped>
 .asset-snapshots {
-  padding: 12px;
   display: grid;
-  gap: 12px;
+  gap: var(--vs-space-12);
+  padding: var(--vs-space-12);
 }
+
+/* 浮在画布上的 G2 玻璃卡（VDS-36） */
 .resource-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  border-radius: var(--vs-radius-xl);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
 }
 
 .panel-header {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--color-border-subtle);
-  flex-shrink: 0;
+  padding: var(--vs-space-16);
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-rule) 52%, transparent);
 }
 
 .panel-title-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--vs-space-8);
 }
 
 .panel-title {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text-primary);
   margin: 0;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
 }
 
 .panel-count {
+  padding: 1px 8px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
   font-size: 11px;
   font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 10px;
-  background: var(--color-primary-500);
-  color: white;
 }
 
 .close-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .close-btn:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+  background: color-mix(in oklab, var(--vs-ink) 6%, transparent);
+  color: var(--vs-ink);
 }
 
-.panel-stats {
-  padding: 8px 16px;
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  border-bottom: 1px solid var(--color-border-subtle);
-  flex-shrink: 0;
-}
-
+/* 分段式 Tab */
 .panel-tabs {
   display: flex;
-  gap: 4px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
+  gap: var(--vs-space-4);
+  margin: var(--vs-space-12) var(--vs-space-12) 0;
+  padding: 3px;
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: color-mix(in oklab, var(--vs-raised) 62%, transparent);
 }
 
 .tab-btn {
   display: inline-flex;
+  flex: 1;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 5px 12px;
-  border: none;
-  border-radius: 8px;
+  min-height: 32px;
+  padding: 0 var(--vs-space-12);
+  border: 0;
+  border-radius: var(--vs-radius-pill);
   background: transparent;
-  color: var(--color-text-tertiary);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--vs-ink-muted);
+  font-family: inherit;
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-medium);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .tab-btn:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+  color: var(--vs-ink);
 }
 
 .tab-btn.active {
-  background: var(--color-bg-elevated);
-  color: var(--color-primary-500);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
 }
 
 .tab-count {
+  padding: 0 5px;
+  border-radius: var(--vs-radius-pill);
+  background: color-mix(in oklab, var(--vs-ink) 8%, transparent);
   font-size: 10px;
   font-weight: 600;
-  padding: 1px 5px;
-  border-radius: 6px;
-  background: var(--color-bg-hover);
 }
 
 .panel-body {
   flex: 1;
+  padding: var(--vs-space-12);
   overflow-y: auto;
-  padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vs-edge-border) transparent;
+}
+
+.panel-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.panel-body::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--vs-edge-border);
 }
 
 .empty-state {
@@ -298,43 +323,59 @@ const totalCount = computed(() => props.images.length + props.links.length)
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--vs-space-8);
   height: 100%;
+  padding: var(--vs-space-40) var(--vs-space-20);
+  color: var(--vs-ink-muted);
   text-align: center;
-  color: var(--color-text-tertiary);
-  padding: 40px 20px;
 }
 
 .empty-state svg {
-  opacity: 0.4;
-  margin-bottom: 8px;
+  margin-bottom: var(--vs-space-4);
+  opacity: 0.5;
 }
 
 .empty-state p {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
   margin: 0;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  font-weight: var(--vs-weight-medium);
 }
 
 .empty-state span {
-  font-size: 12px;
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
 }
 
 /* Image grid */
 .image-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  gap: var(--vs-space-8);
 }
 
 .image-item {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 10px;
   overflow: hidden;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-raised);
+}
+
+.image-item-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  background: var(--color-bg-tertiary);
+}
+
+.image-item-preview:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: -2px;
 }
 
 .image-item img {
@@ -351,15 +392,17 @@ const totalCount = computed(() => props.images.length + props.links.length)
 .image-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.2s ease;
 }
 
-.image-item:hover .image-overlay {
+.image-item:hover .image-overlay,
+.image-item:focus-within .image-overlay {
   opacity: 1;
 }
 
@@ -369,13 +412,14 @@ const totalCount = computed(() => props.images.length + props.links.length)
   justify-content: center;
   width: 32px;
   height: 32px;
-  border: none;
+  border: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
-  color: white;
+  color: #fff;
   cursor: pointer;
-  transition: background 0.15s ease;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+  transition: background-color 0.15s ease;
 }
 
 .overlay-btn:hover {
@@ -386,17 +430,26 @@ const totalCount = computed(() => props.images.length + props.links.length)
 .link-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--vs-space-8);
 }
+
+.link-empty {
+  margin: var(--vs-space-16) 0 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  text-align: center;
+}
+
 /* ============ 响应式 ============ */
 @media (max-width: 768px) {
   .asset-snapshots {
-    padding: 10px;
-    gap: 10px;
+    gap: var(--vs-space-12);
+    padding: var(--vs-space-12);
   }
 
   .panel-header {
-    padding: 12px;
+    padding: var(--vs-space-12);
   }
 
   .image-grid {

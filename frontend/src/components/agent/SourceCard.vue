@@ -63,23 +63,29 @@ const initial = computed(() => {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
-  background: var(--color-bg-elevated);
+  padding: 10px var(--vs-space-12);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-surface);
   text-decoration: none;
+  font-family: var(--vs-font-sans);
   transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .source-card:hover {
-  border-color: var(--color-primary-500);
+  border-color: var(--vs-accent);
   transform: translateY(-1px);
 }
 
+.source-card:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
+}
+
 .source-card.compact {
-  padding: 8px 10px;
+  padding: var(--vs-space-8) 10px;
   align-items: center;
 }
 
@@ -91,9 +97,9 @@ const initial = computed(() => {
   width: 20px;
   height: 20px;
   margin-top: 1px;
-  border-radius: 5px;
+  border-radius: var(--vs-radius-xs);
   overflow: hidden;
-  background: var(--color-bg-tertiary);
+  background: var(--vs-raised);
 }
 
 .source-card.compact .source-favicon {
@@ -107,9 +113,9 @@ const initial = computed(() => {
 }
 
 .source-initial {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-text-secondary);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink-muted);
 }
 
 .source-body {
@@ -120,18 +126,18 @@ const initial = computed(() => {
 }
 
 .source-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-primary);
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .source-snippet {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-text-secondary);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  color: var(--vs-ink-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -142,8 +148,8 @@ const initial = computed(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
 .source-index {
@@ -153,10 +159,10 @@ const initial = computed(() => {
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--color-primary-500) 12%, transparent);
-  color: var(--color-primary-500);
-  font-weight: 700;
+  border-radius: var(--vs-radius-xs);
+  background: var(--vs-accent-soft);
+  color: var(--vs-accent);
+  font-weight: var(--vs-weight-semibold);
   font-size: 10px;
 }
 
@@ -164,5 +170,11 @@ const initial = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-card {
+    transition: none;
+  }
 }
 </style>

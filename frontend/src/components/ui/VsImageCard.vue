@@ -124,6 +124,8 @@ const retry = () => {
 }
 
 .vs-image-card__retry {
+  position: relative;
+  z-index: 1;
   min-height: 32px;
   padding: 0 var(--vs-space-12);
   border: 1px solid var(--vs-control-border);

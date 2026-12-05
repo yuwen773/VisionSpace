@@ -203,38 +203,34 @@ const isEmptyArgs = (args: Record<string, any>) => {
   font-family: var(--font-mono);
 }
 
-/* JSON Syntax Colors */
+/* JSON Syntax Colors（跟随主题语义令牌，确保浅/深色均达标） */
 :deep(.json-key) {
-  color: #7dd3fc;
+  color: var(--vs-info);
 }
 :deep(.json-str) {
-  color: #86efac;
+  color: var(--vs-success);
 }
 :deep(.json-num) {
-  color: #c4b5fd;
+  color: var(--vs-accent);
 }
 :deep(.json-bool) {
-  color: #f9a8d4;
+  color: var(--vs-warning);
 }
 :deep(.json-null) {
-  color: #f87171;
+  color: var(--vs-danger);
 }
-:deep(.json-bracket) {
-  color: #94a3b8;
-}
-:deep(.json-comma) {
-  color: #94a3b8;
-}
+:deep(.json-bracket),
+:deep(.json-comma),
 :deep(.json-sep) {
-  color: #94a3b8;
+  color: var(--vs-ink-muted);
 }
 :deep(.json-count) {
-  color: #64748b;
+  color: var(--vs-ink-muted);
   font-size: 10.5px;
   margin-left: 2px;
 }
 :deep(.json-more) {
-  color: #64748b;
+  color: var(--vs-ink-muted);
   font-style: italic;
 }
 /* ============ 响应式 ============ */

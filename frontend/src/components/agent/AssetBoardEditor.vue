@@ -495,14 +495,13 @@ onUnmounted(() => {
 
 <style scoped>
 .board-editor {
-  margin: 12px;
-  padding: 18px;
-  /* 顶部 3px 强调边在 12px 圆角上会被圆角切断；改用主色浅底纹标记「Agent 候选板」，
-     整块边界保持完整。 */
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--color-primary-500) 8%, var(--color-bg-elevated));
-  color: var(--color-text-primary);
+  margin: var(--vs-space-12);
+  padding: var(--vs-space-16);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-md);
+  background: color-mix(in oklab, var(--vs-accent) 6%, var(--vs-surface));
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
 }
 fieldset {
   border: 0;
@@ -511,36 +510,42 @@ fieldset {
   min-width: 0;
 }
 header span {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: var(--color-text-tertiary);
+  font-size: var(--vs-text-caption);
+  letter-spacing: 0.12em;
+  color: var(--vs-ink-muted);
 }
 h3 {
   margin: 6px 0;
-  font-family: var(--font-display);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
 }
 small,
 .board-note {
-  color: var(--color-text-secondary);
-  font-size: 11px;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
 }
 .board-import {
   display: flex;
   gap: 6px;
-  margin: 16px 0;
+  margin: var(--vs-space-16) 0;
 }
 select,
 input:not([type='checkbox']) {
   min-width: 0;
   width: 100%;
-  padding: 8px;
-  background: var(--color-bg-primary);
-  color: inherit;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 6px;
+  padding: var(--vs-space-8);
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-control-border);
+  border-radius: var(--vs-radius-sm);
+  font-family: var(--vs-font-sans);
 }
 label {
-  font-size: 12px;
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink);
 }
 ol {
   padding: 0;
@@ -548,40 +553,52 @@ ol {
 }
 li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-border-subtle);
+  padding: var(--vs-space-12) 0;
+  border-bottom: 1px solid var(--vs-rule);
 }
 button {
-  padding: 7px 9px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 6px;
-  background: var(--color-bg-primary);
-  color: inherit;
+  padding: 7px 10px;
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-sm);
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out);
+}
+button:hover:not(:disabled) {
+  background: var(--vs-raised);
+  border-color: color-mix(in oklab, var(--vs-accent) 40%, var(--vs-rule));
 }
 .save-board {
   width: 100%;
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
+  border-color: color-mix(in oklab, var(--vs-accent) 32%, var(--vs-rule));
+  font-weight: var(--vs-weight-medium);
 }
 button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  color: var(--vs-ink-disabled);
+  background: var(--vs-raised);
+  cursor: not-allowed;
 }
 :focus-visible {
-  outline: 2px solid var(--color-primary-500);
-  outline-offset: 2px;
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
 }
 .groups {
   display: grid;
-  gap: 8px;
+  gap: var(--vs-space-8);
 }
 .group-row,
 .item-actions {
   display: flex;
-  gap: 4px;
+  gap: var(--vs-space-4);
 }
 .board-preview {
   padding: 0;
@@ -594,20 +611,21 @@ button:disabled {
   object-fit: cover;
   display: block;
 }
-li {
-  flex-wrap: wrap;
-}
 li select {
   flex: 1;
 }
 .item-actions {
   margin-left: auto;
 }
-/* ============ 响应式 ============ */
 @media (max-width: 768px) {
   .board-editor {
-    margin: 8px;
-    padding: 12px;
+    margin: var(--vs-space-8);
+    padding: var(--vs-space-12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
   }
 }
 </style>

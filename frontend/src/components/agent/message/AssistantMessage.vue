@@ -12,8 +12,12 @@
         @mouseout="onBodyMouseOut"
       ></div>
 
-      <!-- 内联缩略图：只渲染受控来源，避免把消息里的任意地址发出去 -->
-      <div v-if="loadableImages.length > 0" class="message-images">
+      <!-- 生成结果：受控来源才渲染；1–4 张排成结果网格（VDS-36） -->
+      <div
+        v-if="loadableImages.length > 0"
+        class="message-images"
+        :class="`count-${Math.min(loadableImages.length, 4)}`"
+      >
         <div v-for="(img, index) in loadableImages" :key="index" class="image-thumb-wrapper">
           <img
             :src="img.url"
@@ -96,6 +100,8 @@
           class="action-icon-btn"
           :class="{ liked: liked }"
           title="点赞"
+          aria-label="点赞"
+          :aria-pressed="liked"
           @click="liked = !liked"
         >
           <svg
@@ -311,45 +317,35 @@ const copyContent = async () => {
   padding: 8px 16px;
 }
 
+/* 助手回复不套气泡：文字直接落在画布上，图片才是主角（VDS-36 参考稿） */
 .message-content {
-  max-width: min(680px, 100%);
-  padding: 10px 16px;
-  border-radius: 16px 16px 16px 4px;
-  border: 1px solid var(--color-border-subtle);
   position: relative;
-}
-
-[data-theme='aurora'] .message-content {
-  background: var(--color-bg-elevated);
-  border-color: var(--color-border-default);
-}
-
-[data-theme='pop'] .message-content {
-  background: var(--color-bg-elevated);
-  border-color: var(--color-border-subtle);
+  max-width: 100%;
+  padding: 4px 0;
 }
 
 .message-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: var(--vs-space-8);
+  margin-bottom: var(--vs-space-4);
 }
 
 .agent-name {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-primary-500);
-  letter-spacing: -0.01em;
+  color: var(--vs-accent);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-semibold);
+  letter-spacing: 0.01em;
 }
 
 .message-body {
+  padding-left: 2px;
+  color: var(--vs-ink);
   font-size: 15px;
   line-height: 1.7;
-  color: var(--color-text-primary);
   word-break: break-word;
-  padding-left: 2px;
 }
 
 /* Markdown styles */
@@ -748,26 +744,59 @@ const copyContent = async () => {
   }
 }
 
-/* 内联缩略图 */
+/* 正文里的图片由下面的结果网格统一展示，避免同一张图出现两次 */
+.markdown-body :deep(p > img) {
+  display: none;
+}
+
+/* 生成结果网格：1 张单列，2 张两列，3–4 张按列铺开 */
 .message-images {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-  flex-wrap: wrap;
+  display: grid;
+  gap: var(--vs-space-12);
+  max-width: 800px;
+  margin-top: var(--vs-space-16);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.message-images.count-1 {
+  grid-template-columns: minmax(0, 320px);
+}
+
+.message-images.count-2 {
+  grid-template-columns: repeat(2, minmax(0, 260px));
+}
+
+.message-images.count-3 {
+  grid-template-columns: repeat(3, minmax(0, 220px));
 }
 
 .message-images img {
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: 8px;
+  border: 1px solid var(--vs-edge-border);
+  border-radius: var(--vs-radius-lg);
   cursor: pointer;
-  transition: transform 0.15s ease;
-  border: 1px solid var(--color-border-subtle);
+  transition:
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .message-images img:hover {
-  transform: scale(1.05);
+  border-color: var(--vs-accent);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+  .message-images,
+  .message-images.count-3,
+  .message-images.count-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .message-images.count-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .image-thumb-wrapper {
@@ -819,28 +848,28 @@ const copyContent = async () => {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border-subtle);
+  margin-top: var(--vs-space-8);
 }
 
 .action-icon-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--vs-radius-sm);
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .action-icon-btn:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--vs-ink) 6%, transparent);
+  color: var(--vs-ink);
 }
 
 .action-icon-btn:disabled {

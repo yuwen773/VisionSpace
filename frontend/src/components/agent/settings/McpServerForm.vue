@@ -500,50 +500,83 @@ const handleSubmit = async () => {
 
 <style scoped>
 .mcp-server-form {
-  padding: 8px 0;
+  padding: var(--vs-space-8) 0;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
 }
 
 .form-mode-toggle {
-  margin-bottom: 20px;
+  margin-bottom: var(--vs-space-20);
+}
+
+.form-mode-toggle :deep(.ant-segmented) {
+  background: var(--vs-raised);
+  color: var(--vs-ink-muted);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-md);
+  padding: 3px;
+}
+
+.form-mode-toggle :deep(.ant-segmented-item) {
+  color: var(--vs-ink-muted);
+  border-radius: var(--vs-radius-sm);
+}
+
+.form-mode-toggle :deep(.ant-segmented-item:hover) {
+  color: var(--vs-ink);
+}
+
+.form-mode-toggle :deep(.ant-segmented-item-selected),
+.form-mode-toggle :deep(.ant-segmented-thumb) {
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  box-shadow: var(--vs-shadow-s1);
 }
 
 .json-config-area {
-  margin-bottom: 16px;
+  margin-bottom: var(--vs-space-16);
 }
 
 .json-hint {
-  font-size: 13px;
-  color: #6b7280;
-  margin: 0 0 8px 0;
+  font-size: var(--vs-text-body);
+  color: var(--vs-ink-muted);
+  margin: 0 0 var(--vs-space-8) 0;
 }
 
 .json-textarea {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--vs-font-mono);
+  font-size: var(--vs-text-code);
+  line-height: var(--vs-leading-code);
 }
 
 .json-error {
-  color: #ef4444;
-  font-size: 12px;
-  margin-top: 8px;
+  color: var(--vs-danger);
+  font-size: var(--vs-text-caption);
+  margin-top: var(--vs-space-8);
 }
 
 .mcp-form {
-  margin-bottom: 16px;
+  margin-bottom: var(--vs-space-16);
+}
+
+.mcp-form :deep(.ant-checkbox-wrapper) {
+  color: var(--vs-ink);
 }
 
 .timeout-hint {
-  font-size: 12px;
-  color: #9ca3af;
-  margin-left: 8px;
+  display: inline-block;
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  color: var(--vs-ink-muted);
+  margin-top: var(--vs-space-4);
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #f3f4f6;
-  margin-top: 16px;
+  gap: var(--vs-space-8);
+  padding-top: var(--vs-space-16);
+  border-top: 1px solid var(--vs-rule);
+  margin-top: var(--vs-space-16);
 }
 </style>

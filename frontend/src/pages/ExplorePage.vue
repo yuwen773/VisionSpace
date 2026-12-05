@@ -1,51 +1,22 @@
 <template>
   <div id="explorePage" class="explore-page" :class="{ 'is-light': isLight }">
+    <!-- 全宽静态液态光学光带：向上延伸至吸顶导航之下，向下在画廊前平滑淡出 -->
+    <div class="explore-ribbon" aria-hidden="true">
+      <img
+        :src="ribbonAsset.src"
+        alt=""
+        :width="ribbonAsset.width"
+        :height="ribbonAsset.height"
+        decoding="async"
+      />
+    </div>
+
     <div class="explore-frame">
       <h1 class="vs-visually-hidden">探索作品</h1>
 
       <section class="explore-search-zone" aria-label="搜索作品">
-        <!-- 本区域唯一的光学艺术：静态缎带，仅作搜索框底衬，不参与命中测试 -->
-        <div class="explore-art" aria-hidden="true">
-          <svg viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice" focusable="false">
-            <defs>
-              <linearGradient id="vds33-ribbon" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.46" />
-                <stop offset="0.45" stop-color="#60a5fa" stop-opacity="0.28" />
-                <stop offset="1" stop-color="#f0abfc" stop-opacity="0.42" />
-              </linearGradient>
-              <linearGradient id="vds33-edge" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#c4b5fd" stop-opacity="0" />
-                <stop offset="0.5" stop-color="#ede9fe" stop-opacity="0.7" />
-                <stop offset="1" stop-color="#93c5fd" stop-opacity="0" />
-              </linearGradient>
-              <filter id="vds33-soft" x="-30%" y="-60%" width="160%" height="220%">
-                <feGaussianBlur stdDeviation="14" />
-              </filter>
-            </defs>
-            <g filter="url(#vds33-soft)">
-              <path
-                d="M-40 150 C 160 40, 340 210, 520 100 S 820 0, 1000 90 L 1000 220 L -40 220 Z"
-                fill="url(#vds33-ribbon)"
-              />
-              <path
-                d="M-40 120 C 210 230, 430 20, 640 120 S 880 200, 1000 120"
-                fill="none"
-                stroke="url(#vds33-ribbon)"
-                stroke-width="34"
-                stroke-linecap="round"
-              />
-            </g>
-            <path
-              d="M-20 140 C 190 50, 360 200, 545 105 S 820 15, 980 85"
-              fill="none"
-              stroke="url(#vds33-edge)"
-              stroke-width="1.2"
-            />
-          </svg>
-        </div>
-
         <form
-          class="explore-search vs-glass vs-glass-g1 vs-shadow-1"
+          class="explore-search vs-glass vs-glass-g1 vs-shadow-2"
           role="search"
           @submit.prevent="submitSearch"
         >
@@ -244,26 +215,8 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, type ComponentPublicInstance } from 'vue'
-import { useRouter } from 'vue-router'
-import { ArrowRight, ArrowUp, Heart, RefreshCw, Search, Share2, X } from 'lucide-vue-next'
-import {
-  ActionSourceEnum,
-  ActionTypeEnum,
-  type PictureRecommendRequest,
-} from '@/api-custom/picture'
-import {
-  listPictureTagCategoryUsingGet,
-  listPictureVoByPageUsingPost,
-} from '@/api/pictureController'
-import VsFilterChip from '@/components/ui/VsFilterChip.vue'
-import VsImageCard from '@/components/ui/VsImageCard.vue'
-import { usePictureAction } from '@/composables/usePictureAction'
-import { useRecommendPaging } from '@/composables/useRecommendPaging'
-import { useTheme } from '@/composables/useTheme'
-import { toId } from '@/utils'
-import { pictureImageSrc } from '@/utils/pictureCard'
+<script lang="ts">
+import type { PictureRecommendRequest } from '@/api-custom/picture'
 
 /** 推荐接口返回的图片字段（Long 可能以字符串序列化） */
 interface ExplorePicture {
@@ -279,6 +232,48 @@ interface ExplorePicture {
 
 type FeedType = NonNullable<PictureRecommendRequest['type']>
 
+// 只缓存最近一个历史条目的结果，浏览器历史只保存对应的键。
+let savedGallery:
+  | {
+      key: string
+      userId: string
+      searchText: string
+      activeSearch: string
+      category: string
+      feed: FeedType
+      pictures: ExplorePicture[]
+      likedIds: Set<string>
+      observedPictures: Set<string>
+      page: number
+      total: number
+      hasMore: boolean
+      recommendTotalValid: boolean
+      recommendContext?: string
+      scrollY: number
+    }
+  | undefined
+let galleryHistorySequence = 0
+</script>
+
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, type ComponentPublicInstance } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { ArrowRight, ArrowUp, Heart, RefreshCw, Search, Share2, X } from 'lucide-vue-next'
+import { ActionSourceEnum, ActionTypeEnum } from '@/api-custom/picture'
+import {
+  listPictureTagCategoryUsingGet,
+  listPictureVoByPageUsingPost,
+} from '@/api/pictureController'
+import VsFilterChip from '@/components/ui/VsFilterChip.vue'
+import VsImageCard from '@/components/ui/VsImageCard.vue'
+import { usePictureAction } from '@/composables/usePictureAction'
+import { useRecommendPaging } from '@/composables/useRecommendPaging'
+import { useTheme } from '@/composables/useTheme'
+import { useLoginUserStore } from '@/stores/userLogin'
+import { DS3_OPTICAL_RIBBON } from '@/assets/ds3/brandMedia'
+import { toId } from '@/utils'
+import { pictureImageSrc } from '@/utils/pictureCard'
+
 const FEEDS: { type: FeedType; label: string }[] = [
   { type: 'hot', label: '推荐' },
   { type: 'latest', label: '最新' },
@@ -290,11 +285,16 @@ const PAGE_SIZE = 24
 const BREAKPOINT_LG = 1024
 const BREAKPOINT_SM = 640
 /** 瀑布流列间距，与样式表保持一致 */
-const COLUMN_GAP = 12
+const COLUMN_GAP = 14
 
 const router = useRouter()
+const route = useRoute()
+const loginUserStore = useLoginUserStore()
 const { currentTheme } = useTheme()
 const isLight = computed(() => currentTheme.value === 'pop')
+const ribbonAsset = computed(() =>
+  isLight.value ? DS3_OPTICAL_RIBBON.light : DS3_OPTICAL_RIBBON.dark,
+)
 
 const { report: reportAction } = usePictureAction()
 const {
@@ -302,6 +302,7 @@ const {
   total: recommendTotal,
   totalValid: recommendTotalValid,
   hasMore: recommendHasMore,
+  context: recommendContext,
   reset: resetPaging,
   loadPage,
   nextPage,
@@ -324,6 +325,7 @@ const loading = ref(true)
 const loadError = ref('')
 // 每次重置让在途请求作废，避免旧响应把新的筛选结果盖掉
 let loadToken = 0
+let loadedPage = 0
 const likedIds = ref<Set<string>>(new Set())
 
 // 检索结果分页（公开图库接口）
@@ -453,6 +455,7 @@ const updateColumnCount = () => {
 
 const resetGallery = () => {
   loadToken += 1
+  loadedPage = 0
   resetPaging()
   listPage.value = 1
   listTotal.value = 0
@@ -528,6 +531,7 @@ const loadPictures = async () => {
       assignPicturesToColumns(fresh)
       pictureList.value.push(...result.records)
     }
+    loadedPage = result.page
   } catch (error) {
     if (token !== loadToken) return
     if (isFiltering.value) {
@@ -796,9 +800,41 @@ const onWindowKeydown = (event: KeyboardEvent) => {
   searchInputRef.value?.focus()
 }
 
-onMounted(() => {
+onBeforeRouteLeave((_to, from) => {
+  const state = window.history.state
+  // popstate 开始导航时，浏览器已经切换到目标历史条目。
+  if (state?.current !== from.fullPath || !loadedPage) return
+  const key = `${performance.timeOrigin}:${++galleryHistorySequence}`
+  savedGallery = {
+    key,
+    userId: String(loginUserStore.loginUser.id ?? ''),
+    searchText: searchText.value,
+    activeSearch: activeSearch.value,
+    category: selectedCategory.value,
+    feed: currentType.value,
+    pictures: [...pictureList.value],
+    likedIds: new Set(likedIds.value),
+    observedPictures: new Set(observedPictures.value),
+    page: loadedPage,
+    total: isFiltering.value ? listTotal.value : recommendTotal.value,
+    hasMore: displayHasMore.value,
+    recommendTotalValid: recommendTotalValid.value,
+    recommendContext: recommendContext.value,
+    scrollY: window.scrollY,
+  }
+  window.history.replaceState({ ...state, exploreGalleryKey: key }, '')
+})
+
+onMounted(async () => {
   columnCount.value = resolveColumnCount(window.innerWidth, 0)
   columnHeights.value = new Array(columnCount.value).fill(0)
+
+  // 首页搜索与站外链接可以直接带关键词进来：/explore?q=关键词
+  const queryKeyword = typeof route.query.q === 'string' ? route.query.q.trim().slice(0, 60) : ''
+  if (queryKeyword) {
+    searchText.value = queryKeyword
+    activeSearch.value = queryKeyword
+  }
 
   void listPictureTagCategoryUsingGet()
     .then((res) => {
@@ -808,12 +844,46 @@ onMounted(() => {
     })
     .catch((error) => console.warn('获取分类失败', error))
 
-  initImpressionObserver()
-  initScrollObserver()
-  void loadPictures()
-
   window.addEventListener('resize', updateColumnCount)
   window.addEventListener('keydown', onWindowKeydown)
+  initImpressionObserver()
+
+  const saved = savedGallery
+  if (
+    saved &&
+    saved.key === window.history.state?.exploreGalleryKey &&
+    saved.userId === String(loginUserStore.loginUser.id ?? '')
+  ) {
+    searchText.value = saved.searchText
+    activeSearch.value = saved.activeSearch
+    selectedCategory.value = saved.category
+    currentType.value = saved.feed
+    pictureList.value = [...saved.pictures]
+    likedIds.value = new Set(saved.likedIds)
+    observedPictures.value = new Set(saved.observedPictures)
+    loadedPage = saved.page
+    if (isFiltering.value) {
+      listPage.value = saved.page
+      listTotal.value = saved.total
+      listHasMore.value = saved.hasMore
+    } else {
+      recommendPage.value = saved.page
+      recommendTotal.value = saved.total
+      recommendHasMore.value = saved.hasMore
+      recommendTotalValid.value = saved.recommendTotalValid
+      recommendContext.value = saved.recommendContext
+    }
+    columnCount.value = resolveColumnCount(window.innerWidth, currentLayoutTotal())
+    rebalanceColumns()
+    loading.value = false
+    await nextTick()
+    if (!galleryRef.value) return
+    window.scrollTo({ top: saved.scrollY, behavior: 'instant' })
+    initScrollObserver()
+  } else {
+    initScrollObserver()
+    void loadPictures()
+  }
 })
 
 onUnmounted(() => {
@@ -830,6 +900,9 @@ onUnmounted(() => {
 /* ========== 页面与框架 ========== */
 .explore-page {
   position: relative;
+  /* 向上延伸至悬浮导航之下，让右上与顶部的液态光带自然透过顶栏与搜索框 */
+  margin-top: calc(var(--shell-header-offset, 72px) * -1);
+  padding-top: var(--shell-header-offset, 72px);
   min-height: 100%;
   background: var(--vs-canvas);
   color: var(--vs-ink);
@@ -837,56 +910,58 @@ onUnmounted(() => {
   isolation: isolate;
 }
 
+.explore-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 360px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 42%,
+    rgba(0, 0, 0, 0.5) 70%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 42%,
+    rgba(0, 0, 0, 0.5) 70%,
+    transparent 100%
+  );
+}
+
+.explore-ribbon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+}
+
+.explore-page:not(.is-light) .explore-ribbon img {
+  opacity: 0.56;
+}
+
 .explore-frame {
-  max-width: 1400px;
+  position: relative;
+  z-index: 1;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 0 0 clamp(64px, 8vh, 96px);
+  padding: 0 clamp(16px, 2.4vw, 32px) clamp(64px, 8vh, 96px);
 }
 
 /* ========== 搜索区 ========== */
 .explore-search-zone {
   position: relative;
   width: 100%;
-  max-width: 940px;
+  max-width: 720px;
   margin: 0 auto;
-  padding-top: 12px;
-}
-
-/* 唯一的静态光学艺术：只衬在搜索框下方，超出本区域即被裁掉 */
-.explore-art {
-  position: absolute;
-  top: -70px;
-  left: 50%;
-  z-index: 0;
-  width: min(100%, 1080px);
-  height: 156px;
-  overflow: hidden;
-  opacity: 1;
-  transform: translateX(-50%);
-  pointer-events: none;
-  /* 向下淡出：光学艺术只衬在搜索区，不在筛选行形成整条色带 */
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.85) 0%,
-    rgba(0, 0, 0, 0.5) 45%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.85) 0%,
-    rgba(0, 0, 0, 0.5) 45%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-
-.explore-art svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.explore-page.is-light .explore-art {
-  opacity: 0.85;
+  padding-top: 18px;
 }
 
 .explore-search {
@@ -894,24 +969,22 @@ onUnmounted(() => {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   height: var(--vs-control-height-search);
-  padding: 0 8px 0 18px;
+  padding: 0 8px 0 22px;
   border-radius: var(--vs-radius-pill);
-  box-shadow:
-    inset 0 1px 0 var(--vs-edge-highlight),
-    var(--vs-shadow-s1);
   transition:
     border-color var(--vs-duration-state) var(--vs-ease-out),
+    background-color var(--vs-duration-state) var(--vs-ease-out),
     box-shadow var(--vs-duration-state) var(--vs-ease-out);
 }
 
 .explore-search:focus-within {
-  border-color: var(--vs-accent);
+  border-color: color-mix(in oklab, var(--vs-accent) 55%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--vs-edge-highlight),
+    inset 0 1px 1px var(--vs-edge-highlight),
     var(--vs-shadow-s2),
-    0 0 0 var(--vs-focus-width) var(--vs-focus);
+    0 0 0 3px var(--vs-focus-halo);
 }
 
 .explore-search__icon {
@@ -966,20 +1039,23 @@ onUnmounted(() => {
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border: 0;
   border-radius: var(--vs-radius-pill);
-  background: var(--vs-accent);
-  color: var(--vs-ink-on-accent);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
   cursor: pointer;
   transition:
-    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    background var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
     transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
 .explore-search__submit:hover {
-  background: var(--vs-accent-hover);
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
 }
 
 .explore-search__submit:active {
@@ -994,7 +1070,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .explore-toolbar__groups {
@@ -1015,7 +1091,7 @@ onUnmounted(() => {
 .explore-toolbar__sep {
   flex: none;
   width: 1px;
-  height: 20px;
+  height: 18px;
   background: var(--vs-rule);
 }
 
@@ -1042,9 +1118,11 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 12px;
   margin-top: 14px;
-  padding: 8px 12px;
-  border-radius: var(--vs-radius-sm);
-  background: var(--vs-raised);
+  padding: 8px 16px;
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
 }
 
 .explore-context__label {
@@ -1077,12 +1155,12 @@ onUnmounted(() => {
 
 /* ========== 画廊 ========== */
 .explore-gallery {
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
 .explore-masonry {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
 }
 
@@ -1091,7 +1169,7 @@ onUnmounted(() => {
   flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
-  gap: 12px;
+  gap: 14px;
 }
 
 .explore-card {
@@ -1134,18 +1212,20 @@ onUnmounted(() => {
   box-shadow: inset 0 0 0 var(--vs-focus-width) var(--vs-focus);
 }
 
+/* 卡片悬停操作圆钮：对齐 components/01-core 的磨砂浅白/深色玻璃圆钮 */
 .explore-card__action {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: var(--vs-radius-pill);
-  background: rgba(17, 14, 32, 0.55);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 4px 14px -2px rgba(30, 26, 70, 0.18);
+  color: #17182a;
   cursor: pointer;
-  -webkit-backdrop-filter: blur(6px) saturate(1.1);
-  backdrop-filter: blur(6px) saturate(1.1);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
   transition:
     background-color var(--vs-duration-hover) var(--vs-ease-out),
     border-color var(--vs-duration-hover) var(--vs-ease-out),
@@ -1154,8 +1234,22 @@ onUnmounted(() => {
 }
 
 .explore-card__action:hover {
-  border-color: rgba(255, 255, 255, 0.46);
-  background: rgba(17, 14, 32, 0.74);
+  background: #ffffff;
+  color: var(--vs-accent);
+  transform: translateY(-1px);
+}
+
+.explore-page:not(.is-light) .explore-card__action {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(23, 27, 45, 0.76);
+  box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.42);
+  color: #f5f5fc;
+}
+
+.explore-page:not(.is-light) .explore-card__action:hover {
+  border-color: rgba(196, 181, 253, 0.42);
+  background: rgba(36, 40, 64, 0.92);
+  color: var(--vs-accent);
 }
 
 .explore-card__action:active {
@@ -1163,9 +1257,10 @@ onUnmounted(() => {
 }
 
 .explore-card__action.is-liked {
-  border-color: var(--vs-accent);
-  background: var(--vs-accent-soft);
-  color: var(--vs-accent);
+  border-color: transparent;
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
 }
 
 /* ========== 首屏骨架 ========== */
@@ -1365,16 +1460,15 @@ onUnmounted(() => {
 
 @media (max-width: 767px) {
   .explore-frame {
-    padding: 0 0 clamp(56px, 10vh, 80px);
+    padding: 0 12px clamp(56px, 10vh, 80px);
   }
 
   .explore-search-zone {
-    padding-top: 8px;
+    padding-top: 10px;
   }
 
-  .explore-art {
-    top: -16px;
-    height: 128px;
+  .explore-ribbon {
+    height: 240px;
   }
 
   .explore-search {

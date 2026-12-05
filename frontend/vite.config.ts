@@ -4,6 +4,8 @@ import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import Components from 'unplugin-vue-components/vite'
+import { AntDesignVueResolver } from 'unplugin-vue-components/resolvers'
 import { cspPlugin } from './src/utils/csp'
 import { vds33MockPlugin } from './vds33-mock'
 
@@ -14,6 +16,17 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       vue(),
+      // antd 组件按需引入：不再在 main.ts 里 app.use(Antd) 把整个组件库打进首屏。
+      // vitest 下不启用：单元测试刻意不注册 antd，未解析的 a-* 原样渲染便于断言
+      // （见 src/__tests__/mcpServerForm.spec.ts）。
+      ...(mode === 'test'
+        ? []
+        : [
+            Components({
+              resolvers: [AntDesignVueResolver({ importStyle: false })],
+              dts: false,
+            }),
+          ]),
       vueDevTools(),
       cspPlugin({
         plantumlServer: env.VITE_PLANTUML_SERVER,
@@ -53,9 +66,9 @@ export default defineConfig(({ mode }) => {
             if (id.includes('/three/')) return 'vendor-three'
             if (id.includes('/echarts/') || id.includes('/zrender/')) return 'vendor-echarts'
             if (id.includes('/mxgraph/')) return 'vendor-mxgraph'
-            if (id.includes('ant-design-vue') || id.includes('@ant-design')) return 'vendor-antd'
-            // 其余交给 Rollup 默认分包：mermaid 的图表渲染器本身已按需动态加载，
-            // 强行合并会退化成单个大 chunk，失去按需加载的意义。
+            // antd 不再手工合并：它按组件粒度被各路由引用，强行塞进一个
+            // vendor-antd 会让首屏（只要 header 的 dropdown）连带下载后台
+            // 表格/穿梭框/日期选择器的全部代码。交给 Rollup 默认分包。
             return undefined
           },
         },
