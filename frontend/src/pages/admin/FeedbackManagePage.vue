@@ -309,12 +309,15 @@
           </h4>
           <div class="picture-grid">
             <template v-for="attachment in currentFeedback.attachments" :key="attachment.id">
-              <img
+              <button
                 v-if="attachment.url"
-                :src="contentSrc(attachment.url)"
+                type="button"
                 class="detail-picture"
+                aria-label="预览反馈附件"
                 @click="previewImage(contentSrc(attachment.url))"
-              />
+              >
+                <img :src="contentSrc(attachment.url)" alt="反馈附件" />
+              </button>
               <!-- 没有受控入口的附件（归属不明、已隔离）只显示状态，不给可直连地址 -->
               <div
                 v-else
@@ -1304,6 +1307,24 @@ onMounted(() => {
     display: flex;
     flex-wrap: wrap;
     gap: var(--admin-space-3);
+  }
+
+  button.detail-picture {
+    padding: 0;
+    overflow: hidden;
+    background: var(--admin-bg-tertiary);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--admin-primary);
+      outline-offset: 2px;
+    }
   }
 
   .detail-picture {
