@@ -59,4 +59,4 @@ Baseline for the current candidate: **0 errors**；24 warnings，全部为 `orph
 
 ## Migration gate
 
-Formal page migration starts only after the product owner freezes the candidate baseline (Gate B in `docs/design/ds3/visual-acceptance.md`). Until then: do not modify production UI, business APIs, CI gates or permissions.
+The candidate baseline is frozen (VDS-31 visual foundation, VDS-32 app shell). Formal page migration now runs under Gate B in `docs/design/ds3/visual-acceptance.md`: one page per task, in the agreed order (Explore, then picture detail, then the rest), each with a real-browser screenshot against the reference before it counts as done. Still not allowed: changing business APIs, auth, moderation or space isolation, adding permanent CI gates, rebuilding the Playground, or merging/deploying without explicit authorization.

@@ -369,25 +369,25 @@ onUnmounted(() => {
 
 <style scoped>
 .proposal-panel {
-  margin-top: 18px;
-  padding: 16px;
-  /* 「Agent 提案」这个语义由 header 的 AGENT · PERSONAL DRAFT 标签和主色底纹承担：
-     3px 强调边在 12px 圆角上会被切出楔形，换成整块浅色底纹后边界干净。 */
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-secondary));
-  color: var(--color-text-primary);
+  margin-top: var(--vs-space-16);
+  padding: var(--vs-space-16);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-md);
+  background: color-mix(in oklab, var(--vs-accent) 6%, var(--vs-surface));
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
 }
 header small {
-  color: var(--color-text-secondary);
+  color: var(--vs-ink-muted);
   letter-spacing: 0.08em;
-  font-size: 10px;
+  font-size: var(--vs-text-caption);
 }
 h3 {
-  font-size: 16px;
-  line-height: 1.4;
-  margin: 5px 0 14px;
-  font-family: var(--font-heading);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+  margin: 5px 0 var(--vs-space-12);
+  font-family: var(--vs-font-sans);
 }
 label,
 textarea,
@@ -397,83 +397,108 @@ textarea,
 textarea {
   width: 100%;
   min-height: 72px;
-  margin: 8px 0;
-  padding: 8px;
+  margin: var(--vs-space-8) 0;
+  padding: var(--vs-space-8);
   box-sizing: border-box;
-  background: var(--color-bg-primary);
-  color: inherit;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-control-border);
+  border-radius: var(--vs-radius-sm);
+  font-family: var(--vs-font-sans);
 }
 button {
-  padding: 7px 10px;
-  background: var(--color-bg-primary);
-  color: inherit;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
+  padding: 7px 12px;
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-rule);
+  border-radius: var(--vs-radius-sm);
+  font-family: var(--vs-font-sans);
   cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out);
+}
+button:hover:not(:disabled) {
+  background: var(--vs-raised);
+  border-color: color-mix(in oklab, var(--vs-accent) 40%, var(--vs-rule));
+}
+button:focus-visible,
+textarea:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
 }
 button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  color: var(--vs-ink-disabled);
+  background: var(--vs-raised);
+  cursor: not-allowed;
 }
 .confirm {
-  background: var(--color-primary);
-  color: var(--color-text-on-primary, white);
+  background: var(--vs-accent);
+  border-color: transparent;
+  color: var(--vs-ink-on-accent);
+  font-weight: var(--vs-weight-medium);
+}
+.confirm:hover:not(:disabled) {
+  background: var(--vs-accent-hover);
+  border-color: transparent;
 }
 .proposal-status {
-  font-weight: 600;
+  font-weight: var(--vs-weight-semibold);
 }
 .proposal-effect {
   padding: 10px;
-  border-left: 2px solid var(--color-primary);
+  border-left: 2px solid var(--vs-accent);
 }
 p,
 td,
 th,
 small,
 .proposal-groups {
-  font-size: 12px;
+  font-size: var(--vs-text-caption);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
 table {
   width: 100%;
   border-collapse: collapse;
-  margin: 12px 0;
+  margin: var(--vs-space-12) 0;
   table-layout: fixed;
 }
 td,
 th {
   text-align: left;
   padding: 7px 4px;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--vs-rule);
   vertical-align: top;
 }
 caption {
   caption-side: top;
   text-align: left;
-  color: var(--color-text-secondary);
+  color: var(--vs-ink-muted);
 }
 .proposal-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0;
+  gap: var(--vs-space-8);
+  margin: var(--vs-space-12) 0;
 }
 .proposal-preview {
   display: block;
   width: 100%;
   max-height: 64px;
   object-fit: contain;
-  border-radius: 4px;
-  margin-bottom: 4px;
+  border-radius: var(--vs-radius-xs);
+  margin-bottom: var(--vs-space-4);
 }
-/* ============ 响应式 ============ */
 @media (max-width: 768px) {
   .proposal-panel {
-    margin-top: 12px;
-    padding: 12px;
+    margin-top: var(--vs-space-12);
+    padding: var(--vs-space-12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
   }
 }
 </style>

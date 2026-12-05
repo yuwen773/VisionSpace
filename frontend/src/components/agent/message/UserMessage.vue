@@ -1,6 +1,6 @@
 <template>
   <div class="user-message">
-    <div class="message-content">
+    <div class="message-content vs-glass vs-glass-g2 vs-shadow-1">
       <div v-if="textContent" class="message-text">{{ textContent }}</div>
       <div class="message-time">{{ displayTime }}</div>
     </div>
@@ -11,14 +11,16 @@
       class="message-images"
       :class="`grid-${Math.min(displayImages.length, 4)}`"
     >
-      <div
+      <button
         v-for="(img, i) in displayImages"
         :key="i"
+        type="button"
         class="img-thumb"
+        :aria-label="'预览附件 ' + (i + 1)"
         @click="openPreview(img.url)"
       >
         <img :src="img.url" alt="附件图片" />
-        <div class="img-zoom-hint">
+        <span class="img-zoom-hint" aria-hidden="true">
           <svg
             width="12"
             height="12"
@@ -32,8 +34,8 @@
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-        </div>
-      </div>
+        </span>
+      </button>
       <div v-if="extraCount > 0" class="img-more">+{{ extraCount }}</div>
     </div>
 
@@ -106,72 +108,32 @@ const displayTime = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  gap: var(--vs-space-4);
   padding: 8px 16px;
-  gap: 4px;
 }
 
+/* 用户气泡：G2 磨砂玻璃，右下收角指向输入区（VDS-36） */
 .message-content {
   max-width: 70%;
-  padding: 10px 16px 8px;
-  /* 深空霓虹气泡：深色底 + 顶部微光 + 左侧描边 */
-  background: var(--color-bg-elevated);
-  border: 1px solid;
-  border-color: transparent;
-  border-radius: 16px 16px 4px 16px;
-  position: relative;
+  padding: 12px 16px;
   overflow: hidden;
+  border-radius: 20px 20px 6px 20px;
   word-break: break-word;
 }
 
-/* 顶部渐变光带 - 模拟深空霓虹 */
-.message-content::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--color-primary) 45%, transparent) 28%,
-    color-mix(in srgb, var(--color-secondary) 35%, transparent) 68%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-/* 左侧边缘微光 */
-.message-content::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  left: 0;
-  bottom: 8px;
-  width: 1.5px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-primary) 40%, transparent) 0%,
-    transparent 100%
-  );
-  border-radius: 1px;
-  pointer-events: none;
-}
-
 .message-text {
+  color: var(--vs-ink);
   font-size: 15px;
   line-height: 1.65;
-  color: var(--color-text-primary);
-  padding: 2px 0;
+  white-space: pre-wrap;
 }
 
 .message-time {
+  margin-top: var(--vs-space-4);
+  color: var(--vs-ink-muted);
   font-size: 11px;
-  opacity: 0.5;
-  margin-top: 4px;
-  text-align: right;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-tertiary);
+  text-align: right;
 }
 
 /* ============ Image Grid ============ */
@@ -179,79 +141,90 @@ const displayTime = computed(() => {
   display: inline-grid;
   gap: 4px;
   margin-bottom: 6px;
-  border-radius: 12px;
   overflow: hidden;
+  border-radius: var(--vs-radius-md);
 }
 
 .message-images.grid-1 {
-  grid-template-columns: 48px;
+  grid-template-columns: 56px;
 }
 .message-images.grid-2,
 .message-images.grid-3,
 .message-images.grid-4 {
-  grid-template-columns: 48px 48px;
+  grid-template-columns: 56px 56px;
 }
 
 .img-thumb {
+  border: 0;
+  padding: 0;
   position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: rgba(0, 0, 0, 0.1);
   flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--vs-radius-sm);
+  background: var(--vs-raised);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    box-shadow var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .img-thumb:hover {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 22%, transparent);
-  transform: scale(1.05);
+  box-shadow: 0 0 0 2px var(--vs-accent);
+  transform: scale(1.04);
 }
 
-.img-thumb:hover .img-zoom-hint {
+.img-thumb:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
+}
+
+.img-thumb:hover .img-zoom-hint,
+.img-thumb:focus-visible .img-zoom-hint {
   opacity: 1;
 }
 
 .img-thumb img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 
 .img-zoom-hint {
   position: absolute;
-  bottom: 4px;
   right: 4px;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  color: white;
+  bottom: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--vs-radius-xs);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
   opacity: 0;
+  backdrop-filter: blur(4px);
   transition: opacity 0.15s ease;
 }
 
 .img-more {
   position: absolute;
-  bottom: 4px;
   right: 4px;
+  bottom: 4px;
+  padding: 2px 8px;
+  border-radius: var(--vs-radius-sm);
   background: rgba(0, 0, 0, 0.6);
-  color: white;
+  color: #fff;
   font-size: 12px;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 8px;
 }
 
 .message-images:has(.img-more) {
   position: relative;
 }
+
 /* ============ 响应式 ============ */
 @media (max-width: 640px) {
   .user-message {

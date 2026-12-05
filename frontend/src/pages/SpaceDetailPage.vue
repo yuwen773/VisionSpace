@@ -1,385 +1,443 @@
 <template>
-  <div id="spaceDetailPage" class="aw-page" :class="{ 'is-light': isLight }">
-    <!-- 氛围层 -->
-    <EditorialAtmosphere variant="award" :light="isLight" />
+  <div id="spaceDetailPage" class="space-page" :class="{ 'is-light': isLight }">
+    <!-- 顶部静态液态光学光带：向上延伸至悬浮顶栏之下，柔和折射过页头与搜索条 -->
+    <div class="space-ribbon" aria-hidden="true">
+      <img
+        :src="ribbonAsset.src"
+        alt=""
+        :width="ribbonAsset.width"
+        :height="ribbonAsset.height"
+        decoding="async"
+      />
+    </div>
 
-    <div class="aw-shell sd-shell">
-      <!-- 顶部操作条 -->
-      <header class="sd-bar">
-        <button class="aw-back" type="button" @click="goBack">
-          <ArrowLeft :size="14" :stroke-width="1.8" />
-          <span>返回</span>
-        </button>
-
-        <div class="sd-bar-actions">
+    <div class="space-frame">
+      <!-- 团队空间：返回 + 封面 / 团队身份 / 成员头像 + 分区标签 -->
+      <template v-if="isTeam">
+        <div class="space-team-back-row">
           <button
-            v-if="canManageSpaceUsers"
-            class="aw-icon-btn"
             type="button"
-            title="成员管理"
-            aria-label="成员管理"
-            @click="goToUserManage"
+            class="space-back vs-glass vs-glass-g1 vs-shadow-1 vs-focus-ring"
+            aria-label="返回上一页"
+            title="返回"
+            @click="goBack"
           >
-            <Users :size="17" :stroke-width="1.7" />
-          </button>
-          <button
-            v-if="canManageSpaceUsers"
-            class="aw-icon-btn"
-            type="button"
-            title="空间分析"
-            aria-label="空间分析"
-            @click="goToAnalyze"
-          >
-            <ChartColumn :size="17" :stroke-width="1.7" />
-          </button>
-          <button
-            v-if="canEditPicture"
-            class="aw-icon-btn"
-            type="button"
-            title="批量编辑"
-            aria-label="批量编辑"
-            @click="doBatchEdit"
-          >
-            <PencilLine :size="17" :stroke-width="1.7" />
-          </button>
-          <button
-            v-if="canUploadPicture"
-            class="aw-btn aw-btn--primary sd-create"
-            type="button"
-            @click="goToUpload"
-          >
-            <Plus :size="16" :stroke-width="1.9" />
-            <span>创建图片</span>
+            <ArrowLeft :size="16" aria-hidden="true" />
           </button>
         </div>
-      </header>
 
-      <!-- 空间档案 -->
-      <section class="sd-hero" aria-labelledby="sd-space-title">
-        <div class="sd-hero-copy">
-          <div class="sd-hero-head">
-            <p class="aw-kicker">SPACE ARCHIVE — 空间档案</p>
-            <span class="aw-mono sd-hero-id">NO. {{ spaceNo }}</span>
+        <TeamHeader
+          :space="space"
+          :cover-src="coverSrc"
+          :member-count="memberCount"
+          :members="teamMembers"
+          :teams="myTeams"
+          :can-upload="canUploadPicture"
+          :picture-total="displayTotal"
+          @switch-team="switchTeam"
+          @open-members="selectTab('members')"
+          @upload="goToUpload"
+        />
+
+        <nav class="team-tabs" role="tablist" aria-label="团队空间分区">
+          <button
+            v-for="tab in teamTabs"
+            :id="`team-tab-${tab.key}`"
+            :key="tab.key"
+            type="button"
+            role="tab"
+            class="team-tab vs-focus-ring"
+            :aria-selected="activeTab === tab.key"
+            :aria-controls="`team-panel-${tab.key}`"
+            :tabindex="activeTab === tab.key ? 0 : -1"
+            @click="selectTab(tab.key)"
+            @keydown="onTabKeydown($event, tab.key)"
+          >
+            <span>{{ tab.label }}</span>
+            <span v-if="tab.count !== null" class="team-tab__count">{{ tab.count }}</span>
+          </button>
+        </nav>
+      </template>
+
+      <!-- 私有空间页头：真实空间名 + 容量；标题只出现一次（全局导航已表达“空间”） -->
+      <header v-else class="space-head">
+        <div class="space-head__main">
+          <div class="space-head__title-row">
+            <button
+              type="button"
+              class="space-back vs-glass vs-glass-g1 vs-shadow-1 vs-focus-ring"
+              aria-label="返回上一页"
+              title="返回"
+              @click="goBack"
+            >
+              <ArrowLeft :size="16" aria-hidden="true" />
+            </button>
+            <h1 class="space-title">{{ space.spaceName || '空间' }}</h1>
+            <span class="space-type">{{ typeLabel }}</span>
           </div>
+        </div>
 
-          <h1 id="sd-space-title" class="aw-display sd-title">
-            {{ space.spaceName || '空间' }}
-          </h1>
-
-          <div class="sd-hero-meta">
-            <span class="sd-type">{{ typeLabel }}</span>
-            <span class="sd-meta-dot" aria-hidden="true"></span>
-            <span>{{ total }} 件作品</span>
-            <span class="sd-meta-dot" aria-hidden="true"></span>
+        <div class="space-head__stats">
+          <span class="space-stat">
+            <Images :size="16" aria-hidden="true" />
+            <b>{{ displayTotal }}</b>
+            <span>张图片</span>
+          </span>
+          <span class="space-stat__sep" aria-hidden="true"></span>
+          <span class="space-stat">
+            <HardDrive :size="16" aria-hidden="true" />
             <span
               >{{ formatSize(space.totalSize || 0) }} / {{ formatSize(space.maxSize || 0) }}</span
             >
-          </div>
-        </div>
-
-        <div class="sd-hero-plates" aria-hidden="true">
-          <figure
-            v-for="(pic, i) in heroPlates"
-            :key="pic?.id ?? `empty-${i}`"
-            class="sd-plate"
-            :class="`sd-plate-${i + 1}`"
-          >
-            <img v-if="pic" :src="pictureImageSrc(pic)" alt="" decoding="async" />
-            <span v-else class="sd-plate-empty aw-mono">EMPTY</span>
-            <figcaption class="aw-mono">
-              {{ String(i + 1).padStart(2, '0') }} — {{ pic?.name?.slice(0, 14) || '待收录' }}
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- 目录数据 -->
-      <section class="sd-catalogue" aria-label="空间数据">
-        <div class="sd-cat">
-          <span class="aw-mono">WORKS</span>
-          <p class="sd-cat-value">
-            <b>{{ total }}</b>
-            <span class="sd-cat-unit">件</span>
-          </p>
-        </div>
-        <div class="sd-cat">
-          <span class="aw-mono">USED</span>
-          <p class="sd-cat-value">
-            <b>{{ formatSize(space.totalSize || 0) }}</b>
-          </p>
-        </div>
-        <div class="sd-cat">
-          <span class="aw-mono">CAPACITY</span>
-          <p class="sd-cat-value">
-            <b>{{ formatSize(space.maxSize || 0) }}</b>
-          </p>
-        </div>
-        <div class="sd-cat sd-cat--usage">
-          <div class="sd-cat-head">
-            <span class="aw-mono">USAGE</span>
-            <b class="sd-usage-value">{{ usagePercent }}%</b>
-          </div>
-          <div
-            class="sd-rail"
-            role="progressbar"
-            :aria-valuenow="usagePercent"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-label="空间使用率"
-          >
-            <i :style="{ transform: `scaleX(${usagePercent / 100})` }"></i>
-          </div>
-        </div>
-      </section>
-
-      <!-- 检索与视图 -->
-      <section class="sd-tools" aria-label="检索与视图">
-        <div class="sd-search">
-          <Search :size="16" :stroke-width="1.7" class="sd-search-icon" aria-hidden="true" />
-          <input
-            v-model="searchText"
-            type="text"
-            class="sd-search-input"
-            placeholder="搜索作品名称…"
-            aria-label="搜索作品名称"
-            autocomplete="off"
-            @keydown.enter="doSearch"
-          />
-          <button
-            v-if="searchText"
-            class="sd-search-clear"
-            type="button"
-            aria-label="清空搜索"
-            @click="clearSearch"
-          >
-            <X :size="13" :stroke-width="2" />
-          </button>
-          <button class="sd-search-go" type="button" @click="doSearch">搜索</button>
-        </div>
-
-        <div class="sd-filter">
-          <span class="aw-mono sd-filter-label">COLOR</span>
-          <color-picker
-            v-model:pureColor="pickerColor"
-            format="hex"
-            size="small"
-            @pureColorChange="onColorChange"
-          />
-          <span v-if="activeColor" class="sd-color-chip">
-            <i :style="{ background: activeColor }" aria-hidden="true"></i>
-            <code>{{ activeColor }}</code>
           </span>
         </div>
+      </header>
 
-        <div class="sd-view" role="group" aria-label="视图切换">
-          <button
-            type="button"
-            :class="{ active: viewMode === 'grid' }"
-            :aria-pressed="viewMode === 'grid'"
-            title="网格视图"
-            @click="setView('grid')"
+      <!-- 作品分区：私有空间始终显示，团队空间只在「全部作品」标签下显示 -->
+      <div
+        v-show="!isTeam || activeTab === 'pictures'"
+        :id="isTeam ? 'team-panel-pictures' : undefined"
+        :class="isTeam ? 'space-panel' : undefined"
+        :role="isTeam ? 'tabpanel' : undefined"
+        :aria-labelledby="isTeam ? 'team-tab-pictures' : undefined"
+      >
+        <!-- 检索与视图 -->
+        <section class="space-toolbar" aria-label="检索与视图">
+          <form
+            class="space-search vs-glass vs-glass-g1 vs-shadow-2"
+            role="search"
+            @submit.prevent="doSearch"
           >
-            <LayoutGrid :size="14" :stroke-width="1.8" />
-            <span>GRID</span>
-          </button>
-          <button
-            type="button"
-            :class="{ active: viewMode === 'masonry' }"
-            :aria-pressed="viewMode === 'masonry'"
-            title="瀑布流视图"
-            @click="setView('masonry')"
-          >
-            <Rows3 :size="14" :stroke-width="1.8" />
-            <span>MASONRY</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- 生效中的筛选 -->
-      <div v-if="hasActiveFilters" class="sd-active">
-        <span class="aw-mono">FILTER</span>
-        <span v-if="searchText" class="sd-active-item">名称含「{{ searchText }}」</span>
-        <span v-if="activeColor" class="sd-active-item">
-          颜色 <code>{{ activeColor }}</code>
-        </span>
-        <button class="sd-clear" type="button" @click="clearFilters">
-          <X :size="11" :stroke-width="2" />
-          清除筛选
-        </button>
-      </div>
-
-      <!-- 陈列 -->
-      <section class="sd-gallery" aria-labelledby="sd-gallery-title">
-        <header class="sd-gallery-head">
-          <div class="sd-gallery-title-wrap">
-            <span class="aw-index"><b>02</b> — 作品</span>
-            <h2 id="sd-gallery-title" class="sd-gallery-title">陈列</h2>
-          </div>
-          <span class="aw-mono sd-gallery-count" aria-live="polite">
-            {{ total }} WORKS · {{ viewMode === 'grid' ? 'GRID' : 'MASONRY' }}
-          </span>
-        </header>
-
-        <!-- 加载骨架 -->
-        <div v-if="loading" class="sd-skeleton" aria-busy="true" aria-label="正在加载作品">
-          <div class="sd-skeleton-bar"><i></i></div>
-          <div class="sd-skeleton-grid">
-            <div v-for="n in 8" :key="n" class="sd-skeleton-tile"></div>
-          </div>
-        </div>
-
-        <!-- 作品列表（网格 / 瀑布流共用一套结构） -->
-        <div
-          v-else-if="dataList.length"
-          class="sd-list"
-          :class="viewMode === 'grid' ? 'is-grid' : 'is-masonry'"
-        >
-          <article
-            v-for="(picture, index) in dataList"
-            :key="picture.id"
-            class="sd-card"
-            :style="{ '--i': index % 8 }"
-            role="link"
-            tabindex="0"
-            :aria-label="`打开作品 ${picture.name || '未命名'}`"
-            @click="handlePictureClick(picture)"
-            @keydown.enter="handlePictureClick(picture)"
-            @keydown.space.prevent="handlePictureClick(picture)"
-          >
-            <div class="sd-card-media" :style="{ paddingBottom: pictureAspectRatio(picture) }">
-              <div class="sd-card-skeleton" :class="{ loaded: isLoadedImage(picture) }"></div>
-              <img
-                :src="pictureImageSrc(picture)"
-                :alt="picture.name || '作品'"
-                class="sd-card-img"
-                :class="{ loaded: isLoadedImage(picture) }"
-                loading="lazy"
-                decoding="async"
-                @load="picture.id && onImageLoad(picture.id)"
-              />
-
-              <div class="sd-card-veil" aria-hidden="true"></div>
-
-              <div class="sd-card-body">
-                <h3 class="sd-card-title">{{ picture.name || '未命名作品' }}</h3>
-                <p class="sd-card-meta aw-mono">
-                  <span>{{ picture.picWidth }}×{{ picture.picHeight }}</span>
-                  <i aria-hidden="true">/</i>
-                  <span>{{ (picture.picFormat || 'IMG').toUpperCase() }}</span>
-                </p>
-              </div>
-
-              <div v-if="showOp" class="sd-card-ops">
-                <button
-                  class="sd-card-op"
-                  type="button"
-                  title="分享"
-                  aria-label="分享作品"
-                  @click.stop="doShare(picture)"
-                >
-                  <Share2 :size="15" :stroke-width="1.8" />
-                </button>
-                <button
-                  v-if="canEditPicture"
-                  class="sd-card-op"
-                  type="button"
-                  title="编辑"
-                  aria-label="编辑作品"
-                  @click.stop="doEdit(picture)"
-                >
-                  <PencilLine :size="15" :stroke-width="1.8" />
-                </button>
-                <button
-                  v-if="canDeletePicture"
-                  class="sd-card-op sd-card-op--danger"
-                  type="button"
-                  title="删除"
-                  aria-label="删除作品"
-                  @click.stop="doDelete(picture)"
-                >
-                  <Trash2 :size="15" :stroke-width="1.8" />
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <!-- 空状态 -->
-        <div v-if="!loading && dataList.length === 0" class="sd-empty">
-          <span class="sd-empty-no aw-mono">— 00 —</span>
-          <h3 class="sd-empty-title">
-            {{ hasActiveFilters ? '没有匹配的作品。' : '这个展厅还空着。' }}
-          </h3>
-          <p class="sd-empty-desc">
-            {{
-              hasActiveFilters
-                ? '换一个关键词，或清除筛选重新浏览。'
-                : '上传第一张图片，让它成为这里的起点。'
-            }}
-          </p>
-          <div class="sd-empty-actions">
+            <Search class="space-search__icon" :size="18" aria-hidden="true" />
+            <label class="vs-visually-hidden" for="space-search-input">搜索空间内作品名称</label>
+            <input
+              id="space-search-input"
+              v-model="searchText"
+              type="search"
+              class="space-search__input"
+              placeholder="搜索空间内的作品…"
+              maxlength="60"
+              autocomplete="off"
+            />
             <button
-              v-if="hasActiveFilters"
-              class="aw-btn aw-btn--ghost"
+              v-if="searchText"
               type="button"
-              @click="clearFilters"
+              class="space-search__clear vs-focus-ring"
+              aria-label="清空搜索"
+              @click="clearSearchInput"
             >
-              清除筛选
+              <X :size="14" aria-hidden="true" />
             </button>
+            <!-- 真实能力：按颜色搜图。原生取色控件可键盘操作，不自造不可聚焦的色块 -->
+            <input
+              v-model="pickerColor"
+              type="color"
+              class="space-color vs-focus-ring"
+              aria-label="按颜色找图"
+              title="按颜色找图"
+              @change="onColorChange(pickerColor)"
+            />
+          </form>
+
+          <div class="space-toolbar__actions">
             <button
-              v-if="canUploadPicture && !hasActiveFilters"
-              class="aw-btn aw-btn--primary"
+              v-if="canUploadPicture && !isTeam"
               type="button"
+              class="space-btn vs-glass vs-glass-g1 vs-focus-ring"
               @click="goToUpload"
             >
-              <Plus :size="16" :stroke-width="1.9" />
-              <span>上传图片</span>
+              <Upload :size="16" aria-hidden="true" />
+              <span>上传</span>
+            </button>
+
+            <label class="space-sort vs-glass vs-glass-g1">
+              <span class="vs-visually-hidden">排序方式</span>
+              <select v-model="sortKey" class="space-sort__select">
+                <option v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <ChevronDown :size="14" class="space-sort__chevron" aria-hidden="true" />
+            </label>
+
+            <div class="space-view vs-glass vs-glass-g1" role="group" aria-label="视图切换">
+              <button
+                type="button"
+                class="space-view__btn vs-focus-ring"
+                :class="{ 'is-active': viewMode === 'grid' }"
+                :aria-pressed="viewMode === 'grid'"
+                title="网格视图"
+                aria-label="网格视图"
+                @click="setView('grid')"
+              >
+                <LayoutGrid :size="16" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="space-view__btn vs-focus-ring"
+                :class="{ 'is-active': viewMode === 'masonry' }"
+                :aria-pressed="viewMode === 'masonry'"
+                title="瀑布流视图"
+                aria-label="瀑布流视图"
+                @click="setView('masonry')"
+              >
+                <Rows3 :size="16" aria-hidden="true" />
+              </button>
+            </div>
+
+            <span class="space-toolbar__sep" aria-hidden="true"></span>
+
+            <button
+              v-if="canManageSpaceUsers && !isTeam"
+              type="button"
+              class="space-icon-btn vs-glass vs-glass-g1 vs-focus-ring"
+              title="成员管理"
+              aria-label="成员管理"
+              @click="goToUserManage"
+            >
+              <Users :size="17" aria-hidden="true" />
+            </button>
+            <button
+              v-if="canManageSpaceUsers && !isTeam"
+              type="button"
+              class="space-icon-btn vs-glass vs-glass-g1 vs-focus-ring"
+              title="空间分析"
+              aria-label="空间分析"
+              @click="goToAnalyze"
+            >
+              <ChartColumn :size="17" aria-hidden="true" />
+            </button>
+            <button
+              v-if="canEditPicture"
+              type="button"
+              class="space-icon-btn vs-glass vs-glass-g1 vs-focus-ring"
+              title="批量编辑"
+              aria-label="批量编辑"
+              @click="doBatchEdit"
+            >
+              <PencilLine :size="17" aria-hidden="true" />
             </button>
           </div>
+        </section>
+
+        <!-- 分类：来自真实的 tag_category 接口 -->
+        <div
+          v-if="categoryList.length > 1"
+          class="space-chips"
+          role="group"
+          aria-label="按分类筛选"
+        >
+          <VsFilterChip
+            v-for="cat in categoryList"
+            :key="cat"
+            :selected="selectedCategory === cat"
+            @toggle="selectCategory(cat)"
+          >
+            {{ cat }}
+          </VsFilterChip>
         </div>
 
-        <!-- 分页 -->
-        <nav v-if="total > pageSize" class="sd-pager" aria-label="分页">
+        <!-- 生效中的筛选 -->
+        <div v-if="hasActiveFilters" class="space-filters">
+          <span class="space-filters__label">筛选</span>
+          <span v-if="activeName" class="space-filter-chip">名称含「{{ activeName }}」</span>
+          <span v-if="selectedCategory !== '全部'" class="space-filter-chip">
+            {{ selectedCategory }}
+          </span>
+          <span v-if="activeColor" class="space-filter-chip">
+            <i
+              class="space-filter-chip__swatch"
+              :style="{ background: activeColor }"
+              aria-hidden="true"
+            ></i>
+            {{ activeColor }}
+          </span>
+          <button type="button" class="space-filters__clear vs-focus-ring" @click="clearFilters">
+            <X :size="13" aria-hidden="true" />
+            <span>清除筛选</span>
+          </button>
+          <span class="space-filters__count" aria-live="polite">{{ total }} 件</span>
+        </div>
+
+        <!-- 作品 -->
+        <section class="space-gallery" aria-labelledby="space-gallery-title" :aria-busy="loading">
+          <h2 id="space-gallery-title" class="vs-visually-hidden">作品</h2>
+
+          <div v-if="loading" class="space-skeleton" aria-hidden="true">
+            <span v-for="n in 8" :key="n" class="space-skeleton__tile"></span>
+          </div>
+
+          <div
+            v-else-if="dataList.length"
+            class="space-list"
+            :class="viewMode === 'grid' ? 'is-grid' : 'is-masonry'"
+          >
+            <article v-for="picture in dataList" :key="picture.id" class="space-card">
+              <VsImageCard
+                :src="pictureImageSrc(picture)"
+                :alt="picture.name || '作品'"
+                :aspect-ratio="viewMode === 'grid' ? '1 / 1' : cardAspect(picture)"
+                :width="picture.picWidth"
+                :height="picture.picHeight"
+              >
+                <template #overlay>
+                  <router-link
+                    :to="`/picture/${picture.id}`"
+                    class="space-card__link vs-focus-ring"
+                    :aria-label="`打开作品 ${picture.name || '未命名'}`"
+                  >
+                    <span class="space-card__title">{{ picture.name || '未命名作品' }}</span>
+                  </router-link>
+                </template>
+                <template #actions>
+                  <button
+                    type="button"
+                    class="space-card__op vs-focus-ring"
+                    title="分享"
+                    aria-label="分享作品"
+                    @click.stop="doShare(picture)"
+                  >
+                    <Share2 :size="15" aria-hidden="true" />
+                  </button>
+                  <button
+                    v-if="canEditPicture"
+                    type="button"
+                    class="space-card__op vs-focus-ring"
+                    title="编辑"
+                    aria-label="编辑作品"
+                    @click.stop="doEdit(picture)"
+                  >
+                    <PencilLine :size="15" aria-hidden="true" />
+                  </button>
+                  <button
+                    v-if="canDeletePicture"
+                    type="button"
+                    class="space-card__op space-card__op--danger vs-focus-ring"
+                    title="删除"
+                    aria-label="删除作品"
+                    @click.stop="doDelete(picture)"
+                  >
+                    <Trash2 :size="15" aria-hidden="true" />
+                  </button>
+                </template>
+              </VsImageCard>
+            </article>
+          </div>
+
+          <VsEmptyState
+            v-else
+            :title="hasActiveFilters ? '没有匹配的作品' : '这个空间还没有作品'"
+            :description="
+              hasActiveFilters
+                ? '换一个关键词或分类，也可以清除筛选重新浏览。'
+                : canUploadPicture
+                  ? '上传第一张图片，它会出现在这里。'
+                  : '空间所有者上传作品后会显示在这里。'
+            "
+          >
+            <template #icon>
+              <ImageOff :size="28" aria-hidden="true" />
+            </template>
+            <template #actions>
+              <button
+                v-if="hasActiveFilters"
+                type="button"
+                class="space-btn vs-glass vs-glass-g1 vs-focus-ring"
+                @click="clearFilters"
+              >
+                清除筛选
+              </button>
+              <button
+                v-if="canUploadPicture && !isTeam && !hasActiveFilters"
+                type="button"
+                class="space-btn space-btn--accent vs-focus-ring"
+                @click="goToUpload"
+              >
+                <Upload :size="16" aria-hidden="true" />
+                <span>上传图片</span>
+              </button>
+            </template>
+          </VsEmptyState>
+        </section>
+
+        <!-- 分页：颜色检索返回整份结果，不参与分页 -->
+        <nav v-if="!activeColor && total > pageSize" class="space-pager" aria-label="分页">
           <button
-            class="sd-page-arrow"
             type="button"
+            class="space-page-arrow vs-focus-ring"
             :disabled="currentPage <= 1"
             aria-label="上一页"
             @click="prevPage"
           >
-            <ChevronLeft :size="16" :stroke-width="1.8" />
+            <ChevronLeft :size="16" aria-hidden="true" />
           </button>
 
-          <span class="sd-page-index aw-mono">
-            PAGE {{ String(currentPage).padStart(2, '0') }} /
-            {{ String(getTotalPages()).padStart(2, '0') }}
-          </span>
-
-          <div class="sd-page-numbers">
-            <button
-              v-for="page in getVisiblePages()"
-              :key="page"
-              class="sd-page-number"
-              type="button"
-              :class="{ active: page === currentPage, ellipsis: page === '...' }"
-              :disabled="page === '...'"
-              @click="page !== '...' && goToPage(page)"
-            >
-              {{ page === '...' ? '…' : String(page).padStart(2, '0') }}
-            </button>
-          </div>
+          <button
+            v-for="page in getVisiblePages()"
+            :key="page"
+            type="button"
+            class="space-page-number vs-focus-ring"
+            :class="{ 'is-active': page === currentPage, 'is-ellipsis': page === '...' }"
+            :disabled="page === '...'"
+            :aria-current="page === currentPage ? 'page' : undefined"
+            @click="page !== '...' && goToPage(page)"
+          >
+            {{ page === '...' ? '…' : String(page).padStart(2, '0') }}
+          </button>
 
           <button
-            class="sd-page-arrow"
             type="button"
+            class="space-page-arrow vs-focus-ring"
             :disabled="currentPage >= getTotalPages()"
             aria-label="下一页"
             @click="nextPage"
           >
-            <ChevronRight :size="16" :stroke-width="1.8" />
+            <ChevronRight :size="16" aria-hidden="true" />
           </button>
         </nav>
-      </section>
+      </div>
+
+      <!-- 团队空间：成员与设置 -->
+      <div
+        v-if="isTeam"
+        v-show="activeTab === 'members'"
+        id="team-panel-members"
+        class="space-team-panel"
+        role="tabpanel"
+        aria-labelledby="team-tab-members"
+      >
+        <TeamMembersPanel
+          :members="teamMembers"
+          :owner-user-id="space.userId"
+          :current-user-id="loginUserStore.loginUser.id"
+          :can-manage="canManageSpaceUsers"
+          :loading="membersLoading"
+          :error="membersError"
+          :busy="memberBusy"
+          @update-role="changeMemberRole"
+          @remove="removeMember"
+          @retry="fetchTeamMembers"
+        />
+      </div>
+
+      <div
+        v-if="isTeam"
+        v-show="activeTab === 'settings'"
+        id="team-panel-settings"
+        class="space-team-panel"
+        role="tabpanel"
+        aria-labelledby="team-tab-settings"
+      >
+        <TeamSettingsPanel
+          :space="space"
+          :member-count="memberCount"
+          :picture-total="displayTotal"
+          :can-manage="isSpaceOwner"
+          :can-analyze="canManageSpaceUsers"
+          @renamed="onTeamRenamed"
+          @open-analyze="goToAnalyze"
+        />
+      </div>
     </div>
 
     <!-- 批量编辑弹窗 -->
@@ -396,50 +454,76 @@
 </template>
 
 <script setup lang="ts">
-import EditorialAtmosphere from '@/components/EditorialAtmosphere.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import {
   ArrowLeft,
   ChartColumn,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  HardDrive,
+  ImageOff,
+  Images,
   LayoutGrid,
   PencilLine,
-  Plus,
   Rows3,
   Search,
   Share2,
   Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-vue-next'
 import {
   deletePictureUsingPost,
-  searchPictureByColorUsingPost,
+  listPictureTagCategoryUsingGet,
   listPictureVoByPageUsingPost,
+  searchPictureByColorUsingPost,
 } from '@/api/pictureController.ts'
 import { getSpaceVoByIdUsingGet } from '@/api/spaceController.ts'
-import { formatSize, toId } from '@/utils'
-import { pictureAspectRatio, pictureImageSrc } from '@/utils/pictureCard'
-import { SPACE_PERMISSION_ENUM, SPACE_TYPE_MAP } from '@/constants/space.ts'
+import {
+  deleteSpaceUserUsingPost,
+  editSpaceUserUsingPost,
+  listMyTeamSpaceUsingPost,
+  listSpaceUserUsingPost,
+} from '@/api/spaceUserController.ts'
+import { formatSize, toApiLongId } from '@/utils'
+import { pictureImageSrc } from '@/utils/pictureCard'
+import { SPACE_PERMISSION_ENUM, SPACE_TYPE_ENUM, SPACE_TYPE_MAP } from '@/constants/space.ts'
+import { useLoginUserStore } from '@/stores/userLogin'
 import { useTheme } from '@/composables/useTheme'
+import { DS3_OPTICAL_RIBBON } from '@/assets/ds3/brandMedia'
 import BatchEditPicture from '@/components/BatchEditPicture.vue'
 import ShareModal from '@/components/ShareModal.vue'
-import { ColorPicker } from 'vue3-colorpicker'
-import 'vue3-colorpicker/style.css'
+import TeamHeader from '@/components/space/TeamHeader.vue'
+import TeamMembersPanel from '@/components/space/TeamMembersPanel.vue'
+import TeamSettingsPanel from '@/components/space/TeamSettingsPanel.vue'
+import VsFilterChip from '@/components/ui/VsFilterChip.vue'
+import VsImageCard from '@/components/ui/VsImageCard.vue'
+import VsEmptyState from '@/components/ui/VsEmptyState.vue'
 
 interface Props {
   id: number | string
 }
 
 const props = defineProps<Props>()
-const spaceId = computed(() => toId(props.id))
+const spaceId = computed(() => toApiLongId(props.id))
 const router = useRouter()
+const loginUserStore = useLoginUserStore()
 const { currentTheme } = useTheme()
-
 const isLight = computed(() => currentTheme.value === 'pop')
+const ribbonAsset = computed(() =>
+  isLight.value ? DS3_OPTICAL_RIBBON.light : DS3_OPTICAL_RIBBON.dark,
+)
+
+/** 排序项全部对应后端 SortKeyResolver.PICTURE_KEYS 里允许的字段 */
+const SORT_OPTIONS = [
+  { value: 'newest', label: '最近上传', sortField: 'createTime', sortOrder: 'descend' },
+  { value: 'oldest', label: '最早上传', sortField: 'createTime', sortOrder: 'ascend' },
+  { value: 'name', label: '名称 A–Z', sortField: 'name', sortOrder: 'ascend' },
+] as const
 
 // Refs
 const batchEditPictureModalRef = ref()
@@ -452,18 +536,16 @@ const dataList = ref<API.PictureVO[]>([])
 const total = ref(0)
 const loading = ref(false)
 const searchText = ref('')
+const activeName = ref('')
 const activeColor = ref('')
 const pickerColor = ref('#b9a6ff')
-const viewMode = ref<'grid' | 'masonry'>('grid')
-const loadedImages = ref<Set<number>>(new Set())
+const viewMode = ref<'grid' | 'masonry'>('masonry')
+const sortKey = ref<(typeof SORT_OPTIONS)[number]['value']>('newest')
+const categoryList = ref<string[]>(['全部'])
+const selectedCategory = ref('全部')
 
 // Search params
-const searchParams = ref<API.PictureQueryRequest>({
-  current: 1,
-  pageSize: 24,
-  sortOrder: 'descend',
-  sortField: 'createTime',
-})
+const searchParams = ref({ current: 1, pageSize: 24 })
 
 // Permission checks
 const createPermissionChecker = (permission: string) => {
@@ -474,24 +556,183 @@ const canManageSpaceUsers = createPermissionChecker(SPACE_PERMISSION_ENUM.SPACE_
 const canUploadPicture = createPermissionChecker(SPACE_PERMISSION_ENUM.PICTURE_UPLOAD)
 const canEditPicture = createPermissionChecker(SPACE_PERMISSION_ENUM.PICTURE_EDIT)
 const canDeletePicture = createPermissionChecker(SPACE_PERMISSION_ENUM.PICTURE_DELETE)
-const showOp = computed(() => canEditPicture.value || canDeletePicture.value)
+
+// ===== 团队空间：页头、成员与设置 =====
+type TeamTabKey = 'pictures' | 'members' | 'settings'
+
+const activeTab = ref<TeamTabKey>('pictures')
+const teamMembers = ref<API.SpaceUserVO[]>([])
+const myTeams = ref<API.SpaceUserVO[]>([])
+const membersLoading = ref(false)
+const membersError = ref('')
+const memberBusy = ref(false)
+const coverSrc = ref('')
+
+const isTeam = computed(() => space.value.spaceType === SPACE_TYPE_ENUM.TEAM)
+/** 改名只对空间创建者开放（后端 checkSpaceAuth 的口径） */
+const isSpaceOwner = computed(() => {
+  const userId = loginUserStore.loginUser.id
+  return userId !== undefined && String(userId) === String(space.value.userId ?? '')
+})
+/** 成员列表需要管理权限；拿不到就返回 null，页头不画头像组 */
+const memberCount = computed(() => (canManageSpaceUsers.value ? teamMembers.value.length : null))
+
+const teamTabs = computed<{ key: TeamTabKey; label: string; count: number | null }[]>(() => {
+  const tabs: { key: TeamTabKey; label: string; count: number | null }[] = [
+    { key: 'pictures', label: '全部作品', count: displayTotal.value },
+  ]
+  if (canManageSpaceUsers.value) {
+    tabs.push({ key: 'members', label: '成员', count: teamMembers.value.length })
+  }
+  tabs.push({ key: 'settings', label: '设置', count: null })
+  return tabs
+})
+
+const applyHashTab = () => {
+  const hash = window.location.hash.replace('#', '')
+  const keys: TeamTabKey[] = ['pictures', 'members', 'settings']
+  const next: TeamTabKey = keys.includes(hash as TeamTabKey) ? (hash as TeamTabKey) : 'pictures'
+  activeTab.value = next === 'members' && !canManageSpaceUsers.value ? 'pictures' : next
+}
+
+const selectTab = (key: TeamTabKey) => {
+  if (key === 'members' && !canManageSpaceUsers.value) return
+  activeTab.value = key
+  if (!isTeam.value) return
+  const hash = key === 'pictures' ? '' : `#${key}`
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${window.location.pathname}${window.location.search}${hash}`,
+  )
+  if (key === 'members' && !teamMembers.value.length && !membersLoading.value) {
+    void fetchTeamMembers()
+  }
+}
+
+const onTabKeydown = (event: KeyboardEvent, key: TeamTabKey) => {
+  const keys = teamTabs.value.map((tab) => tab.key)
+  const index = keys.indexOf(key)
+  let next = -1
+  if (event.key === 'ArrowRight') next = (index + 1) % keys.length
+  else if (event.key === 'ArrowLeft') next = (index - 1 + keys.length) % keys.length
+  else if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = keys.length - 1
+  if (next < 0) return
+  event.preventDefault()
+  const target = keys[next]
+  selectTab(target)
+  void nextTick(() => document.getElementById(`team-tab-${target}`)?.focus())
+}
+
+const fetchTeamMembers = async () => {
+  if (!isTeam.value || !canManageSpaceUsers.value) {
+    teamMembers.value = []
+    return
+  }
+  membersLoading.value = true
+  membersError.value = ''
+  try {
+    const res = await listSpaceUserUsingPost({ spaceId: spaceId.value })
+    if (res.data.code === 0) {
+      teamMembers.value = res.data.data ?? []
+    } else {
+      membersError.value = res.data.message || '获取成员失败'
+    }
+  } catch {
+    membersError.value = '获取成员失败，请检查网络后重试'
+  } finally {
+    membersLoading.value = false
+  }
+}
+
+const fetchMyTeams = async () => {
+  if (!isTeam.value) {
+    myTeams.value = []
+    return
+  }
+  try {
+    const res = await listMyTeamSpaceUsingPost()
+    if (res.data.code === 0 && res.data.data) {
+      myTeams.value = res.data.data.filter((item) => item.space?.spaceType === SPACE_TYPE_ENUM.TEAM)
+    }
+  } catch {
+    // 团队切换是可选入口：拿不到成员关系就只显示当前空间
+  }
+}
+
+const changeMemberRole = async (member: API.SpaceUserVO, role: string) => {
+  if (member.id === undefined || memberBusy.value) return
+  memberBusy.value = true
+  try {
+    const res = await editSpaceUserUsingPost({ id: member.id, spaceRole: role })
+    if (res.data.code === 0 && res.data.data) {
+      message.success('角色已更新')
+    } else {
+      message.error(res.data.message || '角色更新失败')
+    }
+  } catch {
+    message.error('角色更新失败')
+  } finally {
+    memberBusy.value = false
+    await fetchTeamMembers()
+  }
+}
+
+const removeMember = async (member: API.SpaceUserVO) => {
+  if (member.id === undefined || memberBusy.value) return
+  memberBusy.value = true
+  try {
+    const res = await deleteSpaceUserUsingPost({ id: member.id })
+    if (res.data.code === 0 && res.data.data) {
+      message.success('已移除成员')
+    } else {
+      message.error(res.data.message || '移除成员失败')
+    }
+  } catch {
+    message.error('移除成员失败')
+  } finally {
+    memberBusy.value = false
+    await fetchTeamMembers()
+  }
+}
+
+const switchTeam = (id: string) => {
+  if (id === String(props.id)) return
+  void router.push(`/space/${id}`)
+}
+
+const onTeamRenamed = (name: string) => {
+  space.value = { ...space.value, spaceName: name }
+  myTeams.value = myTeams.value.map((item) =>
+    String(item.space?.id) === String(space.value.id)
+      ? { ...item, space: { ...item.space, spaceName: name } }
+      : item,
+  )
+}
 
 // Derived
-const spaceNo = computed(() => String(spaceId.value ?? 0).padStart(3, '0'))
 const typeLabel = computed(() =>
   space.value.spaceType !== undefined ? SPACE_TYPE_MAP[space.value.spaceType] : '空间',
 )
-const usagePercent = computed(() => {
-  if (!space.value.totalSize || !space.value.maxSize) return 0
-  return Math.min(100, Math.round((space.value.totalSize / space.value.maxSize) * 100))
-})
-const hasActiveFilters = computed(() => !!searchText.value || !!activeColor.value)
-const heroPlates = computed(() => [0, 1, 2].map((i) => dataList.value[i] ?? null))
+/** 页头统计用空间自身的作品总数；接口没给时退回当前结果集 */
+const displayTotal = computed(() => Number(space.value.totalCount ?? total.value))
+const hasActiveFilters = computed(
+  () => !!activeName.value || !!activeColor.value || selectedCategory.value !== '全部',
+)
+const currentSort = computed(
+  () => SORT_OPTIONS.find((option) => option.value === sortKey.value) ?? SORT_OPTIONS[0],
+)
+
+const cardAspect = (picture: API.PictureVO) =>
+  picture.picWidth && picture.picHeight ? `${picture.picWidth} / ${picture.picHeight}` : '4 / 3'
 
 // Fetch space detail
 const fetchDetailSpace = async () => {
+  const id = spaceId.value
+  if (id === undefined) return
   try {
-    const res = await getSpaceVoByIdUsingGet({ id: spaceId.value as number })
+    const res = await getSpaceVoByIdUsingGet({ id })
     if (res.data.code === 0) {
       if (res.data.data) space.value = res.data.data
     } else {
@@ -504,16 +745,34 @@ const fetchDetailSpace = async () => {
 
 // Fetch pictures
 const fetchData = async () => {
+  const id = spaceId.value
+  if (id === undefined) return
   loading.value = true
+  const sort = currentSort.value
   const params: API.PictureQueryRequest = {
-    spaceId: spaceId.value,
-    ...searchParams.value,
+    spaceId: id,
+    current: searchParams.value.current,
+    pageSize: searchParams.value.pageSize,
+    name: activeName.value || undefined,
+    category: selectedCategory.value === '全部' ? undefined : selectedCategory.value,
+    sortField: sort.sortField,
+    sortOrder: sort.sortOrder,
   }
   try {
     const res = await listPictureVoByPageUsingPost(params)
     if (res.data.code === 0 && res.data.data) {
       dataList.value = res.data.data.records ?? []
       total.value = Number(res.data.data.total ?? 0)
+      // 团队封录用最新一张、无筛选时的首页作品，避免翻页或筛选时封面乱跳
+      if (
+        isTeam.value &&
+        !hasActiveFilters.value &&
+        searchParams.value.current === 1 &&
+        sortKey.value === 'newest'
+      ) {
+        const first = res.data.data.records?.[0]
+        coverSrc.value = first ? pictureImageSrc(first) : ''
+      }
     } else {
       message.error('获取数据失败')
     }
@@ -522,14 +781,6 @@ const fetchData = async () => {
   } finally {
     loading.value = false
   }
-}
-
-// Image load
-const isLoadedImage = (picture: API.PictureVO) =>
-  picture.id !== undefined && loadedImages.value.has(picture.id)
-
-const onImageLoad = (pictureId: number) => {
-  loadedImages.value.add(pictureId)
 }
 
 // Navigation
@@ -541,25 +792,48 @@ const goToAnalyze = () => router.push(`/space_analyze?spaceId=${props.id}`)
 // Search
 const doSearch = () => {
   activeColor.value = ''
-  searchParams.value = {
-    ...searchParams.value,
-    current: 1,
-    name: searchText.value.trim() || undefined,
-  }
+  activeName.value = searchText.value.trim()
+  searchParams.value.current = 1
   fetchData()
 }
 
-const clearSearch = () => {
+const clearSearchInput = () => {
   searchText.value = ''
-  doSearch()
+  if (activeName.value) {
+    activeName.value = ''
+    searchParams.value.current = 1
+    fetchData()
+  }
+}
+
+// Category
+const selectCategory = (cat: string) => {
+  const next = selectedCategory.value === cat ? '全部' : cat
+  if (next === selectedCategory.value) return
+  selectedCategory.value = next
+  activeColor.value = ''
+  searchParams.value.current = 1
+  fetchData()
 }
 
 // Color search
-const onColorChange = async (color: string) => {
-  if (!color) return
+let colorTimer: number | null = null
+
+const onColorChange = (color: string) => {
+  if (!color || color === activeColor.value) return
+  if (colorTimer) window.clearTimeout(colorTimer)
+  // 取色器拖动时会连续触发，等手停下来再发请求
+  colorTimer = window.setTimeout(() => {
+    colorTimer = null
+    void runColorSearch(color)
+  }, 260)
+}
+
+const runColorSearch = async (color: string) => {
   searchText.value = ''
+  activeName.value = ''
+  selectedCategory.value = '全部'
   activeColor.value = color
-  searchParams.value = { ...searchParams.value, current: 1, name: undefined }
   loading.value = true
   try {
     const res = await searchPictureByColorUsingPost({ picColor: color, spaceId: spaceId.value })
@@ -569,7 +843,7 @@ const onColorChange = async (color: string) => {
     } else {
       message.error('按颜色搜图出错')
     }
-  } catch (error) {
+  } catch {
     message.error('按颜色搜图出错')
   } finally {
     loading.value = false
@@ -579,9 +853,11 @@ const onColorChange = async (color: string) => {
 // Clear filters
 const clearFilters = () => {
   searchText.value = ''
+  activeName.value = ''
   activeColor.value = ''
+  selectedCategory.value = '全部'
   pickerColor.value = '#b9a6ff'
-  searchParams.value = { ...searchParams.value, current: 1, name: undefined }
+  searchParams.value.current = 1
   fetchData()
 }
 
@@ -600,10 +876,6 @@ const onBatchEditPictureSuccess = () => {
 }
 
 // Picture actions
-const handlePictureClick = (picture: any) => {
-  router.push(`/picture/${picture.id}`)
-}
-
 const doShare = (picture: any) => {
   shareLink.value = `${window.location.protocol}//${window.location.host}/picture/${picture.id}`
   shareModalRef.value?.openModal()
@@ -631,18 +903,19 @@ const doDelete = async (picture: any) => {
     const res = await deletePictureUsingPost({ id: picture.id })
     if (res.data.code === 0) {
       message.success('图片已删除')
+      fetchDetailSpace()
       fetchData()
     } else {
       message.error('删除失败')
     }
-  } catch (error) {
+  } catch {
     message.error('删除失败')
   }
 }
 
 // Pagination
-const pageSize = computed(() => searchParams.value.pageSize ?? 24)
-const currentPage = computed(() => searchParams.value.current ?? 1)
+const pageSize = computed(() => searchParams.value.pageSize)
+const currentPage = computed(() => searchParams.value.current)
 const getTotalPages = () => Math.ceil(total.value / pageSize.value)
 
 const getVisiblePages = () => {
@@ -683,1184 +956,1038 @@ const goToPage = (page: number) => {
   fetchData()
 }
 
+// 排序变化立即生效；颜色检索是一份不分页的结果集，排序时退出颜色模式
+watch(sortKey, () => {
+  activeColor.value = ''
+  searchParams.value.current = 1
+  fetchData()
+})
+
 onMounted(async () => {
   await fetchDetailSpace()
+  if (isTeam.value) {
+    applyHashTab()
+    void fetchMyTeams()
+    void fetchTeamMembers()
+  }
+  void listPictureTagCategoryUsingGet()
+    .then((res) => {
+      if (res.data.code !== 0 || !res.data.data) return
+      const cats = (res.data.data.categoryList || []).filter((cat) => cat !== '全部').slice(0, 8)
+      categoryList.value = ['全部', ...cats]
+    })
+    .catch((error) => console.warn('获取分类失败', error))
   fetchData()
+})
+
+onUnmounted(() => {
+  if (colorTimer) window.clearTimeout(colorTimer)
 })
 
 watch(
   () => props.id,
-  () => {
-    fetchDetailSpace()
+  async () => {
+    searchText.value = ''
+    activeName.value = ''
+    activeColor.value = ''
+    selectedCategory.value = '全部'
+    searchParams.value.current = 1
+    activeTab.value = 'pictures'
+    teamMembers.value = []
+    myTeams.value = []
+    membersError.value = ''
+    coverSrc.value = ''
+    await fetchDetailSpace()
+    if (isTeam.value) {
+      applyHashTab()
+      void fetchMyTeams()
+      void fetchTeamMembers()
+    }
     fetchData()
   },
 )
 </script>
 
-<style scoped lang="less">
-#spaceDetailPage {
-  padding-bottom: clamp(64px, 10vh, 120px);
-}
-
-/* ========== 顶部操作条 ========== */
-.sd-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 26px 0 18px;
-  border-bottom: 1px solid var(--aw-line);
-}
-
-.sd-bar-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sd-create {
-  margin-left: 6px;
-  padding: 11px 20px;
-  font-size: 13.5px;
-}
-
-/* ========== 空间档案 ========== */
-.sd-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
-  gap: clamp(32px, 6vw, 88px);
-  align-items: center;
-  padding: clamp(44px, 8vh, 96px) 0 clamp(40px, 6vh, 72px);
-}
-
-.sd-hero-copy {
-  min-width: 0;
-}
-
-.sd-hero-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 22px;
-}
-
-.sd-hero-id {
-  flex-shrink: 0;
-}
-
-.sd-title {
-  overflow-wrap: anywhere;
-}
-
-.sd-hero-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 26px;
-  font-family: var(--aw-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: var(--aw-ink-3);
-}
-
-.sd-type {
-  padding: 4px 10px;
-  border: 1px solid var(--aw-line-2);
-  border-radius: 999px;
-  color: var(--aw-ink-2);
-  letter-spacing: 0.12em;
-}
-
-.sd-meta-dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--aw-line-2);
-}
-
-/* 三张作品组成的档案拼贴 */
-.sd-hero-plates {
+<style scoped>
+/* ========== 页面骨架 ========== */
+.space-page {
   position: relative;
-  height: clamp(230px, 26vw, 340px);
-  min-width: 0;
+  margin-top: calc(var(--shell-header-offset, 72px) * -1);
+  padding-top: var(--shell-header-offset, 72px);
+  min-height: 100%;
+  background: var(--vs-canvas);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  isolation: isolate;
+  overflow-x: clip;
 }
 
-.sd-plate {
+.space-ribbon {
   position: absolute;
-  margin: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 360px;
   overflow: hidden;
-  border: 1px solid var(--aw-line);
-  background: var(--aw-bg-2);
-  box-shadow: 0 26px 60px -40px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.45) 72%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.45) 72%,
+    transparent 100%
+  );
 }
 
-.sd-plate img {
+.space-ribbon img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-  transition: transform 1.1s var(--aw-ease);
+  object-position: right top;
 }
 
-.sd-plate:hover img {
-  transform: scale(1.03);
+.space-page:not(.is-light) .space-ribbon img {
+  opacity: 0.54;
 }
 
-.sd-plate-1 {
-  left: 0;
-  top: 12%;
-  width: 41%;
-  height: 74%;
-  z-index: 1;
-}
-
-.sd-plate-2 {
-  left: 29%;
-  top: 0;
-  width: 44%;
-  height: 88%;
-  z-index: 2;
-}
-
-.sd-plate-3 {
-  right: 0;
-  top: 16%;
-  width: 36%;
-  height: 68%;
-  z-index: 1;
-}
-
-.sd-plate figcaption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 24px 10px 9px;
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.9);
-  background: linear-gradient(180deg, transparent 0%, rgba(6, 5, 11, 0.76) 100%);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 第三张画板左侧被第二张压住，题注右对齐才能完整落在可见区域 */
-.sd-plate-3 figcaption {
-  text-align: right;
-}
-
-.sd-plate-empty {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed var(--aw-line);
-  font-size: 9px;
-  letter-spacing: 0.2em;
-}
-
-#spaceDetailPage.is-light .sd-plate {
-  box-shadow: 0 26px 60px -42px rgba(76, 29, 149, 0.36);
-}
-
-/* ========== 目录数据 ========== */
-.sd-catalogue {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(220px, 1.2fr);
-  border-top: 1px solid var(--aw-line);
-  border-bottom: 1px solid var(--aw-line);
-}
-
-.sd-cat {
-  padding: 22px 0;
-  min-width: 0;
-}
-
-.sd-cat + .sd-cat {
-  padding-left: clamp(16px, 2.4vw, 32px);
-  border-left: 1px solid var(--aw-line);
-}
-
-.sd-cat-value {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 8px 0 0;
-}
-
-.sd-cat-value b {
-  font-family: var(--aw-serif);
-  font-size: clamp(22px, 2.2vw, 30px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--aw-ink);
-  white-space: nowrap;
-}
-
-.sd-cat-unit {
-  font-family: var(--aw-mono);
-  font-size: 10px;
-  color: var(--aw-ink-3);
-}
-
-.sd-cat--usage {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-}
-
-.sd-cat-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sd-usage-value {
-  font-family: var(--aw-serif);
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--aw-ink);
-}
-
-.sd-rail {
+.space-frame {
   position: relative;
-  height: 2px;
-  background: var(--aw-line);
-  overflow: hidden;
-}
-
-.sd-rail i {
-  position: absolute;
-  inset: 0;
-  transform-origin: left;
-  background: var(--aw-accent);
-  transition: transform 1.2s var(--aw-ease);
-}
-
-/* ========== 检索与视图 ========== */
-.sd-tools {
-  display: flex;
-  align-items: center;
-  gap: clamp(20px, 3vw, 40px);
-  flex-wrap: wrap;
-  padding: 22px 0;
-  border-bottom: 1px solid var(--aw-line);
-}
-
-.sd-search {
-  flex: 1 1 260px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-bottom: 1px solid var(--aw-line);
-  transition: border-color 0.4s var(--aw-ease);
-}
-
-.sd-search:focus-within {
-  border-bottom-color: var(--aw-accent);
-}
-
-.sd-search-icon {
-  flex-shrink: 0;
-  color: var(--aw-ink-3);
-}
-
-.sd-search-input {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 0;
-  border: 0;
-  background: transparent;
-  color: var(--aw-ink);
-  font-family: var(--aw-sans);
-  font-size: 15px;
-  outline: none;
-}
-
-.sd-search-input::placeholder {
-  color: var(--aw-ink-3);
-}
-
-.sd-search-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--aw-accent-soft);
-  color: var(--aw-ink-2);
-  cursor: pointer;
-  transition:
-    color 0.3s var(--aw-ease),
-    transform 0.3s var(--aw-ease);
-}
-
-.sd-search-clear:hover {
-  color: var(--aw-ink);
-  transform: rotate(90deg);
-}
-
-.sd-search-go {
-  flex-shrink: 0;
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  color: var(--aw-ink-2);
-  font-family: var(--aw-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  cursor: pointer;
-  transition: color 0.35s var(--aw-ease);
-}
-
-.sd-search-go:hover {
-  color: var(--aw-ink);
-}
-
-.sd-filter {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.sd-filter-label {
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
-}
-
-.sd-color-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 9px;
-  border: 1px solid var(--aw-line);
-  border-radius: 999px;
-}
-
-.sd-color-chip i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
-}
-
-.sd-color-chip code {
-  font-family: var(--aw-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: var(--aw-ink-2);
-}
-
-/* 第三方取色器只保留一个圆点触发器，与编辑体工具栏同一质感 */
-.sd-filter :deep(.vc-color-wrap) {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid var(--aw-line-2);
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-  overflow: hidden;
-  transition:
-    border-color 0.35s var(--aw-ease),
-    transform 0.35s var(--aw-ease);
-}
-
-.sd-filter :deep(.vc-color-wrap:hover) {
-  border-color: var(--aw-accent);
-  transform: translateY(-1px);
-}
-
-.sd-filter :deep(.vc-color-wrap .current-color) {
+  z-index: 1;
   width: 100%;
-  height: 100%;
-  border-radius: 50%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(16px, 2.6vh, 26px) clamp(16px, 2.4vw, 32px) clamp(56px, 8vh, 88px);
 }
 
-.sd-view {
+/* ========== 团队空间：返回行、分区标签 ========== */
+.space-team-back-row {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-left: auto;
+  margin-bottom: var(--vs-space-12);
 }
 
-.sd-view button {
+.team-tabs {
+  display: flex;
+  gap: var(--vs-space-4);
+  margin-top: var(--vs-space-24);
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-rule) 65%, transparent);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.team-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.team-tab {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 0;
+  gap: var(--vs-space-8);
+  flex: none;
+  height: 48px;
+  padding: 0 var(--vs-space-16);
   border: 0;
-  background: none;
-  color: var(--aw-ink-3);
-  font-family: var(--aw-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
+  background: transparent;
+  color: var(--vs-ink-muted);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-body-large);
+  line-height: var(--vs-leading-body-large);
+  font-weight: var(--vs-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
-  transition: color 0.35s var(--aw-ease);
+  transition: color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-.sd-view button::after {
+.team-tab::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: var(--aw-ink);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.45s var(--aw-ease);
+  right: var(--vs-space-16);
+  bottom: -1px;
+  left: var(--vs-space-16);
+  height: 2.5px;
+  border-radius: var(--vs-radius-pill);
+  background: transparent;
+  transition: opacity var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-.sd-view button:hover {
-  color: var(--aw-ink-2);
+.team-tab:hover {
+  color: var(--vs-ink);
 }
 
-.sd-view button.active {
-  color: var(--aw-ink);
+.team-tab[aria-selected='true'] {
+  color: var(--vs-accent);
+  font-weight: var(--vs-weight-semibold);
 }
 
-.sd-view button.active::after {
-  transform: scaleX(1);
+.team-tab[aria-selected='true']::after {
+  background: var(--vs-cta-bg);
 }
 
-.sd-view button:focus-visible,
-.sd-search-go:focus-visible,
-.sd-search-clear:focus-visible {
-  outline: 2px solid var(--aw-accent);
-  outline-offset: 3px;
+.team-tab__count {
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ========== 生效中的筛选 ========== */
-.sd-active {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--aw-line);
-  font-size: 12px;
-  color: var(--aw-ink-2);
+.team-tab[aria-selected='true'] .team-tab__count {
+  color: color-mix(in oklab, var(--vs-accent) 78%, var(--vs-ink-muted));
 }
 
-.sd-active-item {
-  padding: 3px 9px;
-  border: 1px solid var(--aw-line);
-  border-radius: 999px;
+.space-panel {
+  padding-top: var(--vs-space-24);
 }
 
-.sd-active-item code {
-  font-family: var(--aw-mono);
-  font-size: 10px;
+.space-team-panel {
+  padding-top: var(--vs-space-24);
 }
 
-.sd-clear {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: auto;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--aw-ink-3);
-  font-family: var(--aw-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  cursor: pointer;
-  transition: color 0.3s var(--aw-ease);
-}
-
-.sd-clear:hover {
-  color: var(--aw-danger);
-}
-
-/* ========== 陈列 ========== */
-.sd-gallery {
-  padding-top: clamp(32px, 5vh, 52px);
-}
-
-.sd-gallery-head {
+/* ========== 页头 ========== */
+.space-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--aw-line);
-  margin-bottom: clamp(24px, 4vh, 40px);
+  gap: var(--vs-space-24);
+  padding-bottom: var(--vs-space-20);
 }
 
-.sd-gallery-title-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sd-gallery-title {
-  margin: 0;
-  font-family: var(--aw-serif);
-  font-size: clamp(24px, 2.6vw, 34px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--aw-ink);
-}
-
-.sd-gallery-count {
-  text-align: right;
-}
-
-/* 列表：网格与瀑布流共用一套卡片 */
-.sd-list.is-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 30px 22px;
-}
-
-/* 网格视图统一画幅，行与行之间不再被不同长宽比撑出空洞 */
-.sd-list.is-grid .sd-card-media {
-  padding-bottom: 125% !important;
-}
-
-.sd-list.is-masonry {
-  column-count: 4;
-  column-gap: 22px;
-}
-
-.sd-list.is-masonry .sd-card {
-  break-inside: avoid;
-  margin-bottom: 26px;
-}
-
-.sd-card {
-  position: relative;
-  display: block;
+.space-head__main {
   min-width: 0;
-  cursor: pointer;
-  outline: none;
-  animation: sd-card-in 0.7s var(--aw-ease) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
 }
 
-@keyframes sd-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.sd-card:focus-visible .sd-card-media {
-  outline: 2px solid var(--aw-accent);
-  outline-offset: 3px;
-}
-
-.sd-card-media {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  background: var(--aw-bg-2);
-  box-shadow: inset 0 0 0 1px var(--aw-line);
-}
-
-.sd-card-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition:
-    opacity 0.8s var(--aw-ease),
-    transform 1s var(--aw-ease);
-}
-
-.sd-card-img.loaded {
-  opacity: 1;
-}
-
-.sd-card:hover .sd-card-img.loaded,
-.sd-card:focus-visible .sd-card-img.loaded {
-  transform: scale(1.035);
-}
-
-.sd-card-skeleton {
-  position: absolute;
-  inset: 0;
-  background: var(--aw-accent-soft);
-  overflow: hidden;
-  transition: opacity 0.4s var(--aw-ease);
-}
-
-.sd-card-skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(242, 238, 230, 0.06) 50%,
-    transparent 100%
-  );
-  animation: sd-shimmer 1.6s ease-in-out infinite;
-}
-
-#spaceDetailPage.is-light .sd-card-skeleton::after {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.7) 50%,
-    transparent 100%
-  );
-}
-
-.sd-card-skeleton.loaded {
-  opacity: 0;
-  pointer-events: none;
-}
-
-@keyframes sd-shimmer {
-  to {
-    transform: translateX(100%);
-  }
-}
-
-.sd-card-veil {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    transparent 42%,
-    rgba(6, 5, 11, 0.28) 68%,
-    rgba(6, 5, 11, 0.86) 100%
-  );
-  opacity: 0.92;
-  transition: opacity 0.5s var(--aw-ease);
-  pointer-events: none;
-}
-
-#spaceDetailPage.is-light .sd-card-veil {
-  background: linear-gradient(
-    180deg,
-    transparent 42%,
-    rgba(30, 27, 75, 0.16) 68%,
-    rgba(30, 27, 75, 0.78) 100%
-  );
-}
-
-.sd-card:hover .sd-card-veil,
-.sd-card:focus-visible .sd-card-veil {
-  opacity: 1;
-}
-
-.sd-card-body {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 14px 15px 13px;
-  color: #fff;
-  pointer-events: none;
-}
-
-.sd-card-title {
-  margin: 0;
-  font-family: var(--aw-serif);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0.01em;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.4);
-}
-
-.sd-card-meta {
+.space-head__title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 5px 0 0;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.76);
+  flex-wrap: wrap;
+  gap: var(--vs-space-12);
 }
 
-.sd-card-meta i {
-  font-style: normal;
-  opacity: 0.5;
-}
-
-.sd-card-ops {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: flex;
-  gap: 6px;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition:
-    opacity 0.35s var(--aw-ease),
-    transform 0.35s var(--aw-ease);
-}
-
-.sd-card:hover .sd-card-ops,
-.sd-card:focus-within .sd-card-ops {
-  opacity: 1;
-  transform: none;
-}
-
-@media (hover: none) {
-  .sd-card-ops {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.sd-card-op {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 50%;
-  background: rgba(6, 5, 11, 0.5);
-  backdrop-filter: blur(6px);
-  color: rgba(255, 255, 255, 0.9);
-  cursor: pointer;
-  transition:
-    background-color 0.3s var(--aw-ease),
-    border-color 0.3s var(--aw-ease),
-    transform 0.3s var(--aw-ease);
-}
-
-.sd-card-op:hover {
-  background: rgba(6, 5, 11, 0.78);
-  border-color: rgba(255, 255, 255, 0.6);
-  transform: translateY(-1px);
-}
-
-.sd-card-op--danger:hover {
-  background: rgba(153, 27, 27, 0.8);
-  border-color: rgba(255, 255, 255, 0.6);
-}
-
-.sd-card-op:focus-visible {
-  outline: 2px solid var(--aw-accent);
-  outline-offset: 2px;
-}
-
-/* ========== 骨架屏 ========== */
-.sd-skeleton-bar {
-  height: 2px;
-  margin-bottom: 28px;
-  background: var(--aw-line);
-  overflow: hidden;
-}
-
-.sd-skeleton-bar i {
-  display: block;
-  width: 30%;
-  height: 100%;
-  background: var(--aw-accent);
-  animation: sd-bar 1.4s var(--aw-ease) infinite;
-}
-
-@keyframes sd-bar {
-  0% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(360%);
-  }
-}
-
-.sd-skeleton-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 26px 22px;
-}
-
-.sd-skeleton-tile {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  background: var(--aw-accent-soft);
-  overflow: hidden;
-}
-
-.sd-skeleton-tile::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(242, 238, 230, 0.05) 50%,
-    transparent 100%
-  );
-  animation: sd-shimmer 1.6s ease-in-out infinite;
-}
-
-#spaceDetailPage.is-light .sd-skeleton-tile::after {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.7) 50%,
-    transparent 100%
-  );
-}
-
-/* ========== 空状态 ========== */
-.sd-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: clamp(64px, 12vh, 140px) 20px;
-}
-
-.sd-empty-no {
-  font-size: 10px;
-  letter-spacing: 0.24em;
-}
-
-.sd-empty-title {
-  margin: 20px 0 0;
-  font-family: var(--aw-serif);
-  font-size: clamp(26px, 3.2vw, 40px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--aw-ink);
-}
-
-.sd-empty-desc {
-  max-width: 34ch;
-  margin: 14px 0 0;
-  font-size: 14px;
-  line-height: 1.9;
-  color: var(--aw-ink-3);
-  text-wrap: pretty;
-}
-
-.sd-empty-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 28px;
-}
-
-/* ========== 分页 ========== */
-.sd-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(16px, 3vw, 36px);
-  margin-top: clamp(44px, 7vh, 72px);
-  padding-top: 24px;
-  border-top: 1px solid var(--aw-line);
-}
-
-.sd-page-arrow {
+.space-back {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 36px;
   height: 36px;
-  padding: 0;
-  border: 1px solid var(--aw-line);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--aw-ink-2);
+  flex: none;
+  border-radius: var(--vs-radius-pill);
+  color: var(--vs-ink-muted);
   cursor: pointer;
   transition:
-    color 0.3s var(--aw-ease),
-    border-color 0.3s var(--aw-ease),
-    background-color 0.3s var(--aw-ease);
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-.sd-page-arrow:hover:not(:disabled) {
-  color: var(--aw-ink);
-  border-color: var(--aw-line-2);
-  background: var(--aw-accent-soft);
+.space-back:hover {
+  border-color: color-mix(in oklab, var(--vs-accent) 34%, transparent);
+  background: var(--vs-chip-bg-hover);
+  color: var(--vs-accent);
 }
 
-.sd-page-arrow:disabled {
-  opacity: 0.32;
-  cursor: not-allowed;
+.space-title {
+  margin: 0;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-page-title);
+  line-height: var(--vs-leading-page-title);
+  font-weight: var(--vs-weight-semibold);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
 }
 
-.sd-page-arrow:focus-visible,
-.sd-page-number:focus-visible {
-  outline: 2px solid var(--aw-accent);
-  outline-offset: 3px;
+.space-type {
+  flex: none;
+  padding: 4px 11px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-medium);
 }
 
-.sd-page-index {
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
+.space-head__stats {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-16);
+  flex: none;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.space-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vs-space-8);
   white-space: nowrap;
 }
 
-.sd-page-numbers {
+.space-stat b {
+  color: var(--vs-ink);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.space-stat__sep {
+  width: 1px;
+  height: 16px;
+  background: color-mix(in oklab, var(--vs-rule) 65%, transparent);
+}
+
+/* ========== 检索与视图 ========== */
+.space-toolbar {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--vs-space-12);
+  flex-wrap: wrap;
 }
 
-.sd-page-number {
-  position: relative;
-  min-width: 30px;
-  padding: 6px 4px;
+.space-search {
+  display: flex;
+  flex: 1 1 420px;
+  align-items: center;
+  gap: var(--vs-space-12);
+  min-width: 0;
+  height: var(--vs-control-height-search);
+  padding: 0 var(--vs-space-8) 0 var(--vs-space-20);
+  border-radius: var(--vs-radius-pill);
+  transition:
+    border-color var(--vs-duration-state) var(--vs-ease-out),
+    background-color var(--vs-duration-state) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.space-search:focus-within {
+  border-color: color-mix(in oklab, var(--vs-accent) 55%, transparent);
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    var(--vs-shadow-s2),
+    0 0 0 3px var(--vs-focus-halo);
+}
+
+.space-search__icon {
+  flex: none;
+  color: var(--vs-ink-muted);
+}
+
+.space-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   border: 0;
-  background: none;
-  color: var(--aw-ink-3);
-  font-family: var(--aw-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  transition: color 0.3s var(--aw-ease);
+  background: transparent;
+  color: var(--vs-ink);
+  font-family: inherit;
+  font-size: var(--vs-text-body-large);
+  line-height: var(--vs-leading-body-large);
+  outline: none;
 }
 
-.sd-page-number::after {
+.space-search__input::placeholder {
+  color: var(--vs-ink-placeholder);
+}
+
+.space-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.space-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vs-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.space-search__clear:hover {
+  background: var(--vs-raised);
+  color: var(--vs-ink);
+}
+
+/* 原生取色控件只保留一个圆形色块，作为搜索框内的真实能力入口 */
+.space-color {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--vs-edge-border);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: var(--vs-shadow-s1);
+  forced-color-adjust: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: transform var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.space-color:hover {
+  transform: scale(1.06);
+}
+
+.space-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.space-color::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+.space-color::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+.space-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-8);
+  flex-wrap: wrap;
+}
+
+.space-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vs-space-8);
+  min-block-size: var(--vs-control-height-button);
+  padding: 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-pill);
+  color: var(--vs-ink);
+  font-family: inherit;
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  font-weight: var(--vs-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
+}
+
+.space-btn:hover {
+  border-color: color-mix(in oklab, var(--vs-accent) 34%, transparent);
+  background-color: var(--vs-chip-bg-hover);
+  color: var(--vs-accent);
+}
+
+.space-btn:active {
+  transform: translateY(1px);
+}
+
+.space-btn--accent {
+  border: 1px solid transparent;
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
+  box-shadow: var(--vs-cta-shadow);
+}
+
+.space-btn--accent:hover {
+  border-color: transparent;
+  background: var(--vs-cta-bg-hover);
+  color: var(--vs-ink-on-accent);
+}
+
+/* 原生 select：两种主题下都由令牌控制，不引入浅色下拉面板 */
+.space-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--vs-control-height-button);
+  border-radius: var(--vs-radius-pill);
+}
+
+.space-sort__select {
+  display: block;
+  height: 100%;
+  margin: 0;
+  padding: 0 34px 0 var(--vs-space-16);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  background-image: none;
+  color: var(--vs-ink);
+  font-family: inherit;
+  font-size: var(--vs-text-control);
+  line-height: calc(var(--vs-control-height-button) - 2px);
+  font-weight: var(--vs-weight-medium);
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.space-sort__select::picker-icon {
+  display: none;
+}
+
+.space-sort__select:focus-visible {
+  outline: 2px solid var(--vs-focus);
+  outline-offset: 2px;
+}
+
+.space-sort__chevron {
+  position: absolute;
+  right: 12px;
+  color: var(--vs-ink-muted);
+  pointer-events: none;
+}
+
+.space-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--vs-control-height-button);
+  padding: 3px;
+  border-radius: var(--vs-radius-pill);
+}
+
+.space-view__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
+  background: transparent;
+  color: var(--vs-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.space-view__btn:hover {
+  color: var(--vs-ink);
+}
+
+.space-view__btn.is-active {
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
+}
+
+.space-toolbar__sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--vs-space-4);
+  background: color-mix(in oklab, var(--vs-rule) 72%, transparent);
+}
+
+.space-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--vs-control-height-button);
+  height: var(--vs-control-height-button);
+  border-radius: var(--vs-radius-pill);
+  color: var(--vs-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.space-icon-btn:hover {
+  border-color: color-mix(in oklab, var(--vs-accent) 34%, transparent);
+  background-color: var(--vs-chip-bg-hover);
+  color: var(--vs-accent);
+}
+
+/* ========== 分类与筛选 ========== */
+.space-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vs-space-8);
+  margin-top: var(--vs-space-16);
+}
+
+.space-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vs-space-8);
+  margin-top: 14px;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+}
+
+.space-filters__label {
+  font-weight: var(--vs-weight-medium);
+}
+
+.space-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink);
+}
+
+.space-filter-chip__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  forced-color-adjust: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+.space-filters__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 var(--vs-space-8);
+  border: 0;
+  border-radius: var(--vs-radius-sm);
+  background: transparent;
+  color: var(--vs-ink-muted);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  transition: color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.space-filters__clear:hover {
+  color: var(--vs-ink);
+}
+
+.space-filters__count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========== 作品 ========== */
+.space-gallery {
+  margin-top: var(--vs-space-20);
+}
+
+.space-list.is-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.space-list.is-masonry {
+  column-count: 4;
+  column-gap: 14px;
+}
+
+.space-list.is-masonry .space-card {
+  display: block;
+  margin-bottom: 14px;
+  break-inside: avoid;
+}
+
+.space-card {
+  min-width: 0;
+}
+
+.space-card :deep(.vs-image-card) {
+  border-radius: var(--vs-radius-lg);
+  transition: box-shadow var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.space-card:hover :deep(.vs-image-card) {
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.space-card :deep(.vs-image-card__img) {
+  transition: transform 360ms var(--vs-ease-out);
+}
+
+.space-card:hover :deep(.vs-image-card__img),
+.space-card:focus-within :deep(.vs-image-card__img) {
+  transform: scale(1.025);
+}
+
+.space-card__link {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--vs-space-12);
+  text-decoration: none;
+}
+
+.space-card__link::before {
   content: '';
   position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: 2px;
-  height: 1px;
-  background: var(--aw-ink);
-  transform: scaleX(0);
-  transition: transform 0.35s var(--aw-ease);
+  inset: auto 0 0 0;
+  height: 56%;
+  background: linear-gradient(180deg, transparent 0%, rgba(8, 6, 18, 0.56) 100%);
+  opacity: 0;
+  transition: opacity var(--vs-duration-state) var(--vs-ease-out);
 }
 
-.sd-page-number:hover {
-  color: var(--aw-ink-2);
+.space-card__title {
+  position: relative;
+  max-width: 72%;
+  overflow: hidden;
+  color: #fff;
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-state) var(--vs-ease-out);
 }
 
-.sd-page-number.active {
-  color: var(--aw-ink);
+.space-card:hover .space-card__link::before,
+.space-card:focus-within .space-card__link::before {
+  opacity: 1;
 }
 
-.sd-page-number.active::after {
-  transform: scaleX(1);
+.space-card:hover .space-card__title,
+.space-card:focus-within .space-card__title {
+  opacity: 1;
+  transform: none;
 }
 
-.sd-page-number.ellipsis {
-  cursor: default;
-  opacity: 0.6;
+/* 卡片悬停操作圆钮：与 ExplorePage / PictureDetailPage 保持一致的轻盈磨砂玻璃圆钮 */
+.space-card__op {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 4px 14px -2px rgba(30, 26, 70, 0.18);
+  color: #17182a;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
-/* ========== 浅色主题 ========== */
-#spaceDetailPage.is-light .sd-plate-empty {
-  color: var(--aw-ink-3);
+.space-card__op:hover {
+  background: #ffffff;
+  color: var(--vs-accent);
+  transform: translateY(-1px);
 }
 
-#spaceDetailPage.is-light .sd-card-op {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(30, 27, 75, 0.42);
+.space-page:not(.is-light) .space-card__op {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(23, 27, 45, 0.76);
+  box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.42);
+  color: #f5f5fc;
 }
 
-#spaceDetailPage.is-light .sd-card-op:hover {
-  background: rgba(30, 27, 75, 0.68);
+.space-page:not(.is-light) .space-card__op:hover {
+  border-color: rgba(196, 181, 253, 0.42);
+  background: rgba(36, 40, 64, 0.92);
+  color: var(--vs-accent);
+}
+
+.space-card__op--danger:hover,
+.space-page:not(.is-light) .space-card__op--danger:hover {
+  border-color: transparent;
+  background: var(--vs-danger);
+  color: #ffffff;
+}
+
+/* 触屏没有 hover：标题与操作常驻，不能依赖悬停才出现 */
+@media (hover: none) {
+  .space-card__link::before,
+  .space-card__title {
+    opacity: 1;
+    transform: none;
+  }
+
+  .space-card__op {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* 骨架 */
+.space-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.space-skeleton__tile {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--vs-radius-lg);
+  background: var(--vs-raised);
+  animation: space-pulse 1.6s var(--vs-ease-out) infinite;
+}
+
+.space-skeleton__tile:nth-child(2n) {
+  aspect-ratio: 3 / 4;
+}
+
+.space-skeleton__tile:nth-child(3n) {
+  aspect-ratio: 1 / 1;
+}
+
+@keyframes space-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* ========== 分页 ========== */
+.space-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vs-space-8);
+  margin-top: var(--vs-space-32);
+}
+
+.space-page-arrow,
+.space-page-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 var(--vs-space-8);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink-muted);
+  font-family: inherit;
+  font-size: var(--vs-text-caption);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.space-page-arrow:hover:not(:disabled),
+.space-page-number:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--vs-accent) 34%, transparent);
+  background: var(--vs-chip-bg-hover);
+  color: var(--vs-ink);
+}
+
+.space-page-number.is-active {
+  border-color: transparent;
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.space-page-arrow:disabled,
+.space-page-number:disabled {
+  color: var(--vs-ink-disabled);
+  cursor: not-allowed;
+}
+
+.space-page-number.is-ellipsis {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 /* ========== 响应式 ========== */
-@media (max-width: 1180px) {
-  .sd-list.is-grid {
+@media (max-width: 1023px) {
+  .space-list.is-grid,
+  .space-skeleton {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .sd-list.is-masonry {
+  .space-list.is-masonry {
     column-count: 3;
   }
-
-  .sd-skeleton-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .sd-catalogue {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .sd-cat:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--aw-line);
-  }
-
-  .sd-cat:nth-child(4) {
-    border-top: 1px solid var(--aw-line);
-  }
 }
 
-@media (max-width: 1080px) {
-  .sd-hero {
-    grid-template-columns: 1fr;
-    gap: 40px;
+@media (max-width: 767px) {
+  .space-frame {
+    padding: 12px 12px clamp(56px, 10vh, 80px);
   }
 
-  .sd-hero-plates {
-    max-width: 560px;
-    height: clamp(220px, 34vw, 320px);
+  .space-ribbon {
+    height: 240px;
   }
-}
 
-@media (max-width: 880px) {
-  .sd-list.is-grid,
-  .sd-skeleton-grid {
+  .space-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--vs-space-12);
+    padding-bottom: var(--vs-space-16);
+  }
+
+  .space-head__stats {
+    gap: var(--vs-space-12);
+    font-size: var(--vs-text-caption);
+    line-height: var(--vs-leading-caption);
+  }
+
+  .space-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .space-search {
+    flex: none;
+    width: 100%;
+    height: 52px;
+    padding-left: var(--vs-space-16);
+    padding-right: var(--vs-space-4);
+  }
+
+  .space-search__input {
+    font-size: var(--vs-text-body);
+  }
+
+  .space-search__clear {
+    width: 36px;
+    height: 36px;
+  }
+
+  .space-color {
+    width: 44px;
+    height: 44px;
+  }
+
+  .space-back {
+    width: 44px;
+    height: 44px;
+  }
+
+  .space-toolbar__actions {
+    width: 100%;
+  }
+
+  .space-list.is-grid,
+  .space-skeleton {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--vs-space-12);
   }
 
-  .sd-list.is-masonry {
+  .space-list.is-masonry {
     column-count: 2;
+    column-gap: var(--vs-space-12);
   }
 
-  .sd-title {
-    font-size: clamp(30px, 6.6vw, 46px);
-  }
-}
-
-@media (max-width: 820px) {
-  .sd-view {
-    margin-left: 0;
+  .space-list.is-masonry .space-card {
+    margin-bottom: var(--vs-space-12);
   }
 
-  .sd-tools {
-    gap: 18px;
-  }
-}
-
-@media (max-width: 640px) {
-  .sd-bar {
-    padding-top: 18px;
-    gap: 12px;
-  }
-
-  .sd-bar-actions {
-    gap: 8px;
-  }
-
-  .sd-create span {
+  .space-toolbar__sep {
     display: none;
   }
 
-  .sd-create {
-    padding: 11px;
+  .space-btn,
+  .space-icon-btn {
+    min-block-size: 44px;
   }
 
-  .sd-hero {
-    padding-top: 36px;
+  .space-icon-btn {
+    width: 44px;
   }
 
-  .sd-hero-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  .space-view {
+    height: 44px;
   }
 
-  .sd-hero-plates {
-    height: 210px;
+  .space-view__btn {
+    width: 38px;
+    height: 38px;
   }
 
-  .sd-catalogue {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .space-sort {
+    height: 44px;
   }
 
-  .sd-cat {
-    padding: 18px 0;
+  .space-sort__select {
+    line-height: calc(var(--vs-touch-target) - 2px);
   }
 
-  .sd-cat + .sd-cat {
-    padding-left: 14px;
+  .space-card__op {
+    width: 44px;
+    height: 44px;
   }
 
-  .sd-search {
-    flex-basis: 100%;
+  .space-team-back-row {
+    margin-bottom: var(--vs-space-8);
   }
 
-  .sd-view {
-    margin-left: auto;
+  .team-tabs {
+    margin-top: var(--vs-space-16);
+    scroll-snap-type: x proximity;
   }
 
-  .sd-gallery-head {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
+  .team-tab {
+    height: var(--vs-touch-target);
+    scroll-snap-align: start;
   }
 
-  .sd-gallery-count {
-    text-align: left;
+  .space-panel {
+    padding-top: var(--vs-space-16);
   }
 
-  .sd-pager {
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-
-  .sd-page-index {
-    order: -1;
-    width: 100%;
-    text-align: center;
-  }
-
-  .sd-page-numbers {
-    order: 1;
+  .space-team-panel {
+    padding-top: var(--vs-space-20);
   }
 }
 
-@media (max-width: 480px) {
-  .sd-list.is-grid,
-  .sd-skeleton-grid {
-    gap: 18px 12px;
+@media (prefers-reduced-motion: reduce) {
+  .space-skeleton__tile {
+    animation: none;
   }
 
-  .sd-list.is-masonry {
-    column-gap: 12px;
-  }
-
-  .sd-list.is-masonry .sd-card {
-    margin-bottom: 18px;
-  }
-
-  .sd-card-title {
-    font-size: 13px;
-  }
-
-  .sd-card-body {
-    padding: 10px 10px 9px;
-  }
-
-  .sd-card-meta {
-    font-size: 9px;
-  }
-
-  .sd-card-ops {
-    top: 6px;
-    right: 6px;
-  }
-
-  .sd-card-op {
-    width: 28px;
-    height: 28px;
-  }
-
-  .sd-empty {
-    padding: 56px 12px;
+  .space-card :deep(.vs-image-card),
+  .space-card :deep(.vs-image-card__img),
+  .space-card__title,
+  .space-card__link::before,
+  .space-card__op {
+    transition-duration: 1ms;
   }
 }
 </style>

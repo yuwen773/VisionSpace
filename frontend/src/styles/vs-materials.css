@@ -25,17 +25,22 @@
   color: var(--vs-ink);
 }
 
-/* 阴影层级（S0 无阴影 → S3 品牌/对话框） */
+/* 阴影层级（S0 无阴影 → S3 品牌/对话框）
+ * 同时写入内部变量 --_glass-elevation，供 .vs-glass 叠合内高光与外阴影而不互相覆盖。 */
 .vs-shadow-0 {
+  --_glass-elevation: var(--vs-shadow-s0);
   box-shadow: var(--vs-shadow-s0);
 }
 .vs-shadow-1 {
+  --_glass-elevation: var(--vs-shadow-s1);
   box-shadow: var(--vs-shadow-s1);
 }
 .vs-shadow-2 {
+  --_glass-elevation: var(--vs-shadow-s2);
   box-shadow: var(--vs-shadow-s2);
 }
 .vs-shadow-3 {
+  --_glass-elevation: var(--vs-shadow-s3);
   box-shadow: var(--vs-shadow-s3);
 }
 
@@ -43,24 +48,30 @@
 
 .vs-glass {
   position: relative;
-  /* 边界不可由光晕代替：用一个 1px 低强度边缘保证控件轮廓可辨识 */
+  /* 亮白光学内边缘 + 极轻外紫环 + 层叠漫反射阴影 */
   border: 1px solid var(--vs-edge-border);
-  box-shadow: inset 0 1px 0 var(--vs-edge-highlight);
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    inset 0 -1px 0 var(--vs-edge-inner),
+    0 0 0 1px var(--vs-edge-ring),
+    var(--_glass-elevation, var(--vs-shadow-s1));
 }
 
 /* G0 Solid：内容、表格、工作台。无模糊，完全实心。 */
 .vs-glass-g0 {
   background-color: var(--vs-glass-g0-bg);
+  border-color: var(--vs-rule);
+  box-shadow: var(--_glass-elevation, var(--vs-shadow-s0));
 }
 
-/* G1 Soft Glass：导航、搜索、工具条。 */
+/* G1 Soft Glass：导航、搜索、工具条。轻盈通透，让底层光感柔和透出。 */
 .vs-glass-g1 {
   background-color: var(--vs-glass-g1-bg);
   -webkit-backdrop-filter: blur(var(--vs-glass-g1-blur)) saturate(var(--vs-glass-g1-saturate));
   backdrop-filter: blur(var(--vs-glass-g1-blur)) saturate(var(--vs-glass-g1-saturate));
 }
 
-/* G2 Frosted Glass：菜单、浮层、Composer。不透明度高于 G3 以保障阅读。 */
+/* G2 Frosted Glass：菜单、浮层、表单卡、Composer。深层磨砂保证阅读清晰度。 */
 .vs-glass-g2 {
   background-color: var(--vs-glass-g2-bg);
   -webkit-backdrop-filter: blur(var(--vs-glass-g2-blur)) saturate(var(--vs-glass-g2-saturate));
@@ -68,23 +79,24 @@
 }
 
 /*
- * G3 Liquid Glass：品牌艺术、装饰性光学表面、单个重点交互。
- * 默认不承载文字 —— 这里的样式刻意不设置任何文字颜色或字号。
- * 需要文字时，见下方 .vs-solid-plate，且必须先按真实底图验证对比度。
+ * G3 Liquid Glass：品牌级液态玻璃（重点浮层、SpaceMind 体验卡、认证主框）。
+ * 1px 虹彩折射描边 + 顶部细长光学高光 + 极轻冷暖色散。
  */
 .vs-glass-g3 {
   background-color: var(--vs-glass-g3-bg);
   -webkit-backdrop-filter: blur(var(--vs-glass-g3-blur)) saturate(var(--vs-glass-g3-saturate));
   backdrop-filter: blur(var(--vs-glass-g3-blur)) saturate(var(--vs-glass-g3-saturate));
   border-color: transparent;
-  /* 极细色散：左右各一条冷暖错位的 1px 边，替代霓虹光晕 */
+  background-clip: padding-box;
   box-shadow:
-    inset 0 1px 0 var(--vs-edge-highlight),
-    -1px 0 0 var(--vs-edge-dispersion-cool),
-    1px 0 0 var(--vs-edge-dispersion-warm);
+    inset 0 1px 2px var(--vs-edge-highlight),
+    inset 0 -1px 1px var(--vs-edge-inner),
+    -0.5px 0 0 var(--vs-edge-dispersion-cool),
+    0.5px 0 0 var(--vs-edge-dispersion-warm),
+    var(--_glass-elevation, var(--vs-shadow-s2));
 }
 
-/* G3 的 1px 渐变边缘 + 顶部局部高光（不参与命中测试） */
+/* G3 的 1px 虹彩渐变折射边缘（不参与命中测试） */
 .vs-glass-g3::before {
   content: '';
   position: absolute;
@@ -103,14 +115,17 @@
   pointer-events: none;
 }
 
+/* G3 顶部细长镜面高光条：模拟液态玻璃曲面受光反射 */
 .vs-glass-g3::after {
   content: '';
   position: absolute;
-  inset: 0 0 auto 0;
-  height: 40%;
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
+  top: 1px;
+  left: 12%;
+  width: 58%;
+  height: 3px;
+  border-radius: var(--vs-radius-pill);
   background: var(--vs-edge-g3-highlight);
+  filter: blur(0.5px);
   pointer-events: none;
 }
 
@@ -200,7 +215,32 @@
   border: 0;
 }
 
-/* ========== 降低动效 ========== */
+/* ========== 降低动效 / 高对比度 / 强制色彩 ========== */
+
+@media (prefers-contrast: more) {
+  .vs-glass-g1,
+  .vs-glass-g2,
+  .vs-glass-g3 {
+    background-color: var(--vs-surface);
+    border-color: var(--vs-control-border);
+  }
+}
+
+@media (forced-colors: active) {
+  .vs-glass,
+  .vs-glass-g1,
+  .vs-glass-g2,
+  .vs-glass-g3 {
+    background-color: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .vs-glass-g3::before,
+  .vs-glass-g3::after {
+    display: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .vs-interactive {

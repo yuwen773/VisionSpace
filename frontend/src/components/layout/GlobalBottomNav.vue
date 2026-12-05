@@ -1,5 +1,5 @@
 <template>
-  <nav class="bottom-nav vs-glass vs-glass-g2" aria-label="移动端主导航">
+  <nav class="bottom-nav vs-glass vs-glass-g2 vs-shadow-2" aria-label="移动端主导航">
     <router-link
       v-for="item in items"
       :key="item.to + item.label"
@@ -86,11 +86,8 @@ const items = computed<BottomNavItem[]>(() => {
   align-items: stretch;
   justify-content: space-around;
   height: 60px;
-  padding: 4px;
-  border-radius: var(--vs-radius-lg);
-  box-shadow:
-    var(--vs-shadow-s2),
-    inset 0 1px 0 var(--vs-edge-highlight);
+  padding: 5px;
+  border-radius: var(--vs-radius-xl);
 }
 
 .bottom-nav__item {
@@ -102,18 +99,21 @@ const items = computed<BottomNavItem[]>(() => {
   gap: 2px;
   min-width: var(--vs-touch-target);
   min-height: var(--vs-touch-target);
-  border-radius: var(--vs-radius-md);
+  border-radius: var(--vs-radius-pill);
   color: var(--vs-ink-muted);
   text-decoration: none;
-  transition: color var(--vs-duration-hover) var(--vs-ease-out);
+  transition:
+    background var(--vs-duration-state) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 
   &:active {
     background: var(--vs-raised);
   }
 
   &.is-active {
-    background: var(--vs-accent-soft);
-    color: var(--vs-accent);
+    background: var(--vs-chip-selected-bg);
+    color: var(--vs-chip-selected-ink);
+    box-shadow: var(--vs-chip-selected-shadow);
   }
 }
 

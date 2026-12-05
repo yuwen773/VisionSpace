@@ -1,5 +1,14 @@
 <template>
   <div id="basicLayout" :class="{ 'full-screen-layout': $route.meta.fullScreen }">
+    <a
+      v-if="$route.name !== 'UserCenter'"
+      class="layout-skip-link"
+      href="#main-content"
+      @click.prevent="mainContent?.focus()"
+    >
+      跳到主要内容
+    </a>
+
     <a-layout class="main-layout">
       <!-- 头部导航 -->
       <a-layout-header class="layout-header">
@@ -8,7 +17,10 @@
 
       <!-- 主要内容区域 -->
       <a-layout>
-        <a-layout-content
+        <main
+          ref="mainContent"
+          id="main-content"
+          tabindex="-1"
           class="layout-content"
           :class="{ 'full-width-content': $route.meta.fullWidth || $route.meta.fullScreen }"
         >
@@ -22,7 +34,7 @@
               </transition>
             </router-view>
           </div>
-        </a-layout-content>
+        </main>
       </a-layout>
 
       <!-- 底部 -->
@@ -35,9 +47,12 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import GlobalHeader from '@/components/GlobalHeader.vue'
 import GlobalFooter from '@/components/GlobalFooter.vue'
 import GlobalBottomNav from '@/components/layout/GlobalBottomNav.vue'
+
+const mainContent = ref<HTMLElement | null>(null)
 </script>
 
 <style lang="less" scoped>
@@ -47,9 +62,9 @@ import GlobalBottomNav from '@/components/layout/GlobalBottomNav.vue'
    * --shell-header-offset 是吸顶导航实际占用的高度（条高 + 上外边距），
    * 固定定位元素（如首页进度线）用它对齐导航下沿。
    */
-  --shell-header-bar-height: var(--vs-header-height);
+  --shell-header-bar-height: 60px;
   --shell-header-gap: 12px;
-  --shell-header-inset: 24px;
+  --shell-header-inset: clamp(16px, 2.2vw, 32px);
   --shell-header-offset: calc(var(--shell-header-bar-height) + var(--shell-header-gap));
   /* 底部导航留出的空间；桌面为 0 */
   --shell-bottom-nav-space: 0px;
@@ -82,6 +97,34 @@ import GlobalBottomNav from '@/components/layout/GlobalBottomNav.vue'
       display: flex;
       flex-direction: column;
     }
+  }
+}
+
+/* ========== 跳到主要内容 ========== */
+.layout-skip-link {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 1200;
+  transform: translateY(calc(-100% - 24px));
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--vs-touch-target);
+  padding: 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-md);
+  border: 1px solid var(--vs-rule);
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  text-decoration: none;
+  box-shadow: var(--vs-shadow-s2);
+
+  &:focus {
+    transform: none;
+    outline: var(--vs-focus-width) solid var(--vs-focus);
+    outline-offset: var(--vs-focus-offset);
   }
 }
 
@@ -158,7 +201,7 @@ import GlobalBottomNav from '@/components/layout/GlobalBottomNav.vue'
 /* ========== 移动端外壳 ========== */
 @media (max-width: 767px) {
   #basicLayout {
-    --shell-header-bar-height: 56px;
+    --shell-header-bar-height: 54px;
     --shell-header-gap: 8px;
     --shell-header-inset: 12px;
     --shell-bottom-nav-space: calc(84px + env(safe-area-inset-bottom, 0px));

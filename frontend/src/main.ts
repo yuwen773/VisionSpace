@@ -6,8 +6,7 @@ import router from './router'
 import '@/utils/copy-code'
 import '@/styles/code-theme.css'
 
-// 引入antDesignVue
-import Antd, { message } from 'ant-design-vue'
+// antd 样式基座；组件由 unplugin-vue-components 按需引入
 import 'ant-design-vue/dist/reset.css'
 import VueCropper from 'vue-cropper'
 import 'vue-cropper/dist/index.css'
@@ -33,7 +32,6 @@ const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
-app.use(Antd)
 app.use(VueCropper)
 
 // 初始化主题（必须在 mount 之前，避免 FOUC）
@@ -41,10 +39,13 @@ const { initTheme } = useTheme()
 initTheme()
 
 // 路由级异常（懒加载 chunk 取不到、守卫里未捕获的错误）会让
-// <router-view> 一直空白，这里至少给出可读提示
+// <router-view> 一直空白，这里至少给出可读提示。
+// message 动态加载：否则整个 antd 的消息/通知栈会跟着首屏一起进来。
 router.onError((error) => {
   console.error('[router]', error)
-  message.error('页面加载失败，请刷新重试')
+  void import('ant-design-vue/es/message').then(({ default: message }) => {
+    message.error('页面加载失败，请刷新重试')
+  })
 })
 
 app.mount('#app')

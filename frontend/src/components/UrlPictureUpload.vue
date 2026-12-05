@@ -2,41 +2,44 @@
   <div class="url-picture-upload">
     <div class="ap-url-inner">
       <span class="ap-url-mark" aria-hidden="true">
-        <Link2 :size="28" :stroke-width="1.3" />
+        <Link2 :size="26" :stroke-width="1.6" />
       </span>
 
-      <p class="ap-url-hint">
-        粘贴一个图片地址，VisionSpace 会替你把文件取回来，<br />
-        之后的命名与归档和本地文件一样。
-      </p>
+      <div class="ap-url-copy">
+        <p class="ap-url-title">通过图片链接导入</p>
+        <p class="ap-url-hint">粘贴可公开访问的 JPG / PNG 图片地址，系统将自动拉取并保存。</p>
+      </div>
 
       <div class="ap-url-row">
-        <label class="ap-url-label aw-mono" for="ap-url-input">IMAGE URL</label>
+        <label class="ap-url-label" for="ap-url-input">图片地址</label>
         <div class="ap-url-field">
           <input
             id="ap-url-input"
             v-model="fileUrl"
-            type="text"
-            class="ap-url-input"
+            type="url"
+            class="ap-url-input vs-focus-ring"
             placeholder="https://example.com/image.jpg"
             autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            :aria-invalid="error ? 'true' : undefined"
+            :aria-describedby="error ? 'ap-url-error' : undefined"
+            @input="error = undefined"
             @keydown.enter.prevent="handleUpload"
           />
           <button
             type="button"
-            class="aw-btn aw-btn--primary ap-url-submit"
-            :disabled="!fileUrl || loading"
+            class="ap-url-submit vs-focus-ring"
+            :disabled="!fileUrl?.trim() || loading"
             @click="handleUpload"
           >
-            <span>{{ loading ? '导入中' : '导入' }}</span>
-            <ArrowRight v-if="!loading" :size="16" :stroke-width="1.8" />
+            <span>{{ loading ? '导入中…' : '导入图片' }}</span>
+            <ArrowRight v-if="!loading" :size="16" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <p v-if="error" class="ap-url-error" role="alert">{{ error }}</p>
-
-      <p class="ap-url-note aw-mono">DIRECT LINK · JPG / PNG · ≤ 2 MB</p>
+      <p v-if="error" id="ap-url-error" class="ap-url-error" role="alert">{{ error }}</p>
     </div>
   </div>
 </template>
@@ -59,7 +62,6 @@ const fileUrl = ref<string>()
 const loading = ref<boolean>(false)
 const error = ref<string>()
 
-// 上传图片
 const handleUpload = async () => {
   if (!fileUrl.value?.trim()) {
     error.value = '请输入图片链接'
@@ -86,8 +88,8 @@ const handleUpload = async () => {
     } else {
       error.value = res.data.message || '导入失败，请检查链接是否有效'
     }
-  } catch (err: any) {
-    error.value = err.message || '图片导入失败'
+  } catch (err: unknown) {
+    error.value = err instanceof Error ? err.message : '图片导入失败'
     message.error('图片导入失败')
   } finally {
     loading.value = false
@@ -102,15 +104,16 @@ const handleUpload = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--vs-space-16);
 }
 
 .ap-url-inner {
   width: 100%;
-  max-width: 560px;
+  max-width: 540px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: var(--vs-space-20);
   text-align: center;
 }
 
@@ -118,31 +121,34 @@ const handleUpload = async () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 62px;
-  height: 62px;
-  border: 1px solid var(--aw-line-2);
-  border-radius: 50%;
-  color: var(--aw-ink-2);
-  transition:
-    color 0.4s var(--aw-ease),
-    border-color 0.4s var(--aw-ease),
-    transform 0.5s var(--aw-ease),
-    background-color 0.4s var(--aw-ease);
+  width: 64px;
+  height: 64px;
+  border-radius: var(--vs-radius-pill);
+  border: 1px solid var(--vs-chip-border);
+  background: var(--vs-chip-bg);
+  color: var(--vs-accent);
+  box-shadow: var(--vs-chip-shadow);
 }
 
-.url-picture-upload:hover .ap-url-mark {
-  color: var(--aw-accent);
-  border-color: var(--aw-accent);
-  background: var(--aw-accent-soft);
-  transform: translateY(-2px);
+.ap-url-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ap-url-title {
+  margin: 0;
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
 .ap-url-hint {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.85;
-  color: var(--aw-ink-2);
-  text-wrap: pretty;
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  color: var(--vs-ink-muted);
 }
 
 .ap-url-row {
@@ -150,81 +156,94 @@ const handleUpload = async () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 4px;
   text-align: left;
 }
 
 .ap-url-label {
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink);
 }
 
 .ap-url-field {
   display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  border-bottom: 1px solid var(--aw-line);
-  transition: border-color 0.4s var(--aw-ease);
-}
-
-.ap-url-field:focus-within {
-  border-bottom-color: var(--aw-accent);
+  align-items: stretch;
+  gap: var(--vs-space-12);
 }
 
 .ap-url-input {
   flex: 1;
   min-width: 0;
-  padding: 11px 0;
-  border: 0;
-  background: transparent;
-  color: var(--aw-ink);
-  font-family: var(--aw-mono);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  outline: none;
-}
+  min-height: var(--vs-touch-target);
+  padding: 0 14px;
+  border: 1px solid var(--vs-input-border);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-input-bg);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-mono);
+  font-size: var(--vs-text-code);
+  box-shadow: var(--vs-input-shadow);
+  transition:
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-focus) var(--vs-ease-out);
 
-.ap-url-input::placeholder {
-  color: var(--aw-ink-3);
-  font-family: var(--aw-mono);
+  &::placeholder {
+    color: var(--vs-ink-placeholder);
+  }
+
+  &:focus {
+    border-color: var(--vs-accent);
+    background: var(--vs-surface);
+    box-shadow: 0 0 0 3px var(--vs-focus-halo);
+  }
 }
 
 .ap-url-submit {
   flex-shrink: 0;
-  margin-bottom: 6px;
-  padding: 10px 20px;
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--vs-touch-target);
+  padding: 0 var(--vs-space-20);
+  border: 0;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  box-shadow: var(--vs-cta-shadow);
+  cursor: pointer;
+  transition:
+    background var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
+
+  &:hover:not(:disabled) {
+    background: var(--vs-cta-bg-hover);
+    transform: translateY(-0.5px);
+  }
+
+  &:disabled {
+    background: var(--vs-raised);
+    color: var(--vs-ink-disabled);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
 }
 
 .ap-url-error {
   width: 100%;
   margin: 0;
   text-align: left;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--aw-danger);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  color: var(--vs-danger);
 }
 
-.ap-url-note {
-  margin: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
-}
-
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .ap-url-field {
     flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    border-bottom: 0;
-  }
-
-  .ap-url-input {
-    border-bottom: 1px solid var(--aw-line);
-  }
-
-  .ap-url-submit {
-    margin-bottom: 0;
   }
 }
 </style>

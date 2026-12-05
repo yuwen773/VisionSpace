@@ -1,41 +1,28 @@
 <template>
   <RecordSection
-    index="05"
     title="意见反馈"
-    label="FEEDBACK"
     lede="你遇到的问题和建议是我们改进的依据。选择一个类型，写下发生了什么；最多可以附五张截图。"
   >
     <form class="feedback-form" novalidate @submit.prevent="doFeedbackSubmit">
       <!-- 类型 -->
       <fieldset class="type-fieldset">
-        <legend class="uc-label">
-          <span>反馈类型</span>
-          <span class="mono">TYPE</span>
-        </legend>
+        <legend class="uc-label">反馈类型</legend>
         <div class="type-cards">
           <label
-            v-for="(item, index) in feedbackTypeOptions"
+            v-for="item in feedbackTypeOptions"
             :key="item.value"
             class="type-card"
             :class="{ 'is-active': feedbackForm.type === item.value }"
           >
             <input
               v-model="feedbackForm.type"
-              class="type-input sr-only"
+              class="sr-only"
               type="radio"
               name="uc-feedback-type"
               :value="item.value"
             />
-            <span class="type-index mono">{{ String(index + 1).padStart(2, '0') }}</span>
-            <component :is="item.icon" :size="22" :stroke-width="1.5" class="type-icon" />
+            <component :is="item.icon" :size="18" aria-hidden="true" class="type-icon" />
             <span class="type-name">{{ item.label }}</span>
-            <Check
-              v-if="feedbackForm.type === item.value"
-              :size="15"
-              :stroke-width="1.8"
-              class="type-check"
-              aria-hidden="true"
-            />
           </label>
         </div>
       </fieldset>
@@ -44,7 +31,7 @@
       <div class="uc-form-row">
         <label class="uc-label" for="uc-feedback-title">
           <span>标题</span>
-          <span class="mono">{{ feedbackForm.title.length }} / 50</span>
+          <span class="uc-label__count">{{ feedbackForm.title.length }} / 50</span>
         </label>
         <input
           id="uc-feedback-title"
@@ -61,7 +48,7 @@
       <div class="uc-form-row">
         <label class="uc-label" for="uc-feedback-content">
           <span>详细描述</span>
-          <span class="mono">{{ feedbackForm.content.length }} / 2000</span>
+          <span class="uc-label__count">{{ feedbackForm.content.length }} / 2000</span>
         </label>
         <textarea
           id="uc-feedback-content"
@@ -78,7 +65,9 @@
       <div class="uc-form-row">
         <span class="uc-label">
           <span>附件截图</span>
-          <span class="mono">{{ feedbackForm.attachments.length }} / 5 · 单张 ≤ 5MB</span>
+          <span class="uc-label__count">
+            {{ feedbackForm.attachments.length }} / 5 · 单张不超过 5MB
+          </span>
         </span>
         <div class="upload-list">
           <div
@@ -89,21 +78,21 @@
             <img :src="contentSrc(attachment.url)" alt="反馈附件截图" />
             <button
               type="button"
-              class="upload-remove"
+              class="upload-remove vs-focus-ring"
               :aria-label="`移除第 ${index + 1} 张附件`"
               @click="removeFeedbackPicture(index)"
             >
-              <X :size="12" :stroke-width="2.2" />
+              <X :size="14" aria-hidden="true" />
             </button>
           </div>
           <button
             v-if="feedbackForm.attachments.length < 5"
             type="button"
-            class="upload-trigger"
+            class="upload-trigger vs-focus-ring"
             @click="triggerFeedbackUpload"
           >
-            <Plus :size="20" :stroke-width="1.5" aria-hidden="true" />
-            <span class="mono">ADD IMAGE</span>
+            <Plus :size="20" aria-hidden="true" />
+            <span>添加截图</span>
           </button>
         </div>
         <input
@@ -119,10 +108,13 @@
       <p v-if="formError" class="uc-status uc-status--error" role="alert">{{ formError }}</p>
 
       <div class="uc-actions submit-row">
-        <button type="submit" class="uc-btn uc-btn--solid" :disabled="feedbackSubmitting">
+        <button
+          type="submit"
+          class="uc-btn uc-btn--accent vs-focus-ring"
+          :disabled="feedbackSubmitting"
+        >
           {{ feedbackSubmitting ? '提交中…' : '提交反馈' }}
         </button>
-        <span class="mono submit-note">FEEDBACK GOES TO THE VISIONSPACE TEAM</span>
       </div>
     </form>
   </RecordSection>
@@ -131,7 +123,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { Lightbulb, Flag, Ticket, Plus, X, Check } from 'lucide-vue-next'
+import { Lightbulb, Flag, Ticket, Plus, X } from 'lucide-vue-next'
 import { addFeedbackUsingPost, uploadFeedbackAttachmentUsingPost } from '@/api/feedbackController'
 import { attachmentIdsOf } from '@/api-custom/resourceProtection'
 import { contentSrc } from '@/utils'
@@ -240,108 +232,90 @@ const doFeedbackSubmit = async () => {
 
 <style scoped>
 .feedback-form {
-  max-width: 780px;
+  max-width: 640px;
 }
 
-/* ============ 类型 ============ */
 .type-fieldset {
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--vs-space-20);
   padding: 0;
-  border: none;
+  border: 0;
 }
 
 .type-fieldset legend {
-  padding: 0;
   width: 100%;
+  padding: 0;
 }
 
 .type-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vs-space-12);
 }
 
 .type-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 18px 16px 16px;
-  border: 1px solid var(--uc-line-strong);
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vs-space-8);
+  min-block-size: var(--vs-control-height-button);
+  padding: 0 var(--vs-space-16);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  font-weight: var(--vs-weight-medium);
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .type-card:hover {
-  border-color: var(--uc-ink-3);
+  border-color: color-mix(in oklab, var(--vs-accent) 32%, transparent);
+  background: var(--vs-chip-bg-hover);
 }
 
 .type-card.is-active {
-  border-color: var(--uc-accent);
-  background: rgba(183, 162, 255, 0.06);
+  border-color: transparent;
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
 }
 
-.is-light .type-card.is-active {
-  background: rgba(124, 58, 237, 0.06);
-}
-
-.type-input:focus-visible + .type-index {
-  outline: 2px solid var(--uc-accent);
-  outline-offset: 3px;
-}
-
-.type-index {
-  font-size: 9px;
-  color: var(--uc-ink-3);
-}
-
-.type-card.is-active .type-index {
-  color: var(--uc-accent);
+.type-card:focus-within {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
 }
 
 .type-icon {
-  color: var(--uc-ink-2);
+  flex: none;
 }
 
-.type-card.is-active .type-icon {
-  color: var(--uc-accent);
-}
-
-.type-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--uc-ink);
-}
-
-.type-check {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  color: var(--uc-accent);
-}
-
-/* ============ 附件 ============ */
 .upload-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--vs-space-12);
 }
 
 .upload-item {
   position: relative;
-  width: 92px;
-  height: 92px;
-  border: 1px solid var(--uc-line);
-  overflow: hidden;
+  width: 88px;
+  height: 88px;
+  border: 1px solid var(--vs-edge-border);
+  border-radius: var(--vs-radius-md);
+  background-color: var(--vs-raised);
 }
 
 .upload-item img {
+  display: block;
   width: 100%;
   height: 100%;
+  /* 圆角裁切放在图片上：移除按钮的命中区可以伸出缩略图而不被裁掉 */
+  border-radius: calc(var(--vs-radius-md) - 1px);
   object-fit: cover;
 }
 
@@ -349,84 +323,69 @@ const doFeedbackSubmit = async () => {
   position: absolute;
   top: 4px;
   right: 4px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(5, 6, 12, 0.72);
-  color: #fff;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
+  background-color: color-mix(in oklab, var(--vs-ink) 72%, transparent);
+  color: var(--vs-surface);
   cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.upload-remove:hover {
-  background: rgba(185, 28, 28, 0.9);
 }
 
 .upload-trigger {
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 92px;
-  height: 92px;
+  gap: var(--vs-space-4);
+  width: 88px;
+  height: 88px;
   padding: 0;
-  border: 1px dashed var(--uc-line-strong);
-  background: transparent;
-  color: var(--uc-ink-3);
+  border: 1px dashed var(--vs-input-border);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-input-bg);
+  color: var(--vs-ink-muted);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
-    color var(--transition-fast);
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .upload-trigger:hover {
-  border-color: var(--uc-accent);
-  color: var(--uc-accent);
+  border-color: color-mix(in oklab, var(--vs-accent) 44%, transparent);
+  background: var(--vs-chip-bg-hover);
+  color: var(--vs-ink);
 }
 
-.upload-trigger .mono {
-  font-size: 8px;
-}
-
-/* ============ 提交 ============ */
 .submit-row {
-  margin-top: var(--space-6);
+  margin-top: var(--vs-space-24);
 }
 
-.submit-note {
-  font-size: 8px;
-  letter-spacing: 0.14em;
-}
-
-@media (max-width: 640px) {
-  .type-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+@media (max-width: 767px) {
   .type-card {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    padding: 14px;
+    min-height: var(--vs-touch-target);
   }
 
-  .type-index {
-    order: -1;
+  .upload-remove {
+    width: 32px;
+    height: 32px;
   }
+}
 
-  .type-name {
-    flex: 1;
-  }
-
-  .type-check {
-    position: static;
-    margin-left: auto;
+/* 触屏上把移除按钮的命中区撑到 44px，不改变按钮本身的尺寸 */
+@media (hover: none), (max-width: 767px) {
+  .upload-remove::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 }
 </style>

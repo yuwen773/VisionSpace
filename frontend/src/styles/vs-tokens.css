@@ -37,6 +37,11 @@
   --vs-leading-hero: 56px;
   --vs-text-hero-mobile: 32px;
   --vs-leading-hero-mobile: 40px;
+  /* 展示级：参考稿首页标题实际约 64px（1440 视口），只用于品牌页 */
+  --vs-text-display: 64px;
+  --vs-leading-display: 74px;
+  --vs-text-display-mobile: 36px;
+  --vs-leading-display-mobile: 46px;
   --vs-text-page-title: 24px;
   --vs-leading-page-title: 32px;
   --vs-text-section-title: 18px;
@@ -84,8 +89,8 @@
   /* ---- 控件尺寸（DESIGN.md components） ---- */
   --vs-control-height-button: 40px;
   --vs-control-height-input: 44px;
-  --vs-control-height-search: 48px;
-  --vs-control-height-chip: 32px;
+  --vs-control-height-search: 52px;
+  --vs-control-height-chip: 34px;
   --vs-header-height: 60px;
   --vs-touch-target: 44px;
 
@@ -106,6 +111,7 @@
 /* ========== 紫漾（light） ========== */
 .theme-pop,
 [data-theme='pop'] {
+  color-scheme: light;
   /* ---- 底色（DESIGN.md colors.light） ---- */
   --vs-canvas: #f7f7fc;
   --vs-surface: #ffffff;
@@ -139,48 +145,78 @@
   --vs-danger: #b91c1c;
   --vs-info: #1d4ed8;
 
-  /* ---- 阴影（materials.md 候选阴影，浅色） ---- */
+  /* ---- 阴影（漫反射紫调层叠，柔和悬浮感） ---- */
   --vs-shadow-s0: none;
-  --vs-shadow-s1: 0 2px 8px rgba(30, 26, 70, 0.08);
-  --vs-shadow-s2: 0 8px 24px rgba(30, 26, 70, 0.12);
-  --vs-shadow-s3: 0 16px 40px rgba(30, 26, 70, 0.16);
+  --vs-shadow-s1: 0 4px 16px -2px rgba(88, 60, 165, 0.07), 0 1px 3px rgba(30, 26, 70, 0.04);
+  --vs-shadow-s2: 0 12px 32px -4px rgba(88, 60, 165, 0.12), 0 4px 12px -2px rgba(30, 26, 70, 0.05);
+  --vs-shadow-s3: 0 22px 52px -8px rgba(88, 60, 165, 0.16), 0 8px 20px -4px rgba(30, 26, 70, 0.06);
 
-  /* ---- 材质填充（materials.md G0–G3，浅色 alpha） ----
-   * alpha 是填充不透明度，只作用于背景填充，不对整个元素设 opacity。 */
+  /* ---- 材质填充（G0–G3，浅色：通透折射 + 足够阅读底衬） ----
+   * alpha 只作用于背景填充，不对整个元素设 opacity。 */
   --vs-glass-g0-bg: var(--vs-surface);
   --vs-glass-g0-blur: 0px;
   --vs-glass-g0-saturate: 100%;
 
-  /* ---- 光学边缘（materials.md「光学边缘」） ----
-   * G1/G2 用低强度边缘 + 内高光；G3 用渐变边缘 + 顶部高光 + 极细色散。 */
-  --vs-edge-border: rgba(30, 26, 70, 0.1);
-  --vs-edge-highlight: rgba(255, 255, 255, 0.55);
-  --vs-edge-dispersion-cool: rgba(29, 78, 216, 0.18);
-  --vs-edge-dispersion-warm: rgba(190, 24, 93, 0.12);
+  /* ---- 光学边缘与高光 ----
+   * 浅色玻璃用亮白内边缘 + 极轻外紫环界定轮廓，取代生硬的灰黑实线。 */
+  --vs-edge-border: rgba(255, 255, 255, 0.82);
+  --vs-edge-ring: rgba(109, 40, 217, 0.1);
+  --vs-edge-highlight: rgba(255, 255, 255, 0.94);
+  --vs-edge-inner: rgba(255, 255, 255, 0.55);
+  --vs-edge-dispersion-cool: rgba(147, 197, 253, 0.34);
+  --vs-edge-dispersion-warm: rgba(240, 171, 252, 0.28);
   --vs-edge-g3-gradient: linear-gradient(
     135deg,
-    rgba(109, 40, 217, 0.55) 0%,
-    rgba(255, 255, 255, 0.35) 45%,
-    rgba(29, 78, 216, 0.45) 100%
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(184, 164, 253, 0.72) 32%,
+    rgba(147, 197, 253, 0.65) 68%,
+    rgba(243, 198, 241, 0.72) 100%
   );
-  --vs-edge-g3-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 100%);
+  --vs-edge-g3-highlight: linear-gradient(
+    90deg,
+    transparent 8%,
+    rgba(255, 255, 255, 0.9) 46%,
+    rgba(255, 255, 255, 0.52) 68%,
+    transparent 92%
+  );
 
-  --vs-glass-g1-bg: color-mix(in srgb, var(--vs-surface) 84%, transparent);
-  --vs-glass-g1-blur: 8px;
-  --vs-glass-g1-saturate: 115%;
+  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 64%, transparent);
+  --vs-glass-g1-blur: 14px;
+  --vs-glass-g1-saturate: 145%;
 
-  --vs-glass-g2-bg: color-mix(in srgb, var(--vs-surface) 90%, transparent);
-  --vs-glass-g2-blur: 16px;
-  --vs-glass-g2-saturate: 125%;
+  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 74%, transparent);
+  --vs-glass-g2-blur: 22px;
+  --vs-glass-g2-saturate: 160%;
 
-  --vs-glass-g3-bg: color-mix(in srgb, var(--vs-surface) 60%, transparent);
-  --vs-glass-g3-blur: 12px;
-  --vs-glass-g3-saturate: 140%;
+  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 46%, transparent);
+  --vs-glass-g3-blur: 18px;
+  --vs-glass-g3-saturate: 180%;
+
+  /* ---- 高频控件表面（轻盈胶囊、柔润输入、丝滑主按钮） ---- */
+  --vs-chip-bg: rgba(255, 255, 255, 0.82);
+  --vs-chip-bg-hover: rgba(255, 255, 255, 0.96);
+  --vs-chip-border: rgba(109, 40, 217, 0.09);
+  --vs-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px -2px rgba(88, 60, 165, 0.08);
+  --vs-chip-selected-bg: linear-gradient(135deg, #efe7ff 0%, #e1d4ff 100%);
+  --vs-chip-selected-ink: var(--vs-accent);
+  --vs-chip-selected-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 4px 14px -3px rgba(109, 40, 217, 0.22);
+
+  --vs-input-bg: rgba(255, 255, 255, 0.72);
+  --vs-input-border: rgba(109, 40, 217, 0.14);
+  --vs-input-shadow: inset 0 1px 2px rgba(30, 26, 70, 0.03), 0 2px 8px -2px rgba(88, 60, 165, 0.06);
+
+  --vs-cta-bg: linear-gradient(135deg, #7c3aed 0%, #6d28d9 52%, #8b5cf6 100%);
+  --vs-cta-bg-hover: linear-gradient(135deg, #6d28d9 0%, #5b21b6 52%, #7c3aed 100%);
+  --vs-cta-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 22px -4px rgba(109, 40, 217, 0.34);
+  --vs-focus-halo: rgba(109, 40, 217, 0.18);
 }
 
 /* ========== 极光（dark） ========== */
 .theme-aurora,
 [data-theme='aurora'] {
+  color-scheme: dark;
   /* ---- 底色（DESIGN.md colors.dark） ---- */
   --vs-canvas: #0d1020;
   --vs-surface: #171b2d;
@@ -212,39 +248,72 @@
   --vs-danger: #fca5a5;
   --vs-info: #93c5fd;
 
-  /* ---- 阴影（materials.md 候选阴影，深色） ---- */
+  /* ---- 阴影（深空层叠 + 极轻紫光轮廓） ---- */
   --vs-shadow-s0: none;
-  --vs-shadow-s1: 0 2px 8px rgba(0, 0, 0, 0.2);
-  --vs-shadow-s2: 0 8px 24px rgba(0, 0, 0, 0.32);
-  --vs-shadow-s3: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --vs-shadow-s1: 0 4px 18px -2px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --vs-shadow-s2: 0 14px 36px -4px rgba(0, 0, 0, 0.48), 0 0 1px rgba(196, 181, 253, 0.14);
+  --vs-shadow-s3: 0 24px 56px -8px rgba(0, 0, 0, 0.62), 0 0 28px -8px rgba(139, 92, 246, 0.2);
 
-  /* ---- 材质填充（materials.md G0–G3，深色 alpha） ---- */
+  /* ---- 材质填充（G0–G3，深色：深邃通透 + 清晰层次） ---- */
   --vs-glass-g0-bg: var(--vs-surface);
   --vs-glass-g0-blur: 0px;
   --vs-glass-g0-saturate: 100%;
 
   /* ---- 光学边缘（深色版本） ---- */
-  --vs-edge-border: rgba(255, 255, 255, 0.1);
-  --vs-edge-highlight: rgba(255, 255, 255, 0.08);
-  --vs-edge-dispersion-cool: rgba(147, 197, 253, 0.25);
-  --vs-edge-dispersion-warm: rgba(244, 114, 182, 0.18);
+  --vs-edge-border: rgba(255, 255, 255, 0.14);
+  --vs-edge-ring: rgba(196, 181, 253, 0.12);
+  --vs-edge-highlight: rgba(255, 255, 255, 0.24);
+  --vs-edge-inner: rgba(255, 255, 255, 0.06);
+  --vs-edge-dispersion-cool: rgba(147, 197, 253, 0.3);
+  --vs-edge-dispersion-warm: rgba(244, 114, 182, 0.22);
   --vs-edge-g3-gradient: linear-gradient(
     135deg,
-    rgba(196, 181, 253, 0.65) 0%,
-    rgba(255, 255, 255, 0.12) 45%,
-    rgba(147, 197, 253, 0.55) 100%
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(196, 181, 253, 0.62) 32%,
+    rgba(147, 197, 253, 0.52) 68%,
+    rgba(244, 114, 182, 0.44) 100%
   );
-  --vs-edge-g3-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 100%);
+  --vs-edge-g3-highlight: linear-gradient(
+    90deg,
+    transparent 8%,
+    rgba(255, 255, 255, 0.42) 48%,
+    rgba(196, 181, 253, 0.28) 68%,
+    transparent 92%
+  );
 
-  --vs-glass-g1-bg: color-mix(in srgb, var(--vs-surface) 88%, transparent);
-  --vs-glass-g1-blur: 8px;
-  --vs-glass-g1-saturate: 115%;
+  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 68%, transparent);
+  --vs-glass-g1-blur: 14px;
+  --vs-glass-g1-saturate: 145%;
 
-  --vs-glass-g2-bg: color-mix(in srgb, var(--vs-surface) 92%, transparent);
-  --vs-glass-g2-blur: 16px;
-  --vs-glass-g2-saturate: 125%;
+  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 78%, transparent);
+  --vs-glass-g2-blur: 22px;
+  --vs-glass-g2-saturate: 155%;
 
-  --vs-glass-g3-bg: color-mix(in srgb, var(--vs-surface) 65%, transparent);
-  --vs-glass-g3-blur: 12px;
-  --vs-glass-g3-saturate: 140%;
+  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 48%, transparent);
+  --vs-glass-g3-blur: 18px;
+  --vs-glass-g3-saturate: 180%;
+
+  /* ---- 高频控件表面（深色版本：深邃半透明磨砂底，保证叠在光带上依然清晰） ---- */
+  --vs-chip-bg: rgba(23, 27, 45, 0.72);
+  --vs-chip-bg-hover: rgba(36, 40, 64, 0.88);
+  --vs-chip-border: rgba(255, 255, 255, 0.14);
+  --vs-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
+  --vs-chip-selected-bg: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.36) 0%,
+    rgba(109, 40, 217, 0.28) 100%
+  );
+  --vs-chip-selected-ink: #ede9fe;
+  --vs-chip-selected-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 16px -3px rgba(139, 92, 246, 0.34);
+
+  --vs-input-bg: rgba(255, 255, 255, 0.05);
+  --vs-input-border: rgba(255, 255, 255, 0.14);
+  --vs-input-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px -2px rgba(0, 0, 0, 0.26);
+
+  --vs-cta-bg: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 55%, #8b5cf6 100%);
+  --vs-cta-bg-hover: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 55%, #a78bfa 100%);
+  --vs-cta-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 24px -4px rgba(139, 92, 246, 0.36);
+  --vs-focus-halo: rgba(196, 181, 253, 0.24);
 }

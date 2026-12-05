@@ -1,319 +1,260 @@
 <template>
-  <div id="mySpacePage">
-    <!-- 装饰性形状背景 -->
-    <div class="decoration-bg">
-      <div class="shape shape-1 animate-float"></div>
-      <div class="shape shape-2 animate-float" style="animation-delay: 0.5s"></div>
-      <div class="shape shape-3 animate-float" style="animation-delay: 1s"></div>
+  <div id="mySpacePage" class="ms-page" :class="{ 'is-dark': currentTheme === 'aurora' }">
+    <div class="ms-ribbon" aria-hidden="true">
+      <img
+        :src="ribbonAsset.src"
+        alt=""
+        :width="ribbonAsset.width"
+        :height="ribbonAsset.height"
+        decoding="async"
+      />
     </div>
 
-    <!-- 加载卡片 -->
-    <div class="loading-container animate-bounce">
-      <div class="loading-card pop-card">
-        <!-- 加载动画 -->
-        <div class="loading-animation">
-          <div class="cloud cloud-1">☁️</div>
-          <div class="cloud cloud-2">☁️</div>
-          <div class="cloud cloud-3">☁️</div>
+    <section class="ms-card vs-glass vs-glass-g2 vs-shadow-2" aria-live="polite">
+      <span class="ms-icon" :class="{ 'is-error': !!errorMessage }" aria-hidden="true">
+        <AlertCircle v-if="errorMessage" :size="26" :stroke-width="1.7" />
+        <Folder v-else :size="26" :stroke-width="1.7" />
+      </span>
+
+      <template v-if="errorMessage">
+        <h1 class="ms-title">无法进入个人空间</h1>
+        <p class="ms-sub">{{ errorMessage }}</p>
+        <div class="ms-actions">
+          <button
+            type="button"
+            class="ms-btn ms-btn--primary vs-focus-ring"
+            @click="checkUserSpace"
+          >
+            <RefreshCw :size="15" aria-hidden="true" />
+            <span>重试</span>
+          </button>
+          <router-link to="/add_space" class="ms-btn ms-btn--secondary vs-focus-ring">
+            创建空间
+          </router-link>
         </div>
+      </template>
 
-        <!-- 加载文字 -->
-        <h1 class="loading-title">🎨 正在前往我的空间...</h1>
-        <p class="loading-subtitle">马上就好，请稍等片刻 ✨</p>
-
-        <!-- 加载进度装饰 -->
-        <div class="loading-dots">
-          <span class="dot dot-1"></span>
-          <span class="dot dot-2"></span>
-          <span class="dot dot-3"></span>
+      <template v-else>
+        <h1 class="ms-title">正在前往我的空间</h1>
+        <p class="ms-sub">正在检查你的个人空间配置，稍后将自动跳转。</p>
+        <div class="ms-status" role="status">
+          <Loader2 :size="18" class="ms-spin" aria-hidden="true" />
+          <span>加载中…</span>
         </div>
-      </div>
-    </div>
-
-    <!-- 波浪装饰 -->
-    <div class="wave-bottom wave-decoration">
-      <svg viewBox="0 0 1440 200" preserveAspectRatio="none" style="width: 100%; height: 100px">
-        <path
-          d="M0,96L48,112L96,96L144,64L192,48L240,64L288,96L336,112L384,96L432,64L480,48L528,64L576,96L624,112L672,96L720,64L768,48L816,64L864,96L912,112L960,96L1008,64L1056,48L1104,64L1152,96L1200,112L1248,96L1296,64L1344,48L1392,64L1440,96V200H0V96Z"
-          fill="var(--color-mint)"
-          opacity="0.4"
-        />
-        <path
-          d="M0,128L48,144L96,128L144,96L192,80L240,96L288,128L336,144L384,128L432,96L480,80L528,96L576,128L624,144L672,128L720,96L768,80L816,96L864,128L912,144L960,128L1008,96L1056,80L1104,96L1152,128L1200,144L1248,128L1296,96L1344,80L1392,96L1440,128V200H0V128Z"
-          fill="var(--color-sky)"
-          opacity="0.3"
-        />
-      </svg>
-    </div>
+      </template>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { message } from 'ant-design-vue'
+import { AlertCircle, Folder, Loader2, RefreshCw } from 'lucide-vue-next'
 import { useLoginUserStore } from '@/stores/userLogin.ts'
 import { listSpaceVoByPageUsingPost } from '@/api/spaceController.ts'
-import { message } from 'ant-design-vue'
-import { onMounted } from 'vue'
 import { SPACE_TYPE_ENUM } from '@/constants/space.ts'
+import { useTheme } from '@/composables/useTheme'
+import { DS3_OPTICAL_RIBBON } from '@/assets/ds3/brandMedia'
 
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
+const { currentTheme } = useTheme()
 
-// 检查用户是否有个人空间
+const ribbonAsset = computed(() =>
+  currentTheme.value === 'aurora' ? DS3_OPTICAL_RIBBON.dark : DS3_OPTICAL_RIBBON.light,
+)
+const errorMessage = ref('')
+
 const checkUserSpace = async () => {
+  errorMessage.value = ''
   const loginUser = loginUserStore.loginUser.id
   if (!loginUser) {
-    router.replace('/user/login')
+    await router.replace('/user/login')
     return
   }
-  const res = await listSpaceVoByPageUsingPost({
-    userId: loginUser,
-    current: 1,
-    pageSize: 1,
-    spaceType: SPACE_TYPE_ENUM.PRIVATE,
-  })
-  if (res.data.code === 0 && res.data.data) {
-    const records = res.data.data.records ?? []
-    if (records.length > 0) {
-      const space = records[0]
-      router.replace(`/space/${space.id}`)
+  try {
+    const res = await listSpaceVoByPageUsingPost({
+      userId: loginUser,
+      current: 1,
+      pageSize: 1,
+      spaceType: SPACE_TYPE_ENUM.PRIVATE,
+    })
+    if (res.data.code === 0 && res.data.data) {
+      const records = res.data.data.records ?? []
+      if (records.length > 0) {
+        const space = records[0]
+        await router.replace(`/space/${space.id}`)
+      } else {
+        message.info('您还没有个人空间，请先创建')
+        await router.push('/add_space')
+      }
     } else {
-      router.push('/add_space')
-      message.warning('😅 您还没有创建空间，请先创建个人空间')
+      errorMessage.value = res.data.message || '获取个人空间失败，请稍后重试'
     }
-  } else {
-    message.error('😅 跳转我的空间失败：' + res.data.message)
+  } catch {
+    errorMessage.value = '网络异常，暂时无法获取个人空间信息'
   }
 }
 
 onMounted(() => {
-  checkUserSpace()
+  void checkUserSpace()
 })
 </script>
 
 <style scoped lang="less">
-#mySpacePage {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+.ms-page {
   position: relative;
-  overflow: hidden;
-  background: var(--bg-primary);
-  padding: var(--space-6);
+  min-height: calc(100vh - var(--shell-header-offset, 72px));
+  margin-top: calc(var(--shell-header-offset, 72px) * -1);
+  padding: calc(var(--shell-header-offset, 72px) + var(--vs-space-32)) var(--vs-space-24)
+    var(--vs-space-64);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--vs-canvas);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  overflow-x: clip;
 }
 
-/* ========== 装饰背景形状 ========== */
-.decoration-bg {
-  position: fixed;
-  inset: 0;
+.ms-ribbon {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 460px;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.7) 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.7) 58%, transparent 100%);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    opacity: 0.72;
+  }
 }
 
-.shape {
-  position: absolute;
-  opacity: 0.12;
+.ms-page.is-dark .ms-ribbon img {
+  opacity: 0.54;
 }
 
-.shape-1 {
-  width: 100px;
-  height: 100px;
-  background: var(--color-coral);
-  border-radius: 50%;
-  top: 15%;
-  left: 15%;
-}
-
-.shape-2 {
-  width: 70px;
-  height: 70px;
-  background: var(--color-sunshine);
-  border-radius: var(--radius-xl);
-  top: 60%;
-  right: 20%;
-}
-
-.shape-3 {
-  width: 50px;
-  height: 50px;
-  background: var(--color-mint);
-  border-radius: 50%;
-  bottom: 25%;
-  left: 25%;
-}
-
-/* ========== 加载容器 ========== */
-.loading-container {
+.ms-card {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 480px;
-}
-
-/* ========== 加载卡片 ========== */
-.loading-card {
-  background: var(--bg-card);
-  padding: var(--space-12) var(--space-8);
-  text-align: center;
-}
-
-/* ========== 加载动画 ========== */
-.loading-animation {
-  position: relative;
-  height: 100px;
-  margin-bottom: var(--space-8);
-}
-
-.cloud {
-  position: absolute;
-  font-size: var(--text-4xl);
-  animation: cloudFloat 3s ease-in-out infinite;
-
-  &.cloud-1 {
-    left: 20%;
-    animation-delay: 0s;
-  }
-
-  &.cloud-2 {
-    left: 50%;
-    transform: translateX(-50%);
-    animation-delay: 0.5s;
-    font-size: var(--text-6xl);
-  }
-
-  &.cloud-3 {
-    right: 20%;
-    animation-delay: 1s;
-  }
-}
-
-@keyframes cloudFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-15px);
-  }
-}
-
-/* ========== 加载文字 ========== */
-.loading-title {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 800;
-  margin: 0 0 var(--space-4) 0;
-  background: var(--gradient-pop);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.loading-subtitle {
-  font-size: var(--text-lg);
-  color: var(--text-secondary);
-  margin: 0 0 var(--space-8) 0;
-  font-weight: 600;
-}
-
-/* ========== 加载点 ========== */
-.loading-dots {
+  max-width: 440px;
+  padding: var(--vs-space-32) var(--vs-space-24);
+  border-radius: var(--vs-radius-xl);
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--vs-space-12);
+}
+
+.ms-icon {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-}
+  width: 56px;
+  height: 56px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-accent-soft);
+  border: 1px solid color-mix(in oklab, var(--vs-accent) 26%, transparent);
+  color: var(--vs-accent);
+  margin-bottom: var(--vs-space-4);
 
-.dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  animation: dotBounce 1.4s ease-in-out infinite;
-
-  &.dot-1 {
-    background: var(--color-coral);
-    animation-delay: 0s;
-  }
-
-  &.dot-2 {
-    background: var(--color-sunshine);
-    animation-delay: 0.2s;
-  }
-
-  &.dot-3 {
-    background: var(--color-mint);
-    animation-delay: 0.4s;
+  &.is-error {
+    background: color-mix(in oklab, var(--vs-danger) 12%, transparent);
+    border-color: color-mix(in oklab, var(--vs-danger) 28%, transparent);
+    color: var(--vs-danger);
   }
 }
 
-@keyframes dotBounce {
-  0%,
-  80%,
-  100% {
-    transform: scale(0.8);
-    opacity: 0.5;
+.ms-title {
+  margin: 0;
+  font-size: var(--vs-text-section-title);
+  line-height: var(--vs-leading-section-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
+}
+
+.ms-sub {
+  margin: 0;
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  color: var(--vs-ink-muted);
+}
+
+.ms-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--vs-space-8);
+  padding: 6px 14px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  border: 1px solid var(--vs-chip-border);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink-muted);
+}
+
+.ms-spin {
+  animation: ms-rotate 0.9s linear infinite;
+  color: var(--vs-accent);
+}
+
+@keyframes ms-rotate {
+  from {
+    transform: rotate(0deg);
   }
-  40% {
-    transform: scale(1.2);
-    opacity: 1;
+  to {
+    transform: rotate(360deg);
   }
 }
 
-/* ========== 波浪装饰 ========== */
-.wave-bottom {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-}
-
-/* ========== 响应式 ========== */
-@media (max-width: 640px) {
-  .loading-card {
-    padding: var(--space-8) var(--space-6);
-  }
-
-  .loading-title {
-    font-size: var(--text-xl);
-  }
-
-  .loading-subtitle {
-    font-size: var(--text-base);
-  }
-
-  .cloud {
-    font-size: var(--text-3xl);
-
-    &.cloud-2 {
-      font-size: var(--text-4xl);
-    }
+@media (prefers-reduced-motion: reduce) {
+  .ms-spin {
+    animation: none;
   }
 }
 
-/* ========== 动画 ========== */
-@keyframes bounce-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+.ms-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-12);
+  margin-top: var(--vs-space-8);
 }
 
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-15px);
-  }
+.ms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--vs-control-height-button);
+  padding: 0 var(--vs-space-20);
+  border-radius: var(--vs-radius-md);
+  font-size: var(--vs-text-control);
+  font-weight: var(--vs-weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ms-btn--primary {
+  border: 0;
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
+  box-shadow: var(--vs-cta-shadow);
+}
+
+.ms-btn--secondary {
+  border: 1px solid var(--vs-chip-border);
+  background: var(--vs-chip-bg);
+  color: var(--vs-ink);
+  box-shadow: var(--vs-chip-shadow);
 }
 </style>

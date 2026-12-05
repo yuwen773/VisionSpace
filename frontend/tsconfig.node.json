@@ -4,6 +4,7 @@
     "src/utils/csp.ts",
     "src/utils/hostList.ts",
     "vite.config.*",
+    "vds33-mock.ts",
     "vitest.config.*",
     "cypress.config.*",
     "nightwatch.conf.*",

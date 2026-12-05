@@ -1,388 +1,300 @@
 <template>
-  <div class="space-usage-analyze">
-    <div class="analyze-card">
-      <div class="card-header">
-        <div class="header-icon">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path
-              d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
-            />
-          </svg>
-        </div>
-        <h3 class="card-title">空间存储分析</h3>
-      </div>
+  <article class="sa-card vs-glass vs-glass-g2 vs-shadow-2">
+    <header class="sa-card__head">
+      <span class="sa-card__icon" aria-hidden="true">
+        <HardDrive :size="18" />
+      </span>
+      <h2 class="sa-card__title">空间存储概览</h2>
+    </header>
 
-      <div class="card-content">
-        <div class="gauge-container">
-          <!-- 存储空间仪表 -->
-          <div class="gauge-item">
-            <div class="gauge-ring">
-              <svg viewBox="0 0 200 200" class="gauge-svg">
-                <defs>
-                  <linearGradient id="storageGradZiyan" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#a855f7" />
-                    <stop offset="100%" stop-color="#ec4899" />
-                  </linearGradient>
-                </defs>
-                <circle cx="100" cy="100" r="85" class="gauge-bg" />
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="85"
-                  class="gauge-progress"
-                  :stroke-dasharray="`${getStoragePercent()} 270 100`"
-                />
-              </svg>
-              <div class="gauge-center">
-                <span class="gauge-value">{{ data?.sizeUsageRatio?.toFixed(0) || 0 }}%</span>
-                <span class="gauge-label">存储</span>
-              </div>
-            </div>
-            <div class="gauge-info">
-              <span class="info-used">{{ formatSize(data?.usedSize || 0) }}</span>
-              <span class="info-sep">/</span>
-              <span class="info-max">{{ formatSize(data?.maxSize || 0) }}</span>
+    <div v-if="data" class="sa-usage-body">
+      <div class="sa-gauges">
+        <!-- 存储空间仪表 -->
+        <div class="sa-gauge">
+          <div class="sa-gauge__ring">
+            <svg viewBox="0 0 180 180" class="sa-gauge__svg" aria-hidden="true">
+              <circle cx="90" cy="90" r="76" class="sa-gauge__track" />
+              <circle
+                cx="90"
+                cy="90"
+                r="76"
+                class="sa-gauge__arc"
+                :stroke-dasharray="CIRCUMFERENCE"
+                :stroke-dashoffset="storageDashOffset"
+              />
+            </svg>
+            <div class="sa-gauge__center">
+              <span class="sa-gauge__pct">{{ Math.round(data?.sizeUsageRatio || 0) }}%</span>
+              <span class="sa-gauge__caption">容量占比</span>
             </div>
           </div>
-
-          <!-- 图片数量仪表 -->
-          <div class="gauge-item">
-            <div class="gauge-ring pink">
-              <svg viewBox="0 0 200 200" class="gauge-svg">
-                <defs>
-                  <linearGradient id="countGradZiyan" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#ec4899" />
-                    <stop offset="100%" stop-color="#f472b6" />
-                  </linearGradient>
-                </defs>
-                <circle cx="100" cy="100" r="85" class="gauge-bg" />
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="85"
-                  class="gauge-progress"
-                  :stroke-dasharray="`${getCountPercent()} 270 100`"
-                />
-              </svg>
-              <div class="gauge-center">
-                <span class="gauge-value">{{ data?.countUsageRatio?.toFixed(0) || 0 }}%</span>
-                <span class="gauge-label">图片</span>
-              </div>
-            </div>
-            <div class="gauge-info">
-              <span class="info-used">{{ data?.usedCount || 0 }}</span>
-              <span class="info-sep">/</span>
-              <span class="info-max">{{ data?.maxCount || '∞' }}</span>
-            </div>
+          <div class="sa-gauge__meta">
+            <span class="sa-gauge__used">{{ formatSize(data?.usedSize || 0) }}</span>
+            <template v-if="data.maxSize != null">
+              <span class="sa-gauge__sep">/</span>
+              <span class="sa-gauge__max">{{ formatSize(data.maxSize) }}</span>
+            </template>
           </div>
         </div>
 
-        <!-- 详细数据 -->
-        <div class="detail-stats">
-          <div class="stat-row">
-            <span class="stat-label">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
-              </svg>
-              图片数量
-            </span>
-            <span class="stat-value">{{ data?.usedCount || 0 }} 张</span>
+        <!-- 图片数量仪表 -->
+        <div class="sa-gauge">
+          <div class="sa-gauge__ring">
+            <svg viewBox="0 0 180 180" class="sa-gauge__svg" aria-hidden="true">
+              <circle cx="90" cy="90" r="76" class="sa-gauge__track" />
+              <circle
+                cx="90"
+                cy="90"
+                r="76"
+                class="sa-gauge__arc sa-gauge__arc--info"
+                :stroke-dasharray="CIRCUMFERENCE"
+                :stroke-dashoffset="countDashOffset"
+              />
+            </svg>
+            <div class="sa-gauge__center">
+              <span class="sa-gauge__pct">{{ Math.round(data?.countUsageRatio || 0) }}%</span>
+              <span class="sa-gauge__caption">数量占比</span>
+            </div>
           </div>
-          <div class="stat-row">
-            <span class="stat-label">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
-                />
-              </svg>
-              已用空间
-            </span>
-            <span class="stat-value">{{ formatSize(data?.usedSize || 0) }}</span>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-              平均每张
-            </span>
-            <span class="stat-value">{{ getAvgSize() }}</span>
+          <div class="sa-gauge__meta">
+            <span class="sa-gauge__used">{{ data?.usedCount || 0 }}</span>
+            <template v-if="data.maxCount != null">
+              <span class="sa-gauge__sep">/</span>
+              <span class="sa-gauge__max">{{ data.maxCount }}</span>
+            </template>
           </div>
         </div>
       </div>
+
+      <dl class="sa-detail-list">
+        <div class="sa-detail-row">
+          <dt class="sa-detail-label">
+            <ImageIcon :size="15" aria-hidden="true" />
+            <span>图片总数</span>
+          </dt>
+          <dd class="sa-detail-val">{{ data?.usedCount || 0 }} 张</dd>
+        </div>
+        <div class="sa-detail-row">
+          <dt class="sa-detail-label">
+            <HardDrive :size="15" aria-hidden="true" />
+            <span>已用容量</span>
+          </dt>
+          <dd class="sa-detail-val">{{ formatSize(data?.usedSize || 0) }}</dd>
+        </div>
+        <div class="sa-detail-row">
+          <dt class="sa-detail-label">
+            <Gauge :size="15" aria-hidden="true" />
+            <span>单张均重</span>
+          </dt>
+          <dd class="sa-detail-val">{{ avgSize }}</dd>
+        </div>
+      </dl>
     </div>
-  </div>
+    <p v-else class="sa-usage-status" role="status">
+      {{ loading ? '正在加载空间用量…' : '空间用量暂时无法加载，请刷新数据。' }}
+    </p>
+  </article>
 </template>
 
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue'
-import { message } from 'ant-design-vue'
-import { getSpaceUsageAnalyzeUsingPost } from '@/api/spaceAnalyzeController.ts'
+import { computed } from 'vue'
+import { Gauge, HardDrive, Image as ImageIcon } from 'lucide-vue-next'
 import { formatSize } from '@/utils'
-import { toId } from '@/utils'
 
-interface Props {
-  queryAll?: boolean
-  queryPublic?: boolean
-  spaceId?: number | string
-}
+const props = defineProps<{ data?: API.SpaceUsageAnalyzeResponse; loading: boolean }>()
 
-const props = withDefaults(defineProps<Props>(), {
-  queryAll: false,
-  queryPublic: false,
+const CIRCUMFERENCE = 2 * Math.PI * 76
+
+const storageDashOffset = computed(() => {
+  const pct = Math.max(0, Math.min(100, props.data?.sizeUsageRatio || 0))
+  return CIRCUMFERENCE * (1 - pct / 100)
 })
 
-const emit = defineEmits(['updateCount'])
-
-const loading = ref(false)
-const data = ref<API.SpaceUsageAnalyzeResponse>({})
-
-const fetchData = async () => {
-  loading.value = true
-  try {
-    const res = await getSpaceUsageAnalyzeUsingPost({
-      queryAll: props.queryAll,
-      queryPublic: props.queryPublic,
-      spaceId: toId(props.spaceId),
-    })
-    if (res.data.code === 0 && res.data.data) {
-      data.value = res.data.data
-    } else {
-      message.error('获取数据失败')
-    }
-  } catch (error) {
-    message.error('获取数据失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-watchEffect(() => {
-  fetchData()
+const countDashOffset = computed(() => {
+  const pct = Math.max(0, Math.min(100, props.data?.countUsageRatio || 0))
+  return CIRCUMFERENCE * (1 - pct / 100)
 })
 
-const getStoragePercent = () => {
-  return Math.min(100, (data.value?.sizeUsageRatio || 0) * 2.7)
-}
-
-const getCountPercent = () => {
-  return Math.min(100, (data.value?.countUsageRatio || 0) * 2.7)
-}
-
-const getAvgSize = () => {
-  if (!data.value?.usedSize || !data.value?.usedCount) return '0 KB'
-  const avg = data.value.usedSize / data.value.usedCount
-  return formatSize(avg)
-}
+const avgSize = computed(() => {
+  if (!props.data?.usedSize || !props.data?.usedCount) return '0 KB'
+  return formatSize(props.data.usedSize / props.data.usedCount)
+})
 </script>
 
 <style scoped lang="less">
-.space-usage-analyze {
+.sa-card {
   height: 100%;
+  padding: var(--vs-space-24);
+  border-radius: var(--vs-radius-xl);
 }
 
-.analyze-card {
-  height: 100%;
-  padding: 24px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: 20px;
-  transition: all 0.3s ease;
-  box-shadow: var(--shadow-card);
-
-  &:hover {
-    transform: translateY(-4px);
-    border-color: var(--color-primary-light);
-    box-shadow: var(--shadow-card-hover);
-  }
-}
-
-.card-header {
+.sa-card__head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: var(--vs-space-12);
+  margin-bottom: var(--vs-space-20);
 }
 
-.header-icon {
-  width: 44px;
-  height: 44px;
-  display: flex;
+.sa-card__icon {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(168, 85, 247, 0.15);
-  border-radius: 12px;
-  color: var(--color-primary);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-accent-soft);
+  color: var(--vs-accent);
 }
 
-.card-title {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
+.sa-card__title {
   margin: 0;
+  font-size: var(--vs-text-section-title);
+  line-height: var(--vs-leading-section-title);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
-.card-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.sa-usage-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  gap: var(--vs-space-24);
+  align-items: center;
 }
 
-.gauge-container {
+.sa-usage-status {
+  color: var(--vs-ink-muted);
+}
+
+.sa-gauges {
   display: flex;
   justify-content: space-around;
-  gap: 32px;
+  align-items: center;
+  gap: var(--vs-space-24);
+  flex-wrap: wrap;
 }
 
-.gauge-item {
+.sa-gauge {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: var(--vs-space-12);
 }
 
-.gauge-ring {
+.sa-gauge__ring {
   position: relative;
-  width: 140px;
-  height: 140px;
+  width: 144px;
+  height: 144px;
+}
 
-  .gauge-svg {
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-  }
+.sa-gauge__svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
 
-  .gauge-bg {
-    fill: none;
-    stroke: var(--bg-tertiary);
-    stroke-width: 12;
-  }
+.sa-gauge__track {
+  fill: none;
+  stroke: var(--vs-raised);
+  stroke-width: 11;
+}
 
-  .gauge-progress {
-    fill: none;
-    stroke: url(#storageGradZiyan);
-    stroke-width: 12;
-    stroke-linecap: round;
-    transition: stroke-dasharray 1s ease;
-    filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.4));
-  }
+.sa-gauge__arc {
+  fill: none;
+  stroke: var(--vs-accent);
+  stroke-width: 11;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s var(--vs-ease-out);
 
-  &.pink .gauge-progress {
-    stroke: url(#countGradZiyan);
-    filter: drop-shadow(0 0 8px rgba(236, 72, 153, 0.4));
+  &--info {
+    stroke: var(--vs-info);
   }
 }
 
-.gauge-center {
+.sa-gauge__center {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.gauge-value {
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1;
+.sa-gauge__pct {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
-.gauge-label {
-  font-size: 12px;
-  color: var(--text-tertiary);
+.sa-gauge__caption {
   margin-top: 4px;
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
-.gauge-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.sa-gauge__meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
-.info-used {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
+.sa-gauge__used {
+  font-size: var(--vs-text-body-large);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
-.info-sep {
-  color: var(--text-tertiary);
+.sa-gauge__sep,
+.sa-gauge__max {
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
 }
 
-.info-max {
-  font-size: 14px;
-  color: var(--text-tertiary);
-}
-
-.detail-stats {
+.sa-detail-list {
+  margin: 0;
+  padding: var(--vs-space-16);
+  border-radius: var(--vs-radius-lg);
+  background: color-mix(in oklab, var(--vs-raised) 65%, transparent);
+  border: 1px solid var(--vs-rule);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  gap: var(--vs-space-12);
 }
 
-.stat-row {
+.sa-detail-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-space-12);
 }
 
-.stat-label {
-  display: flex;
+.sa-detail-label {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  color: var(--text-secondary);
+  margin: 0;
+  font-size: var(--vs-text-body);
+  color: var(--vs-ink-muted);
 
   svg {
-    opacity: 0.7;
-    color: var(--color-primary);
+    color: var(--vs-accent);
   }
 }
 
-.stat-value {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
+.sa-detail-val {
+  margin: 0;
+  font-family: var(--vs-font-mono);
+  font-size: var(--vs-text-code);
+  font-weight: var(--vs-weight-medium);
+  color: var(--vs-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 820px) {
+  .sa-usage-body {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

@@ -1,78 +1,54 @@
 <template>
-  <AuthShell
-    eyebrow="Create Account"
-    title="创建你的空间"
-    description="一个账号，收藏、整理，并与视觉灵感对话。"
-    quote-first="让每一件作品"
-    quote-second="都有归处"
-  >
-    <a-form
-      :model="formState"
-      name="register"
-      autocomplete="on"
-      class="auth-form"
-      @finish="handleSubmit"
-    >
-      <a-form-item name="userAccount" :rules="[{ required: true, message: '请输入账号' }]">
-        <AuthTextField
-          id="register-account"
-          v-model="formState.userAccount"
-          label="账号"
-          placeholder="设置你的账号"
-          autocomplete="username"
-        />
-      </a-form-item>
+  <AuthShell active="register">
+    <form class="auth-form" novalidate @submit.prevent="handleSubmit">
+      <AuthTextField
+        id="register-account"
+        v-model="formState.userAccount"
+        label="账号"
+        placeholder="设置你的账号"
+        autocomplete="username"
+        :icon="User"
+        :error="errors.userAccount"
+        :disabled="submitting"
+        @input="clearError('userAccount')"
+      />
 
-      <a-form-item
-        name="userPassword"
-        :rules="[
-          { required: true, message: '请输入密码' },
-          { min: 8, message: '密码不能小于8位' },
-        ]"
-      >
-        <AuthTextField
-          id="register-password"
-          v-model="formState.userPassword"
-          label="密码"
-          type="password"
-          placeholder="至少 8 位"
-          autocomplete="new-password"
-        />
-      </a-form-item>
+      <AuthTextField
+        id="register-password"
+        v-model="formState.userPassword"
+        label="密码"
+        type="password"
+        placeholder="至少 8 位"
+        autocomplete="new-password"
+        :icon="Lock"
+        :error="errors.userPassword"
+        :disabled="submitting"
+        @input="clearError('userPassword')"
+      />
 
-      <a-form-item
-        name="checkPassword"
-        :rules="[
-          { required: true, message: '请输入确认密码' },
-          { min: 8, message: '确认密码不能小于8位' },
-          { validator: validateConfirmPassword, trigger: 'change' },
-        ]"
-      >
-        <AuthTextField
-          id="register-confirm"
-          v-model="formState.checkPassword"
-          label="确认密码"
-          type="password"
-          placeholder="再输入一次"
-          autocomplete="new-password"
-        />
-      </a-form-item>
+      <AuthTextField
+        id="register-confirm"
+        v-model="formState.checkPassword"
+        label="确认密码"
+        type="password"
+        placeholder="再输入一次"
+        autocomplete="new-password"
+        :icon="Lock"
+        :error="errors.checkPassword"
+        :disabled="submitting"
+        @input="clearError('checkPassword')"
+      />
+
+      <p v-if="formError" class="auth-form__error" role="alert">{{ formError }}</p>
 
       <AuthSubmitButton :loading="submitting" label="创建账号" loading-label="创建中" />
-    </a-form>
-
-    <template #footer>
-      <p class="auth-legal">注册即表示你同意我们的服务条款和隐私政策。</p>
-      <p class="auth-switch-line">
-        已有账号？
-        <router-link to="/user/login" class="auth-link">立即登录</router-link>
-      </p>
-    </template>
+    </form>
   </AuthShell>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { Lock, User } from 'lucide-vue-next'
 import { userRegisterUsingPost } from '@/api/userController.ts'
 import { message } from 'ant-design-vue'
 import router from '@/router'
@@ -80,41 +56,93 @@ import AuthShell from '@/components/auth/AuthShell.vue'
 import AuthTextField from '@/components/auth/AuthTextField.vue'
 import AuthSubmitButton from '@/components/auth/AuthSubmitButton.vue'
 
-const formState = reactive<API.UserRegisterRequest>({
+// 请求契约里的字段是可选的；表单状态按必填持有，提交时再交给接口类型
+const formState = reactive<{ userAccount: string; userPassword: string; checkPassword: string }>({
   userAccount: '',
   userPassword: '',
   checkPassword: '',
 })
 
+type FieldName = 'userAccount' | 'userPassword' | 'checkPassword'
+const errors = reactive<Partial<Record<FieldName, string>>>({})
+const formError = ref('')
 const submitting = ref(false)
 
-/** 确认密码随输入实时校验，不必等到提交才提示 */
-const validateConfirmPassword = async (_rule: unknown, value: string) => {
-  if (value && value !== formState.userPassword) {
-    throw new Error('两次输入的密码不一致')
-  }
+const FIELD_IDS: Record<FieldName, string> = {
+  userAccount: 'register-account',
+  userPassword: 'register-password',
+  checkPassword: 'register-confirm',
 }
 
-const handleSubmit = async (values: any) => {
-  if (submitting.value) return
-  if (values.userPassword !== values.checkPassword) {
-    message.error('两次输入的密码不一致')
-    return
+const clearError = (field: FieldName) => {
+  if (errors[field]) errors[field] = undefined
+  if (formError.value) formError.value = ''
+}
+
+/** 校验规则与后端一致：账号至少 4 位、密码至少 8 位、两次密码相同；失败时把焦点交给第一个出错的字段 */
+const validate = () => {
+  const account = formState.userAccount.trim()
+  errors.userAccount = !account ? '请输入账号' : account.length < 4 ? '账号至少 4 位' : undefined
+  errors.userPassword = !formState.userPassword
+    ? '请输入密码'
+    : formState.userPassword.length < 8
+      ? '密码不能小于 8 位'
+      : undefined
+  errors.checkPassword = !formState.checkPassword
+    ? '请再次输入密码'
+    : formState.checkPassword !== formState.userPassword
+      ? '两次输入的密码不一致'
+      : undefined
+
+  const firstInvalid = (Object.keys(FIELD_IDS) as FieldName[]).find((field) => errors[field])
+  if (firstInvalid) {
+    document.getElementById(FIELD_IDS[firstInvalid])?.focus()
+    return false
   }
+  return true
+}
+
+const handleSubmit = async () => {
+  if (submitting.value) return
+  formError.value = ''
+  if (!validate()) return
+
   submitting.value = true
   try {
-    const res = await userRegisterUsingPost(values)
+    const res = await userRegisterUsingPost({
+      userAccount: formState.userAccount.trim(),
+      userPassword: formState.userPassword,
+      checkPassword: formState.checkPassword,
+    })
     if (res.data.code === 0 && res.data.data) {
       message.success('注册成功，请登录')
-      await router.push({
-        path: '/user/login',
-        replace: true,
-      })
+      await router.push({ path: '/user/login', replace: true })
     } else {
-      message.error('注册失败：' + res.data.message)
+      formError.value = res.data.message || '注册失败，请换一个账号再试'
     }
+  } catch {
+    formError.value = '注册失败，请稍后重试'
   } finally {
     submitting.value = false
   }
 }
 </script>
+
+<style scoped>
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-space-16);
+}
+
+.auth-form__error {
+  margin: 0;
+  padding: var(--vs-space-12);
+  border: 1px solid color-mix(in srgb, var(--vs-danger) 40%, transparent);
+  border-radius: var(--vs-radius-md);
+  background: color-mix(in srgb, var(--vs-danger) 10%, transparent);
+  color: var(--vs-danger);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+}
+</style>

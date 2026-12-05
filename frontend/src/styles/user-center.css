@@ -1,0 +1,345 @@
+/*
+ * 用户中心（VDS-39）各分区共用的控件词汇。
+ * 作用域限定在 .uc-page 内；颜色、字号、圆角、动效全部走 --vs-* 令牌，两种主题下边界一致。
+ * 与 SpaceDetailPage 的 .space-btn / .space-search 保持同一套尺寸。
+ */
+
+/* ========== 按钮 ========== */
+.uc-page .uc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vs-space-8);
+  min-block-size: var(--vs-control-height-button);
+  padding: 0 var(--vs-space-20);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  color: var(--vs-ink);
+  box-shadow: var(--vs-chip-shadow);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  font-weight: var(--vs-weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
+}
+
+.uc-page .uc-btn:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--vs-accent) 34%, transparent);
+  background: var(--vs-chip-bg-hover);
+}
+
+.uc-page .uc-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.uc-page .uc-btn--accent {
+  border-color: transparent;
+  background: var(--vs-cta-bg);
+  color: var(--vs-ink-on-accent);
+  box-shadow: var(--vs-cta-shadow);
+}
+
+.uc-page .uc-btn--accent:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--vs-cta-bg-hover);
+}
+
+.uc-page .uc-btn--accent:active:not(:disabled) {
+  background: var(--vs-accent-pressed);
+}
+
+.uc-page .uc-btn--quiet {
+  min-block-size: auto;
+  padding: 2px 4px;
+  border-color: transparent;
+  border-radius: var(--vs-radius-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--vs-accent);
+  font-weight: var(--vs-weight-medium);
+}
+
+.uc-page .uc-btn--quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--vs-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.uc-page .uc-btn--danger {
+  border-color: color-mix(in oklab, var(--vs-danger) 42%, transparent);
+  background: color-mix(in oklab, var(--vs-danger) 6%, var(--vs-chip-bg));
+  color: var(--vs-danger);
+}
+
+.uc-page .uc-btn--danger:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--vs-danger) 64%, transparent);
+  background: color-mix(in oklab, var(--vs-danger) 12%, var(--vs-chip-bg));
+}
+
+.uc-page .uc-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ========== 表单 ========== */
+.uc-page .uc-form-row {
+  margin-bottom: var(--vs-space-20);
+}
+
+.uc-page .uc-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--vs-space-12);
+  margin-bottom: var(--vs-space-8);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-medium);
+}
+
+.uc-page .uc-label__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.uc-page .uc-field {
+  display: block;
+  width: 100%;
+  height: var(--vs-control-height-input);
+  padding: 0 var(--vs-space-16);
+  border: 1px solid var(--vs-input-border);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-input-bg);
+  color: var(--vs-ink);
+  box-shadow: var(--vs-input-shadow);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  outline: none;
+  transition:
+    border-color var(--vs-duration-focus) var(--vs-ease-out),
+    background-color var(--vs-duration-focus) var(--vs-ease-out),
+    box-shadow var(--vs-duration-focus) var(--vs-ease-out);
+}
+
+.uc-page textarea.uc-field {
+  height: auto;
+  min-height: 112px;
+  padding: var(--vs-space-12) var(--vs-space-16);
+  resize: vertical;
+}
+
+.uc-page .uc-field::placeholder {
+  color: var(--vs-ink-placeholder);
+}
+
+.uc-page .uc-field:focus {
+  border-color: color-mix(in oklab, var(--vs-accent) 60%, transparent);
+  background: var(--vs-surface);
+  box-shadow:
+    var(--vs-input-shadow),
+    0 0 0 3px var(--vs-focus-halo);
+}
+
+.uc-page .uc-field:disabled {
+  background-color: var(--vs-raised);
+  color: var(--vs-ink-muted);
+  cursor: not-allowed;
+}
+
+.uc-page .uc-hint {
+  margin: var(--vs-space-8) 0 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  text-wrap: pretty;
+}
+
+.uc-page .uc-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vs-space-12);
+}
+
+/* ========== 小标题 / 标签 / 状态 ========== */
+.uc-page .uc-subhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--vs-space-16);
+  margin: 0 0 var(--vs-space-16);
+  padding-bottom: var(--vs-space-8);
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-rule) 65%, transparent);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.uc-page .uc-subhead__note {
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-regular);
+}
+
+.uc-page .uc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 var(--vs-space-12);
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+}
+
+.uc-page .uc-status {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-8);
+  margin: var(--vs-space-12) 0 0;
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+}
+
+.uc-page .uc-status--ok {
+  color: var(--vs-success);
+}
+
+.uc-page .uc-status--error {
+  color: var(--vs-danger);
+}
+
+/* ========== 开关（role="switch"） ========== */
+.uc-page .uc-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vs-space-8);
+  min-height: var(--vs-touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vs-ink-muted);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  cursor: pointer;
+}
+
+.uc-page .uc-switch__track {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border: 1px solid var(--vs-input-border);
+  border-radius: var(--vs-radius-pill);
+  background-color: var(--vs-raised);
+  transition:
+    background-color var(--vs-duration-state) var(--vs-ease-out),
+    border-color var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.uc-page .uc-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: var(--vs-ink-muted);
+  transition:
+    transform var(--vs-duration-state) var(--vs-ease-out),
+    background-color var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.uc-page .uc-switch.is-on .uc-switch__track {
+  border-color: transparent;
+  background: var(--vs-cta-bg);
+}
+
+.uc-page .uc-switch.is-on .uc-switch__thumb {
+  background-color: var(--vs-ink-on-accent);
+  transform: translateX(20px);
+}
+
+.uc-page .uc-switch:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.uc-page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ========== 分区外壳（RecordSection，G2 悬浮磨砂卡） ========== */
+.uc-page .uc-record {
+  max-width: 880px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: var(--vs-radius-xl);
+}
+
+.uc-page .uc-record__title {
+  margin: 0;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-section-title);
+  line-height: var(--vs-leading-section-title);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.uc-page .uc-record__lede {
+  max-width: 60ch;
+  margin: var(--vs-space-8) 0 var(--vs-space-24);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  text-wrap: pretty;
+}
+
+@media (max-width: 767px) {
+  .uc-page .uc-record {
+    padding: var(--vs-space-20);
+    border-radius: var(--vs-radius-lg);
+  }
+
+  .uc-page .uc-btn {
+    min-block-size: var(--vs-touch-target);
+  }
+
+  .uc-page .uc-btn--quiet {
+    min-block-size: var(--vs-touch-target);
+    padding: 0 var(--vs-space-8);
+  }
+}
+
+@media (forced-colors: active) {
+  .uc-page .uc-btn,
+  .uc-page .uc-field,
+  .uc-page .uc-chip {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}

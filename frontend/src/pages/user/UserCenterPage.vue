@@ -1,1400 +1,1580 @@
 <template>
-  <div id="userCenterPage" :class="{ 'is-light': isLight }">
-    <a class="skip-link" href="#uc-body">跳到主要内容</a>
-
-    <!-- 气氛层：静态网格与两团极淡的光，不参与滚动 -->
-    <div class="uc-atmosphere" aria-hidden="true">
-      <div class="uc-grid"></div>
-      <div class="uc-wash uc-wash-a"></div>
-      <div class="uc-wash uc-wash-b"></div>
+  <div class="uc-page" :class="{ 'is-light': isLight }">
+    <!-- 顶部静态液态光学光带：向上延伸至悬浮顶栏之下，柔和折射过右侧统计与快捷卡 -->
+    <div class="uc-ribbon" aria-hidden="true">
+      <img
+        :src="ribbonAsset.src"
+        alt=""
+        :width="ribbonAsset.width"
+        :height="ribbonAsset.height"
+        decoding="async"
+      />
     </div>
 
-    <div class="uc-shell">
-      <!-- ============ 档案封面 ============ -->
-      <header class="masthead" aria-labelledby="uc-name">
-        <div class="masthead-copy">
-          <div class="masthead-meta">
-            <span class="mono">{{ archiveId }}</span>
-            <span class="meta-rule" aria-hidden="true"></span>
-            <span class="mono">{{ memberSince }}</span>
-            <span class="meta-rule" aria-hidden="true"></span>
-            <span class="mono">{{ roleLabel }}</span>
+    <div class="uc-frame">
+      <!-- ============ 个人资料头 ============ -->
+      <section class="uc-hero" aria-labelledby="uc-name">
+        <div class="uc-avatar">
+          <img
+            v-if="loginUser.userAvatar && !avatarError"
+            :src="loginUser.userAvatar"
+            :alt="`${displayName} 的头像`"
+            @error="avatarError = true"
+          />
+          <span v-else class="uc-avatar__initial" aria-hidden="true">{{ initial }}</span>
+          <button
+            type="button"
+            class="uc-avatar__edit vs-glass vs-glass-g2 vs-shadow-2 vs-focus-ring"
+            :disabled="avatarUploading"
+            :aria-label="avatarUploading ? '正在上传头像' : '更换头像'"
+            @click="triggerAvatarUpload"
+          >
+            <Loader2 v-if="avatarUploading" :size="18" class="uc-spin" aria-hidden="true" />
+            <Pencil v-else :size="18" aria-hidden="true" />
+          </button>
+          <input
+            ref="avatarInput"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            @change="handleAvatarChange"
+          />
+        </div>
+
+        <div class="uc-identity">
+          <div class="uc-name-row">
+            <h1 id="uc-name" class="uc-name">{{ displayName }}</h1>
+            <span v-if="isVip" class="uc-vip">
+              <Crown :size="14" aria-hidden="true" />
+              VIP
+            </span>
           </div>
+          <p class="uc-bio">{{ bio }}</p>
+          <ul class="uc-meta">
+            <li><Calendar :size="15" aria-hidden="true" />{{ memberSince }}</li>
+            <li><AtSign :size="15" aria-hidden="true" />{{ loginUser.userAccount || '—' }}</li>
+          </ul>
+        </div>
 
-          <h1 id="uc-name" class="masthead-name">{{ displayName }}</h1>
-
-          <p class="masthead-bio">{{ bio }}</p>
-
-          <p v-if="isVip" class="masthead-vip mono">MEMBER · VIP · 有效至 {{ vipExpireLabel }}</p>
-
-          <dl class="ledger" :aria-busy="archiveLoading">
-            <div class="ledger-item">
-              <dt class="mono">上传 / UPLOADS</dt>
+        <div class="uc-side">
+          <dl class="uc-stats" :aria-busy="statsLoading || spaceLoading">
+            <div class="uc-stat">
+              <dt>作品</dt>
               <dd>{{ statsLoading ? '—' : formatCount(stats.uploadCount) }}</dd>
             </div>
-            <div class="ledger-item">
-              <dt class="mono">收藏 / LIKES</dt>
-              <dd>{{ statsLoading ? '—' : formatCount(stats.likeCount) }}</dd>
+            <div class="uc-stat">
+              <dt>空间</dt>
+              <dd>{{ spaceLoading || spaceError ? '—' : formatCount(spaceTotal) }}</dd>
             </div>
-            <div class="ledger-item">
-              <dt class="mono">通过 / PASS RATE</dt>
+            <div class="uc-stat">
+              <dt>审核通过率</dt>
               <dd>{{ statsLoading ? '—' : formatRate(stats.reviewPassRate) }}</dd>
             </div>
           </dl>
 
-          <p v-if="archiveError" class="archive-error" role="status">
-            作品数据暂时没有加载出来。
-            <button type="button" class="uc-btn uc-btn--quiet" @click="loadArchive">重试</button>
-          </p>
-
-          <div class="masthead-actions">
-            <button type="button" class="uc-btn uc-btn--solid" @click="router.push('/add_picture')">
-              上传作品
-              <ArrowUpRight :size="16" :stroke-width="1.6" aria-hidden="true" />
-            </button>
-            <button type="button" class="uc-btn uc-btn--quiet" @click="router.push('/explore')">
-              浏览图库
-              <ArrowRight :size="15" :stroke-width="1.6" aria-hidden="true" />
-            </button>
+          <div class="uc-quick">
+            <router-link
+              to="/my_space"
+              class="uc-quick__card vs-glass vs-glass-g2 vs-shadow-2 vs-focus-ring"
+            >
+              <span class="uc-quick__icon" aria-hidden="true"><Folder :size="18" /></span>
+              <span class="uc-quick__label">我的空间</span>
+              <ArrowRight :size="16" class="uc-quick__arrow" aria-hidden="true" />
+            </router-link>
+            <router-link
+              to="/add_picture"
+              class="uc-quick__card vs-glass vs-glass-g2 vs-shadow-2 vs-focus-ring"
+            >
+              <span class="uc-quick__icon" aria-hidden="true"><Upload :size="18" /></span>
+              <span class="uc-quick__label">上传作品</span>
+              <ArrowRight :size="16" class="uc-quick__arrow" aria-hidden="true" />
+            </router-link>
           </div>
         </div>
+      </section>
 
-        <!-- 接触印样：最近六件作品 -->
-        <div class="contact-sheet" :class="{ 'is-loading': archiveLoading }">
-          <div class="sheet-head">
-            <span class="mono">最近 / RECENT PLATES</span>
-            <span class="mono">{{ recentPictures.length.toString().padStart(2, '0') }}</span>
-          </div>
-
-          <ul class="plates" aria-label="最近上传的作品">
-            <li v-for="slot in sheetSlots" :key="slot.key">
-              <button
-                v-if="slot.picture"
-                type="button"
-                class="plate"
-                :aria-label="`打开作品：${slot.picture.name || '未命名'}`"
-                @click="openPicture(slot.picture.id)"
-              >
-                <img
-                  :src="pictureImageSrc(slot.picture)"
-                  :alt="slot.picture.name || '作品缩略图'"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span class="plate-no mono" aria-hidden="true">{{ slot.no }}</span>
-                <span class="plate-caption">
-                  <span class="plate-name">{{ slot.picture.name || '未命名作品' }}</span>
-                  <span class="mono">VIEW</span>
-                </span>
-              </button>
-              <div v-else class="plate plate--empty" aria-hidden="true">
-                <span class="mono">{{ slot.no }}</span>
-              </div>
-            </li>
-          </ul>
-
-          <p v-if="!archiveLoading && recentPictures.length === 0" class="sheet-empty">
-            还没有作品。
-            <button type="button" class="uc-btn uc-btn--quiet" @click="router.push('/add_picture')">
-              上传第一张
-            </button>
-          </p>
-        </div>
-      </header>
-
-      <!-- ============ 索引 + 记录 ============ -->
-      <div id="uc-body" class="uc-body">
-        <nav
-          ref="railRef"
-          class="index-rail"
-          :class="{ 'is-faded-left': railFadedLeft, 'is-faded-right': railFadedRight }"
-          aria-label="用户中心分区"
-        >
-          <div class="rail-head mono">INDEX</div>
-          <div
-            ref="railListRef"
-            class="rail-list"
-            role="tablist"
-            :aria-orientation="railOrientation"
-            @scroll.passive="updateRailEdges"
-          >
+      <!-- ============ 分区导航 + 工具 ============ -->
+      <div class="uc-bar">
+        <div class="uc-tabs" role="tablist" aria-label="用户中心分区">
+          <template v-for="(tab, index) in tabs" :key="tab.key">
+            <span v-if="tab.key === 'profile'" class="uc-tabs__sep" aria-hidden="true"></span>
             <button
-              v-for="(item, i) in sections"
-              :id="`uc-tab-${item.key}`"
-              :key="item.key"
+              :id="`uc-tab-${tab.key}`"
               type="button"
               role="tab"
-              class="rail-item"
-              :aria-selected="activeSection === item.key"
+              class="uc-tab vs-focus-ring"
+              :class="{ 'is-active': activeTab === tab.key }"
+              :aria-selected="activeTab === tab.key"
               aria-controls="uc-panel"
-              :tabindex="activeSection === item.key ? 0 : -1"
-              @click="selectSection(item.key)"
-              @keydown="onRailKey($event, i)"
+              :tabindex="activeTab === tab.key ? 0 : -1"
+              @click="selectTab(tab.key)"
+              @keydown="onTabKey($event, index)"
             >
-              <span class="rail-no mono">{{ item.no }}</span>
-              <span class="rail-label">{{ item.label }}</span>
-              <span class="rail-hint mono">{{ item.hint }}</span>
+              <span>{{ tab.label }}</span>
+              <span v-if="tab.count !== undefined" class="uc-tab__count">{{ tab.count }}</span>
             </button>
-            <span
-              class="rail-marker"
-              :style="{ transform: `translateY(${activeIndex * 56}px)` }"
-              aria-hidden="true"
-            ></span>
-          </div>
-          <p class="rail-foot mono">VS / {{ archiveId }}</p>
-        </nav>
+          </template>
+        </div>
 
-        <div
-          id="uc-panel"
-          class="record-panel"
-          role="tabpanel"
-          :aria-labelledby="`uc-tab-${activeSection}`"
-          tabindex="0"
-        >
-          <Transition name="record-swap" mode="out-in">
-            <ProfileSection v-if="activeSection === 'profile'" key="profile" />
-            <PicturesSection
-              v-else-if="activeSection === 'pictures'"
-              key="pictures"
-              :stats="stats"
-              :pictures="recentPictures"
-              :loading="archiveLoading"
-              @go-to-picture="openPicture"
-              @go-to-add="router.push('/add_picture')"
+        <div v-if="activeTab === 'pictures'" class="uc-tools">
+          <div class="uc-search vs-glass vs-glass-g1">
+            <Search :size="16" class="uc-search__icon" aria-hidden="true" />
+            <label class="sr-only" for="uc-search">搜索我的作品</label>
+            <input
+              id="uc-search"
+              v-model="keyword"
+              class="uc-search__input"
+              type="search"
+              placeholder="搜索我的作品"
+              autocomplete="off"
             />
-            <VipSection v-else-if="activeSection === 'vip'" key="vip" />
-            <PreferenceSection v-else-if="activeSection === 'preference'" key="preference" />
-            <FeedbackSection v-else key="feedback" />
-          </Transition>
+            <button
+              v-if="keyword"
+              type="button"
+              class="uc-search__clear vs-focus-ring"
+              aria-label="清除搜索"
+              @click="keyword = ''"
+            >
+              <X :size="14" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div class="uc-filter vs-glass vs-glass-g1">
+            <label class="sr-only" for="uc-category">按分类筛选</label>
+            <select id="uc-category" v-model="category" class="uc-filter__select">
+              <option value="">全部分类</option>
+              <option v-for="item in categoryOptions" :key="item" :value="item">
+                {{ item }}
+              </option>
+            </select>
+            <ChevronDown :size="15" class="uc-filter__chevron" aria-hidden="true" />
+          </div>
+
+          <div class="uc-view vs-glass vs-glass-g1" role="group" aria-label="视图切换">
+            <button
+              type="button"
+              class="uc-view__btn vs-focus-ring"
+              :class="{ 'is-active': viewMode === 'grid' }"
+              :aria-pressed="viewMode === 'grid'"
+              title="网格视图"
+              aria-label="网格视图"
+              @click="viewMode = 'grid'"
+            >
+              <LayoutGrid :size="16" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="uc-view__btn vs-focus-ring"
+              :class="{ 'is-active': viewMode === 'masonry' }"
+              :aria-pressed="viewMode === 'masonry'"
+              title="瀑布流视图"
+              aria-label="瀑布流视图"
+              @click="viewMode = 'masonry'"
+            >
+              <Rows3 :size="16" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
 
-      <footer class="uc-foot">
-        <span class="mono">VISIONSPACE · 个人档案</span>
-        <nav aria-label="档案出口">
-          <button type="button" class="uc-btn uc-btn--quiet" @click="router.push('/explore')">
-            探索图库
-          </button>
-          <button type="button" class="uc-btn uc-btn--quiet" @click="router.push('/agent')">
-            SpaceMind
-          </button>
-          <button type="button" class="uc-btn uc-btn--quiet" @click="router.push('/')">
-            返回首页
-          </button>
-        </nav>
-      </footer>
+      <!-- ============ 分区内容 ============ -->
+      <section
+        id="uc-panel"
+        class="uc-panel"
+        role="tabpanel"
+        :aria-labelledby="`uc-tab-${activeTab}`"
+        tabindex="-1"
+      >
+        <!-- 作品 -->
+        <template v-if="activeTab === 'pictures'">
+          <div v-if="hasFilters && !picturesLoading" class="uc-summary">
+            <span>显示 {{ filteredPictures.length }} / {{ pictures.length }} 件</span>
+            <span v-if="keyword.trim()" class="uc-summary__chip"
+              >名称或标签含「{{ keyword.trim() }}」</span
+            >
+            <span v-if="category" class="uc-summary__chip">分类：{{ category }}</span>
+            <button type="button" class="uc-btn uc-btn--quiet vs-focus-ring" @click="clearFilters">
+              清除筛选
+            </button>
+          </div>
+
+          <div
+            v-if="filteredPictures.length"
+            class="uc-gallery"
+            :class="viewMode === 'grid' ? 'is-grid' : 'is-masonry'"
+          >
+            <article v-for="picture in filteredPictures" :key="picture.id" class="uc-card">
+              <VsImageCard
+                :src="pictureImageSrc(picture)"
+                :alt="picture.name || '作品'"
+                :aspect-ratio="viewMode === 'grid' ? '1 / 1' : cardAspect(picture)"
+                :width="picture.picWidth"
+                :height="picture.picHeight"
+              >
+                <template #overlay>
+                  <router-link
+                    :to="`/picture/${picture.id}`"
+                    class="uc-card__link vs-focus-ring"
+                    :aria-label="`打开作品 ${picture.name || '未命名'}`"
+                  >
+                    <span class="uc-card__title">{{ picture.name || '未命名作品' }}</span>
+                  </router-link>
+                </template>
+              </VsImageCard>
+            </article>
+          </div>
+
+          <p v-else-if="picturesLoading" class="uc-loading" role="status">正在加载作品…</p>
+
+          <VsEmptyState
+            v-else-if="loadError"
+            title="作品没有加载出来"
+            description="请检查网络后重试。"
+          >
+            <template #icon><ImageOff :size="28" aria-hidden="true" /></template>
+            <template #actions>
+              <button type="button" class="uc-btn uc-btn--accent vs-focus-ring" @click="loadData">
+                重试
+              </button>
+            </template>
+          </VsEmptyState>
+
+          <VsEmptyState
+            v-else-if="hasFilters"
+            title="没有匹配的作品"
+            description="换一个关键词或分类，也可以清除筛选重新浏览。"
+          >
+            <template #icon><ImageOff :size="28" aria-hidden="true" /></template>
+            <template #actions>
+              <button type="button" class="uc-btn vs-focus-ring" @click="clearFilters">
+                清除筛选
+              </button>
+            </template>
+          </VsEmptyState>
+
+          <VsEmptyState
+            v-else
+            title="还没有上传作品"
+            description="上传第一张图片，它会出现在这里。"
+          >
+            <template #icon><ImageOff :size="28" aria-hidden="true" /></template>
+            <template #actions>
+              <router-link to="/add_picture" class="uc-btn uc-btn--accent vs-focus-ring">
+                上传作品
+              </router-link>
+            </template>
+          </VsEmptyState>
+
+          <p v-if="pictures.length >= PICTURE_LIMIT" class="uc-note">
+            这里只显示最近上传的 {{ PICTURE_LIMIT }} 件作品；更早的作品请到所属空间里查看。
+          </p>
+        </template>
+
+        <!-- 空间 -->
+        <template v-else-if="activeTab === 'spaces'">
+          <ul v-if="spaces.length" class="uc-spaces">
+            <li v-for="space in spaces" :key="space.id">
+              <router-link
+                :to="`/space/${space.id}`"
+                class="uc-space vs-glass vs-glass-g2 vs-shadow-1 vs-focus-ring"
+              >
+                <span class="uc-space__icon" aria-hidden="true">
+                  <Users v-if="space.spaceType === 1" :size="18" />
+                  <Folder v-else :size="18" />
+                </span>
+                <span class="uc-space__body">
+                  <span class="uc-space__name">{{ space.spaceName || '未命名空间' }}</span>
+                  <span class="uc-space__meta">
+                    {{ space.spaceType === 1 ? '团队空间' : '私有空间' }} ·
+                    {{ formatCount(space.totalCount) }} 件作品 ·
+                    {{ formatSize(space.totalSize || 0) }} / {{ formatSize(space.maxSize || 0) }}
+                  </span>
+                </span>
+                <ArrowRight :size="16" class="uc-space__arrow" aria-hidden="true" />
+              </router-link>
+            </li>
+          </ul>
+
+          <p v-else-if="spaceLoading" class="uc-loading" role="status">正在加载空间…</p>
+
+          <VsEmptyState
+            v-else-if="spaceError"
+            title="空间没有加载出来"
+            description="请检查网络后重试。"
+          >
+            <template #actions>
+              <button type="button" class="uc-btn uc-btn--accent vs-focus-ring" @click="loadData">
+                重试
+              </button>
+            </template>
+          </VsEmptyState>
+
+          <VsEmptyState v-else title="还没有空间" description="创建空间后，可以把作品放进去管理。">
+            <template #actions>
+              <router-link to="/add_space" class="uc-btn uc-btn--accent vs-focus-ring">
+                创建空间
+              </router-link>
+            </template>
+          </VsEmptyState>
+        </template>
+
+        <!-- 资料与设置 -->
+        <ProfileSection v-else-if="activeTab === 'profile'" />
+        <VipSection v-else-if="activeTab === 'vip'" />
+        <PreferenceSection v-else-if="activeTab === 'preference'" />
+        <FeedbackSection v-else />
+      </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import dayjs from 'dayjs'
-import { ArrowRight, ArrowUpRight } from 'lucide-vue-next'
+import { message } from 'ant-design-vue'
+import {
+  ArrowRight,
+  AtSign,
+  Calendar,
+  ChevronDown,
+  Crown,
+  Folder,
+  ImageOff,
+  LayoutGrid,
+  Loader2,
+  Pencil,
+  Rows3,
+  Search,
+  Upload,
+  Users,
+  X,
+} from 'lucide-vue-next'
 import { useLoginUserStore } from '@/stores/userLogin'
 import { useTheme } from '@/composables/useTheme'
-import { getUserPictureStatsUsingGet, getUserRecentPicturesUsingGet } from '@/api/userController'
+import { DS3_OPTICAL_RIBBON } from '@/assets/ds3/brandMedia'
+import {
+  getUserPictureStatsUsingGet,
+  getUserRecentPicturesUsingGet,
+  uploadAvatarUsingPost,
+} from '@/api/userController'
+import { listSpaceVoByPageUsingPost } from '@/api/spaceController'
+import { listMyTeamSpaceUsingPost } from '@/api/spaceUserController'
+import { formatSize } from '@/utils'
 import { pictureImageSrc } from '@/utils/pictureCard'
+import VsImageCard from '@/components/ui/VsImageCard.vue'
+import VsEmptyState from '@/components/ui/VsEmptyState.vue'
 import ProfileSection from '@/components/user-center/ProfileSection.vue'
-import PicturesSection from '@/components/user-center/PicturesSection.vue'
 import VipSection from '@/components/user-center/VipSection.vue'
 import PreferenceSection from '@/components/user-center/PreferenceSection.vue'
 import FeedbackSection from '@/components/user-center/FeedbackSection.vue'
+import '@/styles/user-center.css'
 
-type SectionKey = 'profile' | 'pictures' | 'vip' | 'preference' | 'feedback'
+type TabKey = 'pictures' | 'spaces' | 'profile' | 'vip' | 'preference' | 'feedback'
 
-const router = useRouter()
+/** 后端一次最多返回 50 件最近上传；这里不假装能翻到更早 */
+const PICTURE_LIMIT = 50
+const SPACE_LIMIT = 20
+
 const loginUserStore = useLoginUserStore()
-const loginUser = loginUserStore.loginUser
 const { currentTheme } = useTheme()
 const isLight = computed(() => currentTheme.value === 'pop')
+const ribbonAsset = computed(() =>
+  isLight.value ? DS3_OPTICAL_RIBBON.light : DS3_OPTICAL_RIBBON.dark,
+)
+// setUserLogin / fetchUserLogin 会整体替换 store 里的对象：这里必须跟着 store 走，
+// 否则保存昵称、兑换会员或换头像之后，资料头还停在旧对象上
+const loginUser = computed(() => loginUserStore.loginUser)
 
-const sections: { key: SectionKey; no: string; label: string; hint: string }[] = [
-  { key: 'profile', no: '01', label: '个人资料', hint: 'IDENTITY' },
-  { key: 'pictures', no: '02', label: '我的图片', hint: 'ARCHIVE' },
-  { key: 'vip', no: '03', label: '会员权益', hint: 'MEMBER' },
-  { key: 'preference', no: '04', label: 'AI 偏好', hint: 'MEMORY' },
-  { key: 'feedback', no: '05', label: '意见反馈', hint: 'FEEDBACK' },
-]
+const activeTab = ref<TabKey>('pictures')
 
-const activeSection = ref<SectionKey>('profile')
-const activeIndex = computed(() => sections.findIndex((item) => item.key === activeSection.value))
-const railRef = ref<HTMLElement>()
-const railListRef = ref<HTMLElement>()
-const railFadedLeft = ref(false)
-const railFadedRight = ref(false)
+const stats = ref<API.UserPictureStatsResponse>({
+  uploadCount: 0,
+  reviewPassCount: 0,
+  reviewPassRate: 0,
+})
+const pictures = ref<API.PictureVO[]>([])
+const spaces = ref<API.SpaceVO[]>([])
+const spaceTotal = ref(0)
+const statsLoading = ref(true)
+const picturesLoading = ref(true)
+const spaceLoading = ref(true)
+const loadError = ref(false)
+const spaceError = ref(false)
 
-// 横向索引条只在还有内容被裁掉的一侧显示渐隐
-const updateRailEdges = () => {
-  const el = railListRef.value
-  if (!el) return
-  railFadedLeft.value = el.scrollLeft > 2
-  railFadedRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+const keyword = ref('')
+const category = ref('')
+const viewMode = ref<'masonry' | 'grid'>('masonry')
+
+const tabs = computed(() => [
+  {
+    key: 'pictures' as TabKey,
+    label: '作品',
+    count: statsLoading.value ? undefined : formatCount(stats.value.uploadCount),
+  },
+  {
+    key: 'spaces' as TabKey,
+    label: '空间',
+    count: spaceLoading.value || spaceError.value ? undefined : formatCount(spaceTotal.value),
+  },
+  { key: 'profile' as TabKey, label: '个人资料' },
+  { key: 'vip' as TabKey, label: '会员权益' },
+  { key: 'preference' as TabKey, label: 'AI 偏好' },
+  { key: 'feedback' as TabKey, label: '意见反馈' },
+])
+
+const displayName = computed(
+  () => loginUser.value.userName || loginUser.value.userAccount || '未命名用户',
+)
+const initial = computed(() => displayName.value.slice(0, 1).toUpperCase())
+const bio = computed(() => loginUser.value.userProfile || '还没有写下简介。')
+const memberSince = computed(() =>
+  loginUser.value.createTime
+    ? `${dayjs(loginUser.value.createTime).format('YYYY 年 M 月')}加入`
+    : '加入时间未知',
+)
+const isVip = computed(
+  () =>
+    Boolean(loginUser.value.vipExpireTime) && dayjs(loginUser.value.vipExpireTime).isAfter(dayjs()),
+)
+
+const formatCount = (value?: number) => Number(value ?? 0).toLocaleString('zh-CN')
+const formatRate = (value?: number) => {
+  if (typeof value !== 'number') return '—'
+  return `${Number.isInteger(value) ? value : value.toFixed(1)}%`
+}
+const cardAspect = (picture: API.PictureVO) =>
+  picture.picWidth && picture.picHeight ? `${picture.picWidth} / ${picture.picHeight}` : '4 / 3'
+
+const categoryOptions = computed(() => {
+  const set = new Set<string>()
+  for (const picture of pictures.value) {
+    if (picture.category) set.add(picture.category)
+  }
+  return [...set].sort((a, b) => a.localeCompare(b, 'zh'))
+})
+
+const hasFilters = computed(() => keyword.value.trim() !== '' || category.value !== '')
+
+/** 检索与分类只在已加载的作品里做：后端没有「我的全部作品」检索接口 */
+const filteredPictures = computed(() => {
+  const text = keyword.value.trim().toLowerCase()
+  return pictures.value.filter((picture) => {
+    if (category.value && picture.category !== category.value) return false
+    if (!text) return true
+    const haystack =
+      `${picture.name ?? ''} ${picture.introduction ?? ''} ${(picture.tags ?? []).join(' ')}`.toLowerCase()
+    return haystack.includes(text)
+  })
+})
+
+const clearFilters = () => {
+  keyword.value = ''
+  category.value = ''
 }
 
-// ≤860px 索引条改为横向滚动的 tab 栏，方向与键盘操作要一起换
-const compactQuery = window.matchMedia('(max-width: 860px)')
-const isCompact = ref(compactQuery.matches)
-const railOrientation = computed(() => (isCompact.value ? 'horizontal' : 'vertical'))
-const onCompactChange = (event: MediaQueryListEvent) => {
-  isCompact.value = event.matches
-  nextTick(updateRailEdges)
-}
-compactQuery.addEventListener('change', onCompactChange)
-onBeforeUnmount(() => compactQuery.removeEventListener('change', onCompactChange))
-
-const sectionFromHash = (): SectionKey => {
-  const key = window.location.hash.replace('#', '') as SectionKey
-  return sections.some((item) => item.key === key) ? key : 'profile'
+// ---------- 分区导航 ----------
+const tabFromHash = (): TabKey => {
+  const key = window.location.hash.replace('#', '') as TabKey
+  return tabs.value.some((tab) => tab.key === key) ? key : 'pictures'
 }
 
-const selectSection = (key: SectionKey) => {
-  activeSection.value = key
-  if (!isCompact.value) return
-  // 横向索引条里，点选靠右的分区时把它带回可视范围中间
+/** 窄屏下标签栏横向滚动：把当前标签滚进可视范围，不动页面纵向位置 */
+const revealActiveTab = () => {
   nextTick(() => {
-    const index = sections.findIndex((item) => item.key === key)
-    const buttons = railRef.value?.querySelectorAll<HTMLButtonElement>('.rail-item')
-    buttons?.[index]?.scrollIntoView({ block: 'nearest', inline: 'center' })
-    updateRailEdges()
+    const tab = document.getElementById(`uc-tab-${activeTab.value}`)
+    const list = tab?.parentElement
+    if (!tab || !list) return
+    const left = tab.offsetLeft
+    const right = left + tab.offsetWidth
+    if (left < list.scrollLeft) {
+      list.scrollLeft = left
+    } else if (right > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = right - list.clientWidth
+    }
   })
 }
 
-const onRailKey = (event: KeyboardEvent, index: number) => {
-  const nextKeys = ['ArrowDown', 'ArrowRight']
-  const prevKeys = ['ArrowUp', 'ArrowLeft']
-  if (![...nextKeys, ...prevKeys, 'Home', 'End'].includes(event.key)) return
+const selectTab = (key: TabKey) => {
+  activeTab.value = key
+  revealActiveTab()
+}
+
+const onTabKey = (event: KeyboardEvent, index: number) => {
+  if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
+  const list = tabs.value
   let next = index
-  if (nextKeys.includes(event.key)) next = (index + 1) % sections.length
-  if (prevKeys.includes(event.key)) next = (index - 1 + sections.length) % sections.length
+  if (event.key === 'ArrowRight') next = (index + 1) % list.length
+  if (event.key === 'ArrowLeft') next = (index - 1 + list.length) % list.length
   if (event.key === 'Home') next = 0
-  if (event.key === 'End') next = sections.length - 1
-  selectSection(sections[next].key)
-  nextTick(() => {
-    const buttons = railRef.value?.querySelectorAll<HTMLButtonElement>('.rail-item')
-    buttons?.[next]?.focus()
-  })
+  if (event.key === 'End') next = list.length - 1
+  selectTab(list[next].key)
+  nextTick(() => document.getElementById(`uc-tab-${list[next].key}`)?.focus())
 }
 
-watch(activeSection, (key) => {
+// 统计和空间数到账后标签会变宽，窄屏下要重新把当前标签滚进可视范围
+watch(tabs, () => revealActiveTab())
+
+watch(activeTab, (key) => {
   if (window.location.hash !== `#${key}`) {
     window.history.replaceState(null, '', `#${key}`)
   }
 })
 
-const displayName = computed(() => loginUser.userName || loginUser.userAccount || '未命名用户')
-const bio = computed(() => loginUser.userProfile || '还没有写下简介。')
-const roleLabel = computed(() => {
-  const role = loginUser.userRole
-  if (role === 'admin') return '平台管理员'
-  if (role === 'moderator') return '内容处置员'
-  return '个人创作者'
-})
+// ---------- 头像 ----------
+const avatarInput = ref<HTMLInputElement>()
+const avatarUploading = ref(false)
+const avatarError = ref(false)
 
-const archiveId = computed(() => {
-  const year = loginUser.createTime
-    ? dayjs(loginUser.createTime).format('YYYY')
-    : dayjs().format('YYYY')
-  const id = loginUser.id ? String(loginUser.id).padStart(4, '0') : '0000'
-  return `VS-${year}-${id}`
-})
-
-const memberSince = computed(() => {
-  if (!loginUser.createTime) return 'SINCE —'
-  return `SINCE ${dayjs(loginUser.createTime).format('YYYY.MM')}`
-})
-
-const isVip = computed(
-  () => Boolean(loginUser.vipExpireTime) && dayjs(loginUser.vipExpireTime).isAfter(dayjs()),
-)
-const vipExpireLabel = computed(() =>
-  loginUser.vipExpireTime ? dayjs(loginUser.vipExpireTime).format('YYYY.MM.DD') : '—',
-)
-
-const stats = ref<API.UserPictureStatsResponse>({
-  uploadCount: 0,
-  likeCount: 0,
-  reviewPassRate: 0,
-})
-const recentPictures = ref<API.PictureVO[]>([])
-const archiveLoading = ref(true)
-const statsLoading = ref(true)
-const archiveError = ref(false)
-
-const formatCount = (value?: number) =>
-  typeof value === 'number' ? value.toLocaleString('zh-CN') : '0'
-const formatRate = (value?: number) => (typeof value === 'number' ? `${value}%` : '—')
-
-const sheetSlots = computed(() =>
-  Array.from({ length: 6 }, (_, i) => ({
-    key: recentPictures.value[i]?.id ?? `empty-${i}`,
-    no: String(i + 1).padStart(2, '0'),
-    picture: recentPictures.value[i],
-  })),
-)
-
-const openPicture = (id?: number) => {
-  if (id) router.push(`/picture/${id}`)
+const triggerAvatarUpload = () => {
+  avatarInput.value?.click()
 }
 
-const loadArchive = async () => {
-  archiveLoading.value = true
-  statsLoading.value = true
-  archiveError.value = false
-  const [statsResult, picturesResult] = await Promise.allSettled([
-    getUserPictureStatsUsingGet(),
-    getUserRecentPicturesUsingGet({ count: 6 }),
+const uploadAvatar = async (file: File) => {
+  if (!file.type.startsWith('image/')) {
+    message.error('请选择图片文件')
+    return
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    message.error('文件大小不能超过 2MB')
+    return
+  }
+  avatarUploading.value = true
+  try {
+    const res = await uploadAvatarUsingPost(file)
+    if (res.data.code === 0) {
+      await loginUserStore.fetchUserLogin()
+      avatarError.value = false
+      message.success('头像更换成功')
+    } else {
+      message.error(res.data.message || '头像上传失败')
+    }
+  } catch {
+    message.error('头像上传失败')
+  } finally {
+    avatarUploading.value = false
+    if (avatarInput.value) avatarInput.value.value = ''
+  }
+}
+
+const handleAvatarChange = async (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (file) await uploadAvatar(file)
+}
+
+// ---------- 数据 ----------
+const loadUserSpaces = async () => {
+  const { id: userId, userRole } = loginUser.value
+  if (!userId) throw new Error('无法确认当前用户')
+  const isAdmin = userRole === 'admin'
+  // 普通用户的分页已限定可访问范围，管理员需要显式查询本人创建及加入的空间。
+  const [listed, memberships] = await Promise.all([
+    listSpaceVoByPageUsingPost({
+      current: 1,
+      pageSize: SPACE_LIMIT,
+      userId: isAdmin ? userId : undefined,
+    }),
+    isAdmin ? listMyTeamSpaceUsingPost() : undefined,
   ])
+  const page = listed.data.data
+  if (listed.data.code !== 0 || !page) throw new Error('获取空间列表失败')
+  const records = page.records ?? []
+  const total = Number(page.total ?? records.length)
+  if (!memberships) return { records, total }
+  if (memberships.data.code !== 0) throw new Error('获取团队空间失败')
+
+  const spacesById = new Map(records.map((space) => [String(space.id), space]))
+  for (const { space } of memberships.data.data ?? []) {
+    if (space?.id == null || String(space.userId) === String(userId)) continue
+    spacesById.set(String(space.id), space)
+  }
+  return {
+    records: [...spacesById.values()].slice(0, SPACE_LIMIT),
+    total: total + spacesById.size - records.length,
+  }
+}
+
+const loadData = async () => {
+  statsLoading.value = true
+  picturesLoading.value = true
+  spaceLoading.value = true
+  loadError.value = false
+  spaceError.value = false
+
+  const [statsResult, picturesResult, spacesResult] = await Promise.allSettled([
+    getUserPictureStatsUsingGet(),
+    getUserRecentPicturesUsingGet({ count: PICTURE_LIMIT }),
+    loadUserSpaces(),
+  ])
+
   if (statsResult.status === 'fulfilled' && statsResult.value.data.code === 0) {
     stats.value = statsResult.value.data.data ?? stats.value
-    statsLoading.value = false
   } else {
-    archiveError.value = true
+    loadError.value = true
   }
-  if (picturesResult.status === 'fulfilled' && picturesResult.value.data.code === 0) {
-    recentPictures.value = picturesResult.value.data.data ?? []
-  } else {
-    archiveError.value = true
-  }
-  archiveLoading.value = false
   statsLoading.value = false
+
+  if (picturesResult.status === 'fulfilled' && picturesResult.value.data.code === 0) {
+    pictures.value = picturesResult.value.data.data ?? []
+  } else {
+    loadError.value = true
+  }
+  picturesLoading.value = false
+
+  if (spacesResult.status === 'fulfilled') {
+    spaces.value = spacesResult.value.records
+    spaceTotal.value = spacesResult.value.total
+  } else {
+    spaces.value = []
+    spaceError.value = true
+  }
+  spaceLoading.value = false
 }
 
 onMounted(() => {
-  activeSection.value = sectionFromHash()
-  loadArchive()
-  nextTick(updateRailEdges)
-  document.fonts?.ready.then(updateRailEdges)
-  window.addEventListener('resize', updateRailEdges)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateRailEdges)
+  activeTab.value = tabFromHash()
+  revealActiveTab()
+  loadData()
 })
 </script>
 
 <style scoped>
-#userCenterPage {
-  /* 页面自有调色：深空暗色的档案纸 */
-  --uc-bg: #05060c;
-  --uc-bg-raised: #0a0c15;
-  --uc-ink: #f4f1ea;
-  --uc-ink-2: rgba(244, 241, 234, 0.74);
-  --uc-ink-3: rgba(244, 241, 234, 0.52);
-  --uc-line: rgba(244, 241, 234, 0.12);
-  --uc-line-strong: rgba(244, 241, 234, 0.24);
-  --uc-accent: #b7a2ff;
-  --uc-accent-deep: #6f4bd8;
-  --uc-positive: #86e3c8;
-  --uc-danger: #ff8fa3;
-  /* DS3 不再加载衬线字体：旧编辑式衬线栈暂指向无衬线，待页面迁移时整体收口。 */
-  --uc-serif: var(--vs-font-sans);
-  --uc-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --uc-mono: 'JetBrains Mono', 'SFMono-Regular', 'Consolas', monospace;
-  --uc-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
+.uc-page {
   position: relative;
-  min-height: 100vh;
-  background: var(--uc-bg);
-  color: var(--uc-ink);
-  font-family: var(--uc-sans);
-  font-weight: 400;
-  overflow-x: clip;
+  /* 外层 .content-wrapper 是列向 flex：显式满宽并向上延伸到悬浮顶栏之下，让光带自然折射 */
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  margin-top: calc(var(--shell-header-offset, 72px) * -1);
+  padding-top: var(--shell-header-offset, 72px);
+  background: var(--vs-canvas);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
   isolation: isolate;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
-#userCenterPage ::selection {
-  background: rgba(183, 162, 255, 0.3);
-  color: #fff;
-}
-
-.mono {
-  font-family: var(--uc-mono);
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--uc-ink-3);
-}
-
-.skip-link {
+.uc-ribbon {
   position: absolute;
-  top: -60px;
-  left: 24px;
-  z-index: 40;
-  padding: 10px 16px;
-  background: var(--uc-ink);
-  color: var(--uc-bg);
-  font-size: 13px;
-  text-decoration: none;
-  transition: top var(--transition-fast);
-}
-
-.skip-link:focus {
-  top: 12px;
-}
-
-/* ============ 气氛层 ============ */
-.uc-atmosphere {
-  position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: 0;
-  pointer-events: none;
+  height: 380px;
   overflow: hidden;
-  background: radial-gradient(120% 80% at 50% -10%, #0b0d1c 0%, var(--uc-bg) 58%, #03040a 100%);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.45) 72%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.45) 72%,
+    transparent 100%
+  );
 }
 
-.uc-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(244, 241, 234, 0.026) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(244, 241, 234, 0.026) 1px, transparent 1px);
-  background-size: 96px 96px;
-  mask-image: radial-gradient(ellipse 72% 60% at 50% 24%, #000 0%, transparent 78%);
-  -webkit-mask-image: radial-gradient(ellipse 72% 60% at 50% 24%, #000 0%, transparent 78%);
+.uc-ribbon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
 }
 
-.uc-wash {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(110px);
+.uc-page:not(.is-light) .uc-ribbon img {
+  opacity: 0.54;
 }
 
-.uc-wash-a {
-  width: 54vw;
-  height: 40vw;
-  top: -20vw;
-  right: -14vw;
-  background: radial-gradient(circle, rgba(111, 75, 216, 0.26) 0%, transparent 70%);
-}
-
-.uc-wash-b {
-  width: 36vw;
-  height: 34vw;
-  bottom: -16vw;
-  left: -12vw;
-  background: radial-gradient(circle, rgba(134, 227, 200, 0.08) 0%, transparent 70%);
-}
-
-/* ============ 外壳 ============ */
-.uc-shell {
+.uc-frame {
   position: relative;
   z-index: 1;
+  max-width: 1440px;
   width: 100%;
-  max-width: 1360px;
+  min-width: 0;
   margin: 0 auto;
-  padding: 0 clamp(20px, 5vw, 64px);
+  padding: clamp(20px, 3.2vh, 36px) clamp(16px, 2.4vw, 32px) clamp(56px, 8vh, 88px);
 }
 
-/* ============ 封面 ============ */
-.masthead {
+/* ============ 个人资料头 ============ */
+.uc-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 42%);
-  gap: clamp(32px, 6vw, 88px);
-  align-items: end;
-  padding: clamp(44px, 8vh, 96px) 0 clamp(40px, 6vh, 72px);
-  border-bottom: 1px solid var(--uc-line);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(20px, 2.4vw, 36px);
+  align-items: center;
 }
 
-.masthead-meta {
+.uc-avatar {
+  position: relative;
+  flex: none;
+  width: 156px;
+  height: 156px;
+}
+
+.uc-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--vs-edge-border);
+  border-radius: 50%;
+  box-shadow: var(--vs-shadow-s2);
+  object-fit: cover;
+}
+
+.uc-avatar__initial {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--vs-edge-border);
+  border-radius: 50%;
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-shadow-s2);
+  font-size: 52px;
+  font-weight: var(--vs-weight-semibold);
+  line-height: 1;
+}
+
+.uc-avatar__edit {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--vs-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
+}
+
+.uc-avatar__edit:hover:not(:disabled) {
+  background-color: var(--vs-chip-bg-hover);
+  color: var(--vs-accent);
+  transform: translateY(-1px);
+}
+
+.uc-avatar__edit:disabled {
+  cursor: progress;
+}
+
+.uc-spin {
+  animation: uc-spin 0.9s linear infinite;
+}
+
+@keyframes uc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.uc-identity {
+  min-width: 0;
+}
+
+.uc-name-row {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  min-height: 16px;
+  gap: var(--vs-space-12);
 }
 
-.meta-rule {
-  width: 28px;
-  height: 1px;
-  background: var(--uc-line-strong);
-}
-
-.masthead-name {
-  margin: clamp(18px, 2.4vh, 28px) 0 0;
-  font-family: var(--uc-serif);
-  font-size: clamp(52px, 8vw, 116px);
-  font-weight: 600;
-  line-height: 0.98;
-  letter-spacing: 0.01em;
-  color: var(--uc-ink);
-  text-wrap: balance;
+.uc-name {
+  margin: 0;
+  color: var(--vs-ink);
+  font-size: var(--vs-text-hero);
+  line-height: var(--vs-leading-hero);
+  font-weight: var(--vs-weight-semibold);
+  letter-spacing: -0.02em;
   word-break: break-word;
 }
 
-.masthead-bio {
-  max-width: 46ch;
-  margin: clamp(18px, 2.4vh, 26px) 0 0;
-  font-size: clamp(15px, 1.2vw, 17px);
-  line-height: 1.85;
-  color: var(--uc-ink-2);
+.uc-vip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.uc-bio {
+  max-width: 52ch;
+  margin: var(--vs-space-8) 0 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body-large);
+  line-height: var(--vs-leading-body-large);
   text-wrap: pretty;
 }
 
-.masthead-vip {
-  margin: var(--space-3) 0 0;
-  color: var(--uc-positive);
-}
-
-.ledger {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: clamp(28px, 4vh, 44px) 0 0;
+.uc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vs-space-8) var(--vs-space-20);
+  margin: var(--vs-space-12) 0 0;
   padding: 0;
-  border-top: 1px solid var(--uc-line);
-  border-bottom: 1px solid var(--uc-line);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  list-style: none;
 }
 
-.ledger-item {
-  padding: 18px 20px 20px 0;
+.uc-meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.uc-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-space-16);
   min-width: 0;
 }
 
-.ledger-item + .ledger-item {
-  padding-left: 20px;
-  border-left: 1px solid var(--uc-line);
-}
-
-.ledger dt {
+.uc-stats {
   display: flex;
-  align-items: flex-end;
-  min-height: 26px;
   margin: 0;
-  font-size: 9px;
-  line-height: 1.3;
-  letter-spacing: 0.16em;
 }
 
-.ledger dd {
-  margin: 8px 0 0;
-  font-family: var(--uc-serif);
-  font-size: clamp(26px, 3vw, 40px);
-  font-weight: 600;
-  line-height: 1;
+.uc-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-width: 108px;
+  padding: 0 var(--vs-space-24);
+}
+
+.uc-stat + .uc-stat {
+  border-left: 1px solid color-mix(in oklab, var(--vs-rule) 65%, transparent);
+}
+
+.uc-stat dt {
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+}
+
+.uc-stat dd {
+  margin: 0 0 2px;
+  color: var(--vs-ink);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: var(--vs-weight-semibold);
   font-variant-numeric: tabular-nums;
-  color: var(--uc-ink);
 }
 
-.archive-error {
-  margin: var(--space-4) 0 0;
-  font-size: 13px;
-  color: var(--uc-ink-2);
+.uc-quick {
+  display: flex;
+  gap: var(--vs-space-12);
 }
 
-.masthead-actions {
+.uc-quick__card {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  margin-top: clamp(24px, 3.4vh, 36px);
+  gap: var(--vs-space-12);
+  min-width: 184px;
+  height: 54px;
+  padding: 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-lg);
+  color: var(--vs-ink);
+  font-size: var(--vs-text-body-large);
+  line-height: var(--vs-leading-body-large);
+  font-weight: var(--vs-weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
-/* ============ 接触印样 ============ */
-.contact-sheet {
-  min-width: 0;
+.uc-quick__card:hover {
+  border-color: color-mix(in oklab, var(--vs-accent) 32%, transparent);
+  background-color: var(--vs-chip-bg-hover);
+  transform: translateY(-1px);
 }
 
-.sheet-head {
+.uc-quick__card:active {
+  transform: translateY(0);
+}
+
+.uc-quick__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+}
+
+.uc-quick__label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.uc-quick__arrow {
+  flex: none;
+  color: var(--vs-ink-muted);
+  transition: transform var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.uc-quick__card:hover .uc-quick__arrow {
+  color: var(--vs-accent);
+  transform: translateX(2px);
+}
+
+/* ============ 分区导航 + 工具 ============ */
+.uc-bar {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--uc-line);
+  flex-wrap: wrap;
+  gap: var(--vs-space-12) var(--vs-space-24);
+  margin-top: clamp(24px, 3.6vh, 36px);
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-rule) 65%, transparent);
 }
 
-.plates {
+.uc-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-4);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.uc-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.uc-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  flex: none;
+  gap: var(--vs-space-8);
+  height: 48px;
+  padding: 0 var(--vs-space-16);
+  border: 0;
+  border-radius: var(--vs-radius-sm) var(--vs-radius-sm) 0 0;
+  background: transparent;
+  color: var(--vs-ink-muted);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-body-large);
+  line-height: 48px;
+  font-weight: var(--vs-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.uc-tab::after {
+  content: '';
+  position: absolute;
+  right: var(--vs-space-16);
+  bottom: -1px;
+  left: var(--vs-space-16);
+  height: 2.5px;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-cta-bg);
+  opacity: 0;
+  transition: opacity var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.uc-tab:hover {
+  color: var(--vs-ink);
+}
+
+.uc-tab.is-active {
+  color: var(--vs-accent);
+  font-weight: var(--vs-weight-semibold);
+}
+
+.uc-tab.is-active::after {
+  opacity: 1;
+}
+
+.uc-tab__count {
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.uc-tab.is-active .uc-tab__count {
+  color: color-mix(in oklab, var(--vs-accent) 78%, var(--vs-ink-muted));
+}
+
+.uc-tabs__sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--vs-space-8);
+  background-color: color-mix(in oklab, var(--vs-rule) 75%, transparent);
+}
+
+.uc-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vs-space-8);
+  padding-bottom: var(--vs-space-8);
+}
+
+.uc-search {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-8);
+  width: 268px;
+  height: var(--vs-control-height-button);
+  padding: 0 var(--vs-space-16);
+  border-radius: var(--vs-radius-pill);
+  transition:
+    border-color var(--vs-duration-focus) var(--vs-ease-out),
+    box-shadow var(--vs-duration-focus) var(--vs-ease-out);
+}
+
+.uc-search:focus-within {
+  border-color: color-mix(in oklab, var(--vs-accent) 55%, transparent);
+  box-shadow:
+    inset 0 1px 1px var(--vs-edge-highlight),
+    var(--vs-shadow-s1),
+    0 0 0 3px var(--vs-focus-halo);
+}
+
+.uc-search__icon {
+  flex: none;
+  color: var(--vs-ink-muted);
+}
+
+.uc-search__input {
+  flex: 1;
+  min-width: 0;
+  /* 命中区盖满整个 44px 控件（含 1px 描边），不只是文字行高 */
+  align-self: center;
+  height: calc(100% + 2px);
+  border: 0;
+  background: transparent;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-control);
+  line-height: var(--vs-leading-control);
+  outline: none;
+}
+
+.uc-search__input::placeholder {
+  color: var(--vs-ink-placeholder);
+}
+
+.uc-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.uc-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
+  background: transparent;
+  color: var(--vs-ink-muted);
+  cursor: pointer;
+}
+
+.uc-search__clear:hover {
+  background-color: var(--vs-raised);
+  color: var(--vs-ink);
+}
+
+/* 触屏上把清除按钮的命中区撑到 44px，不改变按钮本身的尺寸 */
+@media (hover: none), (max-width: 767px) {
+  .uc-search__clear {
+    position: relative;
+  }
+
+  .uc-search__clear::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+}
+
+.uc-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--vs-control-height-button);
+  border-radius: var(--vs-radius-pill);
+}
+
+.uc-filter__select {
+  display: block;
+  height: 100%;
+  margin: 0;
+  padding: 0 34px 0 var(--vs-space-16);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  background-image: none;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-control);
+  line-height: calc(var(--vs-control-height-button) - 2px);
+  font-weight: var(--vs-weight-medium);
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.uc-filter__select::picker-icon {
+  display: none;
+}
+
+.uc-filter__select:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
+}
+
+.uc-filter__chevron {
+  position: absolute;
+  right: 12px;
+  color: var(--vs-ink-muted);
+  pointer-events: none;
+}
+
+.uc-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--vs-control-height-button);
+  padding: 3px;
+  border-radius: var(--vs-radius-pill);
+}
+
+.uc-view__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
+  background: transparent;
+  color: var(--vs-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.uc-view__btn:hover {
+  color: var(--vs-ink);
+}
+
+.uc-view__btn.is-active {
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
+  box-shadow: var(--vs-chip-selected-shadow);
+}
+
+/* ============ 分区内容 ============ */
+.uc-panel {
+  padding-top: var(--vs-space-24);
+  outline: none;
+}
+
+.uc-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vs-space-8) var(--vs-space-12);
+  margin-bottom: var(--vs-space-16);
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+}
+
+.uc-summary__chip {
+  padding: 4px 12px;
+  border: 1px solid var(--vs-chip-border);
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-chip-bg);
+  box-shadow: var(--vs-chip-shadow);
+  color: var(--vs-ink);
+}
+
+.uc-loading {
+  margin: 0;
+  padding: var(--vs-space-40) 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-body);
+  line-height: var(--vs-leading-body);
+  text-align: center;
+}
+
+.uc-note {
+  margin: var(--vs-space-16) 0 0;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+}
+
+.uc-gallery.is-masonry {
+  column-count: 4;
+  column-gap: 14px;
+}
+
+.uc-gallery.is-masonry .uc-card {
+  margin-bottom: 14px;
+}
+
+.uc-gallery.is-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.uc-card {
+  min-width: 0;
+  break-inside: avoid;
+}
+
+.uc-card :deep(.vs-image-card) {
+  border-radius: var(--vs-radius-lg);
+  transition: box-shadow var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.uc-card:hover :deep(.vs-image-card) {
+  box-shadow: var(--vs-shadow-s2);
+}
+
+.uc-card :deep(.vs-image-card__img) {
+  transition: transform 360ms var(--vs-ease-out);
+}
+
+.uc-card:hover :deep(.vs-image-card__img),
+.uc-card:focus-within :deep(.vs-image-card__img) {
+  transform: scale(1.025);
+}
+
+.uc-card__link {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--vs-space-12);
+  text-decoration: none;
+}
+
+.uc-card__link::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 56%;
+  background: linear-gradient(180deg, transparent 0%, rgba(8, 6, 18, 0.56) 100%);
+  opacity: 0;
+  transition: opacity var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.uc-card__title {
+  position: relative;
+  max-width: 78%;
+  overflow: hidden;
+  color: #fff;
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-state) var(--vs-ease-out);
+}
+
+.uc-card:hover .uc-card__link::before,
+.uc-card:focus-within .uc-card__link::before {
+  opacity: 1;
+}
+
+.uc-card:hover .uc-card__title,
+.uc-card:focus-within .uc-card__title {
+  opacity: 1;
+  transform: none;
+}
+
+/* 触屏没有 hover：作品名常驻 */
+@media (hover: none) {
+  .uc-card__link::before,
+  .uc-card__title {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.uc-spaces {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 14px 0 0;
+  gap: var(--vs-space-16);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.plates li {
-  min-width: 0;
-}
-
-.plates li:nth-child(even) {
-  margin-top: 18px;
-}
-
-.plate {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  padding: 0;
-  border: 1px solid var(--uc-line);
-  background: var(--uc-bg-raised);
-  cursor: pointer;
-  overflow: hidden;
-  color: var(--uc-ink);
-  text-align: left;
-}
-
-.plate img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(0.86) contrast(1.03);
+.uc-space {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-16);
+  min-height: 76px;
+  padding: var(--vs-space-16) var(--vs-space-20);
+  border-radius: var(--vs-radius-xl);
+  color: var(--vs-ink);
+  text-decoration: none;
   transition:
-    transform 0.6s var(--uc-ease),
-    filter 0.4s ease;
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
 }
 
-.plate:hover img,
-.plate:focus-visible img {
-  transform: scale(1.035);
-  filter: saturate(1) contrast(1.03);
+.uc-space:hover {
+  border-color: color-mix(in oklab, var(--vs-accent) 32%, transparent);
+  background-color: var(--vs-chip-bg-hover);
+  box-shadow: var(--vs-shadow-s2);
+  transform: translateY(-1px);
 }
 
-.plate-no {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  font-size: 9px;
-  color: rgba(255, 255, 255, 0.72);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+.uc-space__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-chip-selected-bg);
+  color: var(--vs-chip-selected-ink);
 }
 
-.plate-caption {
-  position: absolute;
-  inset: auto 0 0 0;
+.uc-space__body {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 10px 9px;
-  background: rgba(5, 6, 12, 0.86);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  transform: translateY(100%);
-  transition: transform 0.32s var(--uc-ease);
-}
-
-.plate:hover .plate-caption,
-.plate:focus-visible .plate-caption {
-  transform: translateY(0);
-}
-
-.plate-name {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.plate-caption .mono {
-  font-size: 9px;
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.plate--empty {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 10px;
-  cursor: default;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0,
-    transparent 11px,
-    rgba(244, 241, 234, 0.045) 11px,
-    rgba(244, 241, 234, 0.045) 12px
-  );
-}
-
-.plate--empty .mono {
-  font-size: 9px;
-  color: var(--uc-ink-3);
-}
-
-.contact-sheet.is-loading .plate {
-  opacity: 0.55;
-}
-
-.sheet-empty {
-  margin: var(--space-4) 0 0;
-  font-size: 13px;
-  color: var(--uc-ink-3);
-}
-
-/* ============ 索引 + 记录 ============ */
-.uc-body {
-  display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
-  gap: clamp(32px, 5vw, 76px);
-  align-items: start;
-  padding: clamp(32px, 5vh, 56px) 0 clamp(48px, 8vh, 96px);
-}
-
-.index-rail {
-  position: sticky;
-  top: calc(72px + 28px);
-  align-self: start;
-  min-width: 0;
-}
-
-.rail-head {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--uc-line);
-  font-size: 9px;
-}
-
-.rail-list {
-  position: relative;
-  border-left: 1px solid var(--uc-line);
-}
-
-.rail-item {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  width: 100%;
-  height: 56px;
-  padding: 0 12px 0 18px;
-  border: none;
-  background: transparent;
-  color: var(--uc-ink-2);
-  font-family: var(--uc-sans);
-  font-size: 14px;
-  font-weight: 400;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.rail-item:hover {
-  color: var(--uc-ink);
-  background: rgba(244, 241, 234, 0.035);
-}
-
-.rail-item[aria-selected='true'] {
-  color: var(--uc-ink);
-  font-weight: 600;
-}
-
-.rail-no {
-  font-size: 10px;
-  color: var(--uc-ink-3);
-  transition: color var(--transition-fast);
-}
-
-.rail-item[aria-selected='true'] .rail-no {
-  color: var(--uc-accent);
-}
-
-.rail-label {
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.uc-space__name {
+  overflow: hidden;
+  font-size: var(--vs-text-title);
+  line-height: var(--vs-leading-title);
+  font-weight: var(--vs-weight-semibold);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rail-hint {
-  font-size: 8px;
-  letter-spacing: 0.14em;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition:
-    opacity 0.24s var(--uc-ease),
-    transform 0.24s var(--uc-ease);
+.uc-space__meta {
+  overflow: hidden;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.rail-item[aria-selected='true'] .rail-hint,
-.rail-item:hover .rail-hint {
-  opacity: 1;
-  transform: translateX(0);
+.uc-space__arrow {
+  flex: none;
+  color: var(--vs-ink-muted);
+  transition: transform var(--vs-duration-hover) var(--vs-ease-out);
 }
 
-.rail-marker {
-  position: absolute;
-  top: 0;
-  left: -1px;
-  width: 2px;
-  height: 56px;
-  background: var(--uc-accent);
-  transition: transform 0.28s var(--uc-ease);
-  pointer-events: none;
-}
-
-.rail-foot {
-  margin: var(--space-6) 0 0;
-  font-size: 9px;
-  color: var(--uc-ink-3);
-}
-
-.record-panel {
-  min-width: 0;
-  outline: none;
-}
-
-/* 分区切换：一次向上的遮罩擦拭，不重复入场编排 */
-.record-swap-enter-active {
-  transition:
-    opacity 0.26s var(--uc-ease),
-    transform 0.26s var(--uc-ease),
-    clip-path 0.34s var(--uc-ease);
-}
-
-.record-swap-leave-active {
-  transition:
-    opacity 0.12s ease,
-    transform 0.12s ease;
-}
-
-.record-swap-enter-from {
-  opacity: 0;
-  transform: translateY(14px);
-  clip-path: inset(0 0 100% 0);
-}
-
-.record-swap-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-/* ============ 页脚 ============ */
-.uc-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-6);
-  padding: var(--space-6) 0 var(--space-12);
-  border-top: 1px solid var(--uc-line);
-}
-
-.uc-foot nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-/* ============ 亮色：同一版式，换成暖纸与墨字 ============ */
-#userCenterPage.is-light {
-  --uc-bg: #faf7ff;
-  --uc-bg-raised: #f2edff;
-  --uc-ink: #1e1b4b;
-  --uc-ink-2: rgba(30, 27, 75, 0.82);
-  --uc-ink-3: rgba(30, 27, 75, 0.68);
-  --uc-line: rgba(124, 58, 237, 0.16);
-  --uc-line-strong: rgba(124, 58, 237, 0.32);
-  --uc-accent: #7c3aed;
-  --uc-accent-deep: #6d28d9;
-  --uc-positive: #047857;
-  --uc-danger: #b91c1c;
-}
-
-#userCenterPage.is-light .uc-atmosphere {
-  background: radial-gradient(120% 80% at 50% -10%, #ffffff 0%, var(--uc-bg) 58%);
-}
-
-#userCenterPage.is-light .uc-grid {
-  background-image:
-    linear-gradient(to right, rgba(124, 58, 237, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(124, 58, 237, 0.06) 1px, transparent 1px);
-}
-
-#userCenterPage.is-light .uc-wash-a {
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, transparent 70%);
-}
-
-#userCenterPage.is-light .uc-wash-b {
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.07) 0%, transparent 70%);
-}
-
-#userCenterPage.is-light .plate img {
-  filter: saturate(0.92) contrast(1.01);
-}
-
-#userCenterPage.is-light .plate--empty {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0,
-    transparent 11px,
-    rgba(124, 58, 237, 0.07) 11px,
-    rgba(124, 58, 237, 0.07) 12px
-  );
-}
-
-#userCenterPage.is-light .plate-caption {
-  background: rgba(30, 27, 75, 0.9);
-}
-
-#userCenterPage.is-light .plate-no {
-  color: rgba(255, 255, 255, 0.86);
+.uc-space:hover .uc-space__arrow {
+  color: var(--vs-accent);
+  transform: translateX(2px);
 }
 
 /* ============ 响应式 ============ */
-@media (max-width: 1080px) {
-  .masthead {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 40%);
-    gap: clamp(24px, 4vw, 48px);
+@media (max-width: 1199px) {
+  .uc-hero {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .uc-body {
-    grid-template-columns: 188px minmax(0, 1fr);
-    gap: clamp(24px, 4vw, 44px);
+  .uc-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
   }
 
-  .rail-hint {
-    display: none;
-  }
-}
-
-@media (max-width: 860px) {
-  .masthead {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+  .uc-gallery.is-masonry {
+    column-count: 3;
   }
 
-  .contact-sheet {
-    max-width: 560px;
+  .uc-gallery.is-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .uc-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-  }
-
-  .index-rail {
-    position: sticky;
-    top: 72px;
-    z-index: 6;
-    margin: 0 calc(-1 * clamp(20px, 5vw, 64px));
-    padding: 0 clamp(20px, 5vw, 64px);
-    background: var(--uc-bg);
-  }
-
-  .rail-head,
-  .rail-foot {
-    display: none;
-  }
-
-  .rail-list {
-    display: flex;
-    gap: 0;
-    border-left: none;
-    border-bottom: 1px solid var(--uc-line);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .rail-list::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* 两侧渐隐：只在还有内容被裁掉的一侧出现，柔化被裁切的标签 */
-  .index-rail::before,
-  .index-rail::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 56px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s linear;
-  }
-
-  .index-rail::before {
-    left: 0;
-    background: linear-gradient(to left, transparent, var(--uc-bg) 50%);
-  }
-
-  .index-rail::after {
-    right: 0;
-    background: linear-gradient(to right, transparent, var(--uc-bg) 50%);
-  }
-
-  .index-rail.is-faded-left::before,
-  .index-rail.is-faded-right::after {
-    opacity: 1;
-  }
-
-  .rail-item {
-    flex: 0 0 auto;
-    width: auto;
-    height: 48px;
-    padding: 0 16px;
-    gap: 8px;
-    border-bottom: 2px solid transparent;
-  }
-
-  .rail-item[aria-selected='true'] {
-    border-bottom-color: var(--uc-accent);
-  }
-
-  .rail-hint {
-    display: none;
-  }
-
-  .rail-marker {
-    display: none;
-  }
-
-  .record-panel {
-    padding-top: var(--space-2);
-  }
-}
-
-@media (max-width: 640px) {
-  .masthead {
-    padding-top: var(--space-8);
-  }
-
-  .masthead-name {
-    font-size: clamp(44px, 13vw, 64px);
-  }
-
-  .ledger-item {
-    padding: 14px 12px 16px 0;
-  }
-
-  .ledger-item + .ledger-item {
-    padding-left: 12px;
-  }
-
-  .ledger dd {
-    font-size: clamp(22px, 6vw, 30px);
-  }
-
-  .plates {
+  .uc-spaces {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .masthead-actions {
-    gap: var(--space-4);
-    flex-wrap: wrap;
+@media (max-width: 767px) {
+  .uc-frame {
+    padding: 16px 12px clamp(56px, 10vh, 80px);
   }
 
-  .uc-foot {
+  .uc-ribbon {
+    height: 240px;
+  }
+
+  .uc-avatar {
+    width: 96px;
+    height: 96px;
+  }
+
+  .uc-avatar__initial {
+    font-size: 36px;
+  }
+
+  .uc-name {
+    font-size: var(--vs-text-hero-mobile);
+    line-height: var(--vs-leading-hero-mobile);
+  }
+
+  .uc-side {
     flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
+    align-items: stretch;
   }
 
-  .uc-foot nav {
-    flex-wrap: wrap;
-    gap: var(--space-4);
+  .uc-stats {
+    justify-content: space-between;
+  }
+
+  .uc-stat {
+    flex: 1;
+    min-width: 0;
+    padding: 0 var(--vs-space-12);
+  }
+
+  .uc-stat:first-child {
+    padding-left: 0;
+  }
+
+  .uc-quick {
+    flex-direction: column;
+  }
+
+  .uc-quick__card {
+    width: 100%;
+  }
+
+  .uc-tab {
+    height: 44px;
+    line-height: 44px;
+  }
+
+  /* 标签总宽约 584px，窄屏必然横向滚动：右侧渐隐提示还有更多标签 */
+  .uc-tabs {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+
+  .uc-tools {
+    width: 100%;
+  }
+
+  .uc-search {
+    width: 100%;
+    height: var(--vs-touch-target);
+  }
+
+  .uc-filter,
+  .uc-view {
+    height: var(--vs-touch-target);
+  }
+
+  .uc-filter__select {
+    line-height: calc(var(--vs-touch-target) - 2px);
+  }
+
+  .uc-view__btn {
+    width: var(--vs-touch-target);
+    height: var(--vs-touch-target);
+  }
+
+  .uc-gallery.is-masonry {
+    column-count: 2;
+    column-gap: var(--vs-space-12);
+  }
+
+  .uc-gallery.is-masonry .uc-card {
+    margin-bottom: var(--vs-space-12);
+  }
+
+  .uc-gallery.is-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--vs-space-12);
+  }
+
+  .uc-spaces {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #userCenterPage *,
-  #userCenterPage *::before,
-  #userCenterPage *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .uc-spin {
+    animation: none;
   }
-}
-</style>
 
-<!-- 子分区共用的控件词汇（作用域限定在用户中心内） -->
-<style lang="less">
-#userCenterPage .uc-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 42px;
-  padding: 0 18px;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  background: transparent;
-  color: var(--uc-ink);
-  font-family: var(--uc-sans);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
+  .uc-card :deep(.vs-image-card),
+  .uc-card :deep(.vs-image-card__img),
+  .uc-card__link::before,
+  .uc-card__title,
+  .uc-quick__card,
+  .uc-quick__arrow,
+  .uc-space,
+  .uc-space__arrow,
+  .uc-avatar__edit {
+    transition: none;
+  }
 
-#userCenterPage .uc-btn svg {
-  flex-shrink: 0;
-  transition: transform 0.24s var(--uc-ease);
-}
-
-#userCenterPage .uc-btn:hover svg {
-  transform: translate(1px, -1px);
-}
-
-#userCenterPage .uc-btn--solid {
-  background: var(--uc-ink);
-  border-color: var(--uc-ink);
-  color: var(--uc-bg);
-}
-
-#userCenterPage .uc-btn--solid:hover {
-  background: var(--uc-accent);
-  border-color: var(--uc-accent);
-  color: #0b0716;
-}
-
-/* 亮色主题的强调紫更浅，悬停时改用白字保证对比度 */
-#userCenterPage.is-light .uc-btn--solid:hover {
-  color: #fff;
-}
-
-#userCenterPage .uc-btn--line {
-  border-color: var(--uc-line-strong);
-  color: var(--uc-ink);
-}
-
-#userCenterPage .uc-btn--line:hover {
-  border-color: var(--uc-accent);
-  color: var(--uc-accent);
-}
-
-#userCenterPage .uc-btn--quiet {
-  min-height: 0;
-  padding: 0;
-  border: none;
-  color: var(--uc-ink-2);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  font-weight: 400;
-}
-
-#userCenterPage .uc-btn--quiet:hover {
-  color: var(--uc-ink);
-  background: transparent;
-}
-
-#userCenterPage .uc-btn--quiet svg {
-  transition: transform 0.24s var(--uc-ease);
-}
-
-#userCenterPage .uc-btn--quiet:hover svg {
-  transform: translateX(2px);
-}
-
-#userCenterPage .uc-btn--danger {
-  border-color: color-mix(in srgb, var(--uc-danger) 45%, transparent);
-  color: var(--uc-danger);
-}
-
-#userCenterPage .uc-btn--danger:hover {
-  border-color: var(--uc-danger);
-  background: color-mix(in srgb, var(--uc-danger) 8%, transparent);
-}
-
-#userCenterPage .uc-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-  transform: none;
-}
-
-#userCenterPage .uc-label {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 9px;
-  font-family: var(--uc-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--uc-ink-3);
-}
-
-#userCenterPage .uc-field {
-  display: block;
-  width: 100%;
-  min-height: 46px;
-  padding: 11px 14px;
-  border: 1px solid var(--uc-line-strong);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--uc-ink);
-  font-family: var(--uc-sans);
-  font-size: 15px;
-  line-height: 1.6;
-  caret-color: var(--uc-accent);
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-#userCenterPage textarea.uc-field {
-  min-height: 112px;
-  resize: vertical;
-}
-
-#userCenterPage .uc-field::placeholder {
-  color: var(--uc-ink-3);
-  opacity: 1;
-}
-
-#userCenterPage .uc-field:hover {
-  border-color: var(--uc-ink-3);
-}
-
-#userCenterPage .uc-field:focus {
-  outline: none;
-  border-color: var(--uc-accent);
-}
-
-#userCenterPage .uc-field:focus-visible {
-  outline: 2px solid var(--uc-accent);
-  outline-offset: 1px;
-}
-
-#userCenterPage .uc-form-row {
-  margin-bottom: var(--space-6);
-}
-
-#userCenterPage .uc-hint {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--uc-ink-3);
-  text-wrap: pretty;
-}
-
-#userCenterPage .uc-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-#userCenterPage .uc-subhead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0 0 var(--space-4);
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--uc-line);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--uc-ink);
-  letter-spacing: 0.02em;
-}
-
-#userCenterPage .uc-subhead .mono {
-  font-weight: 400;
-}
-
-#userCenterPage .uc-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--uc-line-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--uc-ink-2);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-#userCenterPage .uc-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 10px 0 0;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-#userCenterPage .uc-status--ok {
-  color: var(--uc-positive);
-}
-
-#userCenterPage .uc-status--error {
-  color: var(--uc-danger);
-}
-
-#userCenterPage :focus-visible {
-  outline: 2px solid var(--uc-accent);
-  outline-offset: 3px;
-}
-
-#userCenterPage .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-#userCenterPage .mono {
-  font-family: var(--uc-mono);
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--uc-ink-3);
-}
-
-/* Ant Design 多选标签：只保留平面纸面质感，弹层沿用全局主题 */
-#userCenterPage .uc-tags .ant-select-selector {
-  min-height: 46px;
-  padding: 6px 10px !important;
-  background: transparent !important;
-  border: 1px solid var(--uc-line-strong) !important;
-  border-radius: 2px !important;
-  box-shadow: none !important;
-}
-
-#userCenterPage .uc-tags.ant-select-focused .ant-select-selector,
-#userCenterPage .uc-tags:hover .ant-select-selector {
-  border-color: var(--uc-accent) !important;
-}
-
-#userCenterPage .uc-tags .ant-select-selection-item {
-  margin: 3px 6px 3px 0 !important;
-  padding: 1px 9px !important;
-  background: transparent !important;
-  border: 1px solid var(--uc-line-strong) !important;
-  border-radius: 999px !important;
-  color: var(--uc-ink) !important;
-  font-size: 13px !important;
-  line-height: 22px !important;
-}
-
-#userCenterPage .uc-tags .ant-select-selection-item-remove {
-  color: var(--uc-ink-3) !important;
-}
-
-#userCenterPage .uc-tags .ant-select-selection-placeholder {
-  color: var(--uc-ink-3) !important;
-  font-size: 14px !important;
-}
-
-#userCenterPage .uc-tags .ant-select-selection-search-input {
-  color: var(--uc-ink) !important;
-  caret-color: var(--uc-accent);
-}
-
-#userCenterPage .uc-tags .ant-select-arrow {
-  color: var(--uc-ink-3) !important;
-}
-
-@media (max-width: 860px) {
-  #userCenterPage .uc-btn {
-    min-height: 44px;
+  .uc-quick__card:hover,
+  .uc-space:hover,
+  .uc-avatar__edit:hover {
+    transform: none;
   }
 }
 </style>

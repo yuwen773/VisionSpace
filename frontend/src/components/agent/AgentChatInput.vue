@@ -11,7 +11,7 @@
     @dragleave.prevent="onDragLeave"
     @drop.prevent="onDrop"
   >
-    <div class="input-container">
+    <div class="input-container vs-glass vs-glass-g3 vs-shadow-2">
       <!-- Attachment preview strip -->
       <div v-if="attachments.length > 0" class="attachment-strip">
         <div
@@ -23,13 +23,18 @@
         >
           <!-- Image preview -->
           <template v-if="att.previewUrl">
-            <div class="img-preview" @click="openPreview(att.previewUrl!)">
+            <button
+              type="button"
+              class="img-preview"
+              :aria-label="'预览附件：' + att.name"
+              @click="openPreview(att.previewUrl!)"
+            >
               <img :src="att.previewUrl" :alt="att.name" />
-              <div v-if="att.status === 'uploading'" class="upload-state">
+              <span v-if="att.status === 'uploading'" class="upload-state">
                 <span class="upload-spinner" aria-hidden="true"></span>
-              </div>
-              <div v-else-if="att.status === 'error'" class="upload-state error">上传失败</div>
-              <div v-else class="img-zoom-hint">
+              </span>
+              <span v-else-if="att.status === 'error'" class="upload-state error">上传失败</span>
+              <span v-else class="img-zoom-hint" aria-hidden="true">
                 <svg
                   width="12"
                   height="12"
@@ -43,8 +48,8 @@
                   <circle cx="11" cy="11" r="8" />
                   <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-              </div>
-            </div>
+              </span>
+            </button>
             <button
               v-if="att.status === 'error'"
               class="retry-badge"
@@ -82,9 +87,32 @@
         </div>
       </div>
 
-      <!-- Input row -->
-      <div class="input-row">
-        <!-- Left toolbar -->
+      <!-- Textarea：正文在上，工具条在下（VDS-36 参考稿的输入区构图） -->
+      <div class="textarea-wrap">
+        <textarea
+          ref="textareaRef"
+          v-model="inputText"
+          :placeholder="
+            inputText.length === 0 && attachments.length === 0
+              ? '描述你的想法，或上传图片作为参考…'
+              : ''
+          "
+          :rows="1"
+          class="chat-textarea"
+          aria-label="输入消息"
+          @input="autoResize"
+          @focus="isFocused = true"
+          @blur="isFocused = false"
+          @keydown="handleKeydown"
+          @paste="handlePaste"
+        />
+        <transition name="count-fade">
+          <span v-if="inputText.length > 0" class="char-count">{{ inputText.length }}</span>
+        </transition>
+      </div>
+
+      <!-- 底部工具条：附件在左，发送在右 -->
+      <div class="input-toolbar">
         <div class="toolbar-left">
           <button
             class="toolbar-btn attach-btn"
@@ -110,37 +138,15 @@
               />
             </svg>
           </button>
-        </div>
-        <input
-          ref="fileInputRef"
-          type="file"
-          multiple
-          :accept="ATTACHMENT_ACCEPT_ATTR"
-          class="hidden-input"
-          @change="handleFileSelect"
-        />
-
-        <!-- Textarea -->
-        <div class="textarea-wrap">
-          <textarea
-            ref="textareaRef"
-            v-model="inputText"
-            :placeholder="
-              inputText.length === 0 && attachments.length === 0
-                ? 'Enter 发送，Shift+Enter 换行，Ctrl+V 粘贴图片'
-                : ''
-            "
-            :rows="1"
-            class="chat-textarea"
-            @input="autoResize"
-            @focus="isFocused = true"
-            @blur="isFocused = false"
-            @keydown="handleKeydown"
-            @paste="handlePaste"
+          <input
+            ref="fileInputRef"
+            type="file"
+            multiple
+            :accept="ATTACHMENT_ACCEPT_ATTR"
+            class="hidden-input"
+            @change="handleFileSelect"
           />
-          <transition name="count-fade">
-            <span v-if="inputText.length > 0" class="char-count">{{ inputText.length }}</span>
-          </transition>
+          <span class="toolbar-hint" aria-hidden="true">Enter 发送 · Shift+Enter 换行</span>
         </div>
 
         <!-- Send / Stop -->
@@ -300,7 +306,8 @@ const autoResize = () => {
 }
 
 const handleKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  // Safari 在输入法回车上屏时可能上报 isComposing=false，需同时判断 keyCode=229
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
     e.preventDefault()
     handleSend()
   }
@@ -498,37 +505,36 @@ onUnmounted(() => {
 <style scoped>
 /* ============ Root ============ */
 .agent-chat-input {
-  padding: 10px clamp(16px, 4vw, 24px) 8px;
   position: relative;
   z-index: 10;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 12px clamp(16px, 4vw, 24px) 8px;
 }
 
-/* ============ Input Container ============ */
+/* ============ Input Container：G3 液态玻璃对话输入区（对齐 components/01-core） ============ */
 .input-container {
-  border-radius: 16px;
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-elevated);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.25s ease,
-    transform 0.25s ease;
-  box-shadow: var(--shadow-sm);
   overflow: hidden;
+  border-radius: var(--vs-radius-xl);
+  transition:
+    border-color var(--vs-duration-state) var(--vs-ease-out),
+    box-shadow var(--vs-duration-state) var(--vs-ease-out);
 }
 
 .agent-chat-input.focused .input-container {
-  border-color: var(--color-primary);
   box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--color-primary) 14%, transparent),
-    var(--shadow-md);
+    inset 0 1px 2px var(--vs-edge-highlight),
+    var(--vs-shadow-s2),
+    0 0 0 3px var(--vs-focus-halo);
 }
 
 /* ============ Attachment Strip ============ */
 .attachment-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 12px 4px;
+  gap: var(--vs-space-8);
+  padding: var(--vs-space-12) var(--vs-space-12) 0;
 }
 
 .attachment-card {
@@ -547,50 +553,58 @@ onUnmounted(() => {
   }
 }
 
-/* -- Image preview (larger) -- */
+/* -- Image preview -- */
 .img-preview {
+  padding: 0;
+  position: relative;
   width: 64px;
   height: 64px;
-  border-radius: 10px;
   overflow: hidden;
-  border: 1.5px solid var(--color-border-subtle);
-  background: var(--color-bg-tertiary);
+  border: 1px solid var(--vs-edge-border);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-raised);
   cursor: pointer;
-  position: relative;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    border-color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .img-preview:hover {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 20%, transparent);
-  transform: scale(1.04);
+  border-color: var(--vs-accent);
+  transform: scale(1.03);
 }
 
-.img-preview:hover .img-zoom-hint {
+.img-preview:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
+}
+
+.img-preview:hover .img-zoom-hint,
+.img-preview:focus-visible .img-zoom-hint {
   opacity: 1;
 }
 
 .img-preview img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 
 .img-zoom-hint {
   position: absolute;
-  bottom: 4px;
   right: 4px;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  color: white;
+  bottom: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--vs-radius-xs);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
   opacity: 0;
+  backdrop-filter: blur(4px);
   transition: opacity 0.15s ease;
 }
 
@@ -598,24 +612,25 @@ onUnmounted(() => {
 .attachment-card:has(.file-icon) {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--vs-space-8);
   padding: 8px 10px 8px 12px;
-  border-radius: 10px;
-  background: var(--color-bg-tertiary);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--vs-edge-border);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-raised);
 }
 
 .file-icon {
-  color: var(--color-text-tertiary);
   flex-shrink: 0;
+  color: var(--vs-ink-muted);
 }
 
 .file-name {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
   max-width: 160px;
   overflow: hidden;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  font-weight: var(--vs-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -630,44 +645,44 @@ onUnmounted(() => {
   justify-content: center;
   width: 20px;
   height: 20px;
-  border: 2px solid var(--color-bg-elevated);
+  padding: 0;
+  border: 2px solid var(--vs-surface);
   border-radius: 50%;
-  background: var(--color-bg-tertiary);
-  color: var(--color-text-tertiary);
+  background: var(--vs-raised);
+  color: var(--vs-ink-muted);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  padding: 0;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .remove-badge:hover {
-  background: #ef4444;
-  border-color: #ef4444;
-  color: white;
-  transform: scale(1.1);
+  background: var(--vs-danger);
+  border-color: var(--vs-danger);
+  color: var(--vs-ink-on-accent);
 }
 
-/* File chip variant: remove badge positioned inline */
 .attachment-card:has(.file-icon) .remove-badge {
   position: static;
   width: 18px;
   height: 18px;
-  border: none;
-  border-radius: 4px;
+  border: 0;
+  border-radius: var(--vs-radius-xs);
   background: transparent;
   font-size: 14px;
 }
 
 .attachment-card:has(.file-icon) .remove-badge:hover {
-  background: color-mix(in srgb, var(--color-error) 12%, transparent);
-  color: var(--color-error);
+  background: color-mix(in srgb, var(--vs-danger) 14%, transparent);
+  color: var(--vs-danger);
 }
 
 /* ============ 上传状态 ============ */
 .attachment-card.error .img-preview {
-  border-color: var(--color-error);
+  border-color: var(--vs-danger);
 }
 
 .upload-state {
@@ -684,15 +699,15 @@ onUnmounted(() => {
 }
 
 .attachment-card.error .upload-state {
-  background: color-mix(in srgb, var(--color-error) 78%, transparent);
+  background: color-mix(in srgb, var(--vs-danger) 78%, transparent);
 }
 
 .upload-spinner {
   width: 18px;
   height: 18px;
-  border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-top-color: #fff;
+  border-radius: 50%;
   animation: upload-spin 0.8s linear infinite;
 }
 
@@ -706,16 +721,15 @@ onUnmounted(() => {
   position: absolute;
   bottom: -8px;
   left: 50%;
-  transform: translateX(-50%);
   padding: 2px 8px;
-  border: none;
-  border-radius: 8px;
-  background: var(--color-error);
-  color: #fff;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
+  background: var(--vs-danger);
+  color: var(--vs-ink-on-accent);
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-error) 35%, transparent);
+  transform: translateX(-50%);
 }
 
 .retry-badge:hover {
@@ -730,17 +744,17 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  border: 2px dashed var(--color-primary);
-  background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent);
+  border: 2px dashed var(--vs-accent);
+  border-radius: var(--vs-radius-xl);
+  background: color-mix(in srgb, var(--vs-surface) 88%, transparent);
   backdrop-filter: blur(6px);
   pointer-events: none;
 }
 
 .drag-mask-inner {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-primary);
+  color: var(--vs-accent);
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-semibold);
 }
 
 .drag-mask-enter-active,
@@ -757,81 +771,29 @@ onUnmounted(() => {
   display: none;
 }
 
-/* ============ Input Row ============ */
-.input-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 8px 6px 6px;
-}
-
-/* ============ Left Toolbar ============ */
-.toolbar-left {
-  display: flex;
-  align-items: center;
-  padding-top: 2px;
-}
-
-.toolbar-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: none;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--color-text-tertiary);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.toolbar-btn:hover {
-  background: var(--color-bg-hover, var(--color-bg-tertiary));
-  color: var(--color-text-secondary);
-}
-
-.toolbar-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.toolbar-btn:disabled:hover {
-  background: transparent;
-  color: var(--color-text-tertiary);
-}
-
-.attach-btn:hover {
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
-}
-
 /* ============ Textarea ============ */
 .textarea-wrap {
-  flex: 1;
   position: relative;
   min-width: 0;
 }
 
 .chat-textarea {
   width: 100%;
-  padding: 9px 44px 9px 6px;
-  font-family: var(--font-body);
+  min-height: 28px;
+  padding: var(--vs-space-16) var(--vs-space-20) var(--vs-space-8);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
   font-size: 15px;
   line-height: 1.6;
-  color: var(--color-text-primary);
-  background: transparent;
-  border: none;
-  outline: none;
   resize: none;
   overflow-y: auto;
-  min-height: 24px;
 }
 
 .chat-textarea::placeholder {
-  color: var(--color-text-tertiary);
-  opacity: 0.8;
+  color: var(--vs-ink-placeholder);
 }
 
 .chat-textarea::-webkit-scrollbar {
@@ -839,23 +801,19 @@ onUnmounted(() => {
 }
 
 .chat-textarea::-webkit-scrollbar-thumb {
-  background: var(--color-border-default);
+  background: var(--vs-edge-border);
   border-radius: 3px;
 }
 
 .char-count {
   position: absolute;
-  right: 10px;
-  bottom: 12px;
+  right: var(--vs-space-20);
+  bottom: 2px;
+  color: var(--vs-ink-muted);
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-text-tertiary);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-  opacity: 0.6;
-  background: var(--color-bg-elevated);
-  padding: 1px 4px;
-  border-radius: 4px;
 }
 
 .count-fade-enter-active,
@@ -868,74 +826,119 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-/* ============ Send / Stop Buttons ============ */
-.action-btn {
+/* ============ 底部工具条 ============ */
+.input-toolbar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  flex-shrink: 0;
-  margin-bottom: 1px;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+  justify-content: space-between;
+  gap: var(--vs-space-8);
+  padding: var(--vs-space-4) var(--vs-space-8) var(--vs-space-8);
 }
 
-/* -- Send: 单一强调色实底，不使用外发光环 -- */
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--vs-space-4);
+  min-width: 0;
+}
+
+.toolbar-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--vs-radius-md);
+  background: transparent;
+  color: var(--vs-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    color var(--vs-duration-hover) var(--vs-ease-out);
+}
+
+.toolbar-btn:hover {
+  background: color-mix(in srgb, var(--vs-ink) 6%, transparent);
+  color: var(--vs-ink);
+}
+
+.toolbar-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.toolbar-btn:disabled:hover {
+  background: transparent;
+  color: var(--vs-ink-muted);
+}
+
+.attach-btn:hover:not(:disabled) {
+  background: var(--vs-accent-soft);
+  color: var(--vs-accent);
+}
+
+.toolbar-hint {
+  overflow: hidden;
+  color: var(--vs-ink-muted);
+  font-size: var(--vs-text-caption);
+  line-height: var(--vs-leading-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============ Send / Stop ============ */
+.action-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--vs-radius-pill);
+  cursor: pointer;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    transform var(--vs-duration-pressed) var(--vs-ease-out);
+}
+
+/* -- Send：光感紫渐变胶囊 + 柔和投影 -- */
 .send-btn {
-  background: var(--color-primary-600);
-  color: #ffffff;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primary) 28%, transparent);
+  background: var(--vs-cta-bg);
+  box-shadow: var(--vs-cta-shadow);
+  color: var(--vs-ink-on-accent);
 }
 
 .send-btn:disabled {
-  background: var(--color-bg-tertiary);
-  color: var(--color-text-tertiary);
+  background: var(--vs-raised);
   box-shadow: none;
+  color: var(--vs-ink-disabled);
   cursor: not-allowed;
 }
 
 .send-btn:not(:disabled):hover {
-  background: var(--color-primary-700);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-primary) 34%, transparent);
+  background: var(--vs-cta-bg-hover);
+  transform: translateY(-0.5px);
 }
 
 .send-btn:not(:disabled):active {
   transform: scale(0.94);
-  box-shadow: none;
 }
 
 /* -- Stop：表示「正在输出」的状态色 -- */
 .stop-btn {
-  background: var(--color-error);
-  color: #ffffff;
-  animation: stop-breathe 1.8s ease-in-out infinite;
+  background: var(--vs-danger);
+  color: var(--vs-ink-on-accent);
 }
 
 .stop-btn:hover {
   filter: brightness(1.08);
-  transform: scale(1.04);
 }
 
 .stop-btn:active {
   transform: scale(0.94);
-  animation: none;
-}
-
-@keyframes stop-breathe {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.82;
-  }
 }
 
 /* Button swap transition */
@@ -947,14 +950,10 @@ onUnmounted(() => {
   transition: all 0.15s ease;
 }
 
-.action-swap-enter-from {
-  opacity: 0;
-  transform: scale(0.8) rotate(-10deg);
-}
-
+.action-swap-enter-from,
 .action-swap-leave-to {
   opacity: 0;
-  transform: scale(0.8) rotate(10deg);
+  transform: scale(0.8);
 }
 
 /* ============ Hint (disclaimer) ============ */
@@ -962,21 +961,36 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 6px;
+  margin-top: var(--vs-space-8);
+  color: var(--vs-ink-muted);
   font-size: 10px;
-  color: var(--color-text-tertiary);
   letter-spacing: 0.02em;
-  opacity: 0.45;
-  transition: opacity 0.2s ease;
-}
-
-.agent-chat-input.focused .input-hint {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .disclaimer {
-  font-style: italic;
+  font-style: normal;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .attachment-card {
+    animation: none;
+  }
+
+  .upload-spinner {
+    animation: none;
+  }
+}
+
+/* 触屏：附件与发送都补到 44px 命中区 */
+@media (pointer: coarse) {
+  .toolbar-btn,
+  .action-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* ============ 响应式 ============ */
 @media (max-width: 640px) {
   .agent-chat-input {
@@ -984,11 +998,15 @@ onUnmounted(() => {
   }
 
   .input-container {
-    border-radius: 16px;
+    border-radius: var(--vs-radius-lg);
   }
 
   .attachment-strip {
-    padding: 8px 10px 4px;
+    padding: 10px 10px 0;
+  }
+
+  .toolbar-hint {
+    display: none;
   }
 }
 </style>

@@ -31,6 +31,8 @@ application-prod.yml
 !/docs/design/ds3/evidence/vds31/*.png
 !/docs/design/ds3/evidence/vds32/
 !/docs/design/ds3/evidence/vds32/*.png
+!/docs/design/ds3/evidence/vds33/
+!/docs/design/ds3/evidence/vds33/*.png
 !/docs/design/ds3/references/
 !/docs/design/ds3/references/*/
 !/docs/design/ds3/references/*/*.png
@@ -116,3 +118,6 @@ i[0-9]*_extract.txt
 # Python 字节码（隔离门禁脚本被 import / 直跑时生成，不入库）
 __pycache__/
 *.pyc
+
+# VDS-33 dev mock 的本地图片缓存（由 frontend/scripts/cache-vds33-images.mjs 生成）
+frontend/.vds33-images/

@@ -152,30 +152,32 @@ const review = (action: RecoveryAction, decision: 'confirm' | 'dismiss') => {
 .recovery-banner {
   display: flex;
   gap: 10px;
-  margin: 8px 16px 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-elevated);
+  margin: var(--vs-space-8) var(--vs-space-16) 0;
+  padding: var(--vs-space-12) 14px;
+  border-radius: var(--vs-radius-md);
+  border: 1px solid var(--vs-rule);
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  font-family: var(--vs-font-sans);
 }
 
 .recovery-banner.warn {
-  border-color: rgba(245, 158, 11, 0.35);
-  background: var(--color-warning-bg, rgba(245, 158, 11, 0.08));
+  border-color: color-mix(in oklab, var(--vs-warning) 36%, var(--vs-rule));
+  background: color-mix(in oklab, var(--vs-warning) 8%, var(--vs-surface));
 }
 
 .recovery-banner.info {
-  border-color: rgba(59, 130, 246, 0.3);
+  border-color: color-mix(in oklab, var(--vs-info) 36%, var(--vs-rule));
 }
 
 .banner-icon {
   flex-shrink: 0;
   display: flex;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
 }
 
 .recovery-banner.warn .banner-icon {
-  color: var(--color-warning, #f59e0b);
+  color: var(--vs-warning);
 }
 
 .banner-body {
@@ -184,28 +186,28 @@ const review = (action: RecoveryAction, decision: 'confirm' | 'dismiss') => {
 }
 
 .banner-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-size: var(--vs-text-body);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
   margin-bottom: 2px;
 }
 
 .banner-reason {
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  line-height: 1.5;
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
+  line-height: var(--vs-leading-caption);
 }
 
 .banner-confirm {
   margin-top: 6px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-ink-muted);
   white-space: pre-line;
 }
 
 .action-list {
   list-style: none;
-  margin: 8px 0 0;
+  margin: var(--vs-space-8) 0 0;
   padding: 0;
 }
 
@@ -213,31 +215,31 @@ const review = (action: RecoveryAction, decision: 'confirm' | 'dismiss') => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  padding: 4px 0;
-  color: var(--color-text-secondary);
+  gap: var(--vs-space-8);
+  font-size: var(--vs-text-caption);
+  padding: var(--vs-space-4) 0;
+  color: var(--vs-ink-muted);
 }
 
 .action-name {
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-weight: var(--vs-weight-semibold);
+  color: var(--vs-ink);
 }
 
 .action-status.ok {
-  color: var(--color-success, #10b981);
+  color: var(--vs-success);
 }
 
 .action-status.failed {
-  color: var(--color-danger, #ef4444);
+  color: var(--vs-danger);
 }
 
 .action-status.unknown {
-  color: var(--color-warning, #f59e0b);
+  color: var(--vs-warning);
 }
 
 .action-summary {
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-muted);
   max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -252,66 +254,101 @@ const review = (action: RecoveryAction, decision: 'confirm' | 'dismiss') => {
 .link-btn {
   border: none;
   background: transparent;
-  color: var(--color-primary-500);
-  font-size: 12px;
+  color: var(--vs-accent);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-caption);
   cursor: pointer;
   padding: 0 2px;
 }
 
+.link-btn:hover:not(:disabled) {
+  color: var(--vs-accent-hover);
+  text-decoration: underline;
+}
+
 .link-btn:disabled {
-  opacity: 0.5;
+  color: var(--vs-ink-disabled);
   cursor: not-allowed;
 }
 
 .banner-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--vs-space-8);
   margin-top: 10px;
 }
 
 .primary-btn,
 .ghost-btn {
-  padding: 5px 14px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: var(--vs-radius-sm);
+  font-family: var(--vs-font-sans);
+  font-size: var(--vs-text-caption);
+  font-weight: var(--vs-weight-semibold);
   cursor: pointer;
   border: 1px solid transparent;
+  transition:
+    background-color var(--vs-duration-hover) var(--vs-ease-out),
+    border-color var(--vs-duration-hover) var(--vs-ease-out);
 }
 
 .primary-btn {
-  background: var(--color-primary-500);
-  color: white;
+  background: var(--vs-accent);
+  color: var(--vs-ink-on-accent);
+}
+
+.primary-btn:hover:not(:disabled) {
+  background: var(--vs-accent-hover);
 }
 
 .ghost-btn {
   background: transparent;
-  border-color: var(--color-border-subtle);
-  color: var(--color-text-secondary);
+  border-color: var(--vs-rule);
+  color: var(--vs-ink-muted);
+}
+
+.ghost-btn:hover:not(:disabled) {
+  background: var(--vs-raised);
+  color: var(--vs-ink);
+}
+
+.primary-btn:focus-visible,
+.ghost-btn:focus-visible,
+.link-btn:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus);
+  outline-offset: var(--vs-focus-offset);
 }
 
 .primary-btn:disabled,
 .ghost-btn:disabled {
-  opacity: 0.5;
+  background: var(--vs-raised);
+  border-color: var(--vs-rule);
+  color: var(--vs-ink-disabled);
   cursor: not-allowed;
 }
 
 .banner-backup {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--color-danger, #ef4444);
+  margin-top: var(--vs-space-8);
+  font-size: var(--vs-text-caption);
+  color: var(--vs-danger);
 }
-/* ============ 响应式 ============ */
+
 @media (max-width: 768px) {
   .recovery-banner {
-    margin: 8px 10px 0;
-    padding: 10px 12px;
+    margin: var(--vs-space-8) 10px 0;
+    padding: 10px var(--vs-space-12);
     flex-wrap: wrap;
   }
 
   .banner-actions {
     flex-wrap: wrap;
     gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-btn,
+  .ghost-btn {
+    transition: none;
   }
 }
 </style>
