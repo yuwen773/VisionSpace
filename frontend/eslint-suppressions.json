@@ -24,37 +24,14 @@
       "count": 1
     }
   },
-  "src/components/BatchEditPicture.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
   "src/components/ImageCropper.vue": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/ImageOutPainting.vue": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    }
-  },
-  "src/components/PictureUpload.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/components/ShareModal.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/UrlPictureUpload.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
     }
   },
   "src/components/agent/message/ToolRequestMessage.vue": {
@@ -78,53 +55,6 @@
       "count": 5
     }
   },
-  "src/components/agent/settings/SettingsModal.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/analyze/SpaceCategoryAnalyze.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/analyze/SpaceRankAnalyze.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
-  "src/components/analyze/SpaceSizeAnalyze.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/analyze/SpaceTagAnalyze.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/analyze/SpaceUsageAnalyze.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/components/analyze/SpaceUserAnalyze.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/composables/__tests__/useAgentStream.spec.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
@@ -143,14 +73,6 @@
       "count": 1
     }
   },
-  "src/pages/AddPicturePage.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
-    }
-  },
   "src/pages/AgentChatPage.vue": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -166,10 +88,7 @@
   },
   "src/pages/SpaceDetailPage.vue": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 5
     }
   },
   "src/pages/admin/FeedbackManagePage.vue": {
@@ -182,11 +101,6 @@
       "count": 2
     }
   },
-  "src/pages/admin/SpaceUserManagePage.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
   "src/pages/admin/StorageConfigManagePage.vue": {
     "@typescript-eslint/no-unused-vars": {
       "count": 6
@@ -197,21 +111,6 @@
       "count": 3
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/pages/user/AddSpacePage.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/pages/user/UserLoginPage.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/pages/user/UserRegisterPage.vue": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
