@@ -8,8 +8,11 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.Resource;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -44,7 +47,14 @@ public class RecommendCacheManager {
      * @return 候选列表，未命中返回 null
      */
     public RecommendCandidateList getCandidateList(String type, String context) {
-        String cached = stringRedisTemplate.opsForValue().get(candidateKey(type, context));
+        String cached;
+        try {
+            cached = stringRedisTemplate.opsForValue().get(candidateKey(type, context));
+        } catch (Exception e) {
+            // Redis 故障时按未命中回源数据库，而不是让推荐接口整体 500（与写入路径一致 fail-open）
+            log.warn("推荐候选缓存读取失败，按未命中处理: type={}", type, e);
+            return null;
+        }
         if (cached == null) {
             return null;
         }
@@ -66,20 +76,41 @@ public class RecommendCacheManager {
     public void setCandidateList(String type, String context, RecommendCandidateList list) {
         try {
             stringRedisTemplate.opsForValue().set(candidateKey(type, context),
-                    objectMapper.writeValueAsString(list), recommendConfig.getCacheTtlMinutes(), TimeUnit.MINUTES);
+                    objectMapper.writeValueAsString(list), ttlSeconds(), TimeUnit.SECONDS);
         } catch (Exception e) {
             log.warn("推荐候选缓存写入失败: type={}", type, e);
         }
     }
 
+    /** TTL 加最多 60 秒随机抖动，避免多个槽位齐过期形成重建尖峰。 */
+    private long ttlSeconds() {
+        return recommendConfig.getCacheTtlMinutes() * 60L + ThreadLocalRandom.current().nextInt(60);
+    }
+
     /**
-     * 失效推荐缓存
+     * 失效推荐缓存：用 SCAN 游标分批删除，避免 KEYS 阻塞 Redis。
      */
     public void invalidateRecommendCache() {
-        // 删除所有推荐相关缓存
-        Set<String> keys = stringRedisTemplate.keys(RECOMMEND_KEY_PREFIX + "*");
-        if (keys != null && !keys.isEmpty()) {
-            stringRedisTemplate.delete(keys);
+        try {
+            ScanOptions options = ScanOptions.scanOptions()
+                    .match(RECOMMEND_KEY_PREFIX + "*")
+                    .count(500)
+                    .build();
+            List<String> batch = new ArrayList<>();
+            try (Cursor<String> cursor = stringRedisTemplate.scan(options)) {
+                while (cursor.hasNext()) {
+                    batch.add(cursor.next());
+                    if (batch.size() >= 500) {
+                        stringRedisTemplate.delete(batch);
+                        batch.clear();
+                    }
+                }
+            }
+            if (!batch.isEmpty()) {
+                stringRedisTemplate.delete(batch);
+            }
+        } catch (Exception e) {
+            log.warn("推荐缓存失效失败: {}", e.getMessage(), e);
         }
     }
 
@@ -101,7 +132,13 @@ public class RecommendCacheManager {
      * 获取缓存的推荐总数
      */
     public Long getCachedTotal(String type) {
-        String total = stringRedisTemplate.opsForValue().get(buildTotalKey(type));
+        String total;
+        try {
+            total = stringRedisTemplate.opsForValue().get(buildTotalKey(type));
+        } catch (Exception e) {
+            log.warn("推荐总数字读取失败，按未命中处理: type={}", type, e);
+            return null;
+        }
         if (total == null) {
             return null;
         }
@@ -116,7 +153,11 @@ public class RecommendCacheManager {
      * 设置推荐总数缓存
      */
     public void setCachedTotal(String type, long total) {
-        stringRedisTemplate.opsForValue().set(buildTotalKey(type),
-                String.valueOf(total), recommendConfig.getCacheTtlMinutes(), TimeUnit.MINUTES);
+        try {
+            stringRedisTemplate.opsForValue().set(buildTotalKey(type),
+                    String.valueOf(total), ttlSeconds(), TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.warn("推荐总数字缓存写入失败: type={}", type, e);
+        }
     }
 }
