@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.yuwen.visionspace.exception.BusinessException;
 import com.yuwen.visionspace.exception.ErrorCode;
 import com.yuwen.visionspace.exception.ThrowUtils;
+import com.yuwen.visionspace.manager.storage.ImageContentValidator;
 import com.yuwen.visionspace.manager.storage.PictureStorageService;
 import com.yuwen.visionspace.manager.storage.UploadQuotaManager;
 import com.yuwen.visionspace.model.entity.PictureFile;
@@ -67,6 +68,11 @@ public class AgentImageUploadService {
         try {
             tempFile = File.createTempFile("upload-", "." + extension);
             file.transferTo(tempFile);
+            // 内容校验：实际字节必须与扩展名同家族（魔数+像素预算），入桶前拒绝伪装内容
+            String sniffed = ImageContentValidator.validate(tempFile);
+            if (!ImageContentValidator.sameFamily(sniffed, extension)) {
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件内容与扩展名不符");
+            }
             FileInfo fileInfo = pictureStorageService.putObject(tempFile, pathPrefix, filename);
 
             PictureFile record = new PictureFile();
@@ -81,7 +87,8 @@ public class AgentImageUploadService {
             ThrowUtils.throwIf(!pictureFileService.save(record), ErrorCode.OPERATION_ERROR, "资源记录保存失败");
             return record;
         } catch (BusinessException e) {
-            uploadQuotaManager.refundRate(loginUser.getId(), PictureFilePurposeEnum.AGENT_CHAT);
+            // 业务性拒绝（类型不符、尺寸超限等）计入当日尝试次数，不退还速率计数，
+            // 避免失败请求无限重试绕过日限流；基础设施失败才在下方退还
             throw e;
         } catch (Exception e) {
             uploadQuotaManager.refundRate(loginUser.getId(), PictureFilePurposeEnum.AGENT_CHAT);

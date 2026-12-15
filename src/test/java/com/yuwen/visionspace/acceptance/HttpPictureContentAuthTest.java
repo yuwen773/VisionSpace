@@ -466,7 +466,7 @@ class HttpPictureContentAuthTest {
 
     private JsonNode upload(HttpClient client, String path, String filename) throws Exception {
         String boundary = "----acceptance" + System.nanoTime();
-        byte[] content = "acceptance-image-bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] content = AcceptanceImages.PNG_BYTES;
         var body = new java.io.ByteArrayOutputStream();
         body.write(("--" + boundary + "\r\n"
                 + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n"

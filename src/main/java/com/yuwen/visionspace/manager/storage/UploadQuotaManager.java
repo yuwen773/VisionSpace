@@ -89,7 +89,9 @@ public class UploadQuotaManager {
     }
 
     /**
-     * 回滚一次速率计数（上传在校验阶段失败时使用），避免把失败请求算进配额。
+     * 回滚一次速率计数。仅供非业务性失败（存储/网络等基础设施故障）退还本次尝试：
+     * 校验类拒绝（类型不符、尺寸超限等 BusinessException）应计入当日尝试次数，
+     * 无条件退还会使失败请求可无限重试绕过日限流。
      */
     public void refundRate(Long userId, PictureFilePurposeEnum purpose) {
         if (userId == null || purpose == null) {

@@ -6,6 +6,7 @@ import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.RandomUtil;
 import com.yuwen.visionspace.exception.BusinessException;
 import com.yuwen.visionspace.exception.ErrorCode;
+import com.yuwen.visionspace.manager.storage.ImageContentValidator;
 import com.yuwen.visionspace.manager.storage.PictureStorageService;
 import com.yuwen.visionspace.model.dto.file.UploadPictureResult;
 import com.yuwen.visionspace.utils.strategy.ColorExtractStrategyFactory;
@@ -53,11 +54,19 @@ public abstract class PictureUploadTemplate {
             file = File.createTempFile(uploadPath, null);
             // 处理文件来源
             processFile(inputSource, file);
-            // 4. 上传图片到对象存储
+            // 4. 内容校验：魔数嗅探真实类型 + 像素预算，未知类型/超限在入桶前拒绝；
+            //    并以真实类型重建对象名后缀，URL 路径给出的任意后缀不进入对象键
+            String canonicalFormat = ImageContentValidator.validate(file);
+            String baseName = (originalFilename == null || originalFilename.isBlank())
+                    ? "image" : FileUtil.mainName(originalFilename);
+            String correctedFilename = baseName + "." + canonicalFormat;
+            uploadFilename = String.format("%s_%s.%s", DateUtil.formatDate(new Date()), uuid, canonicalFormat);
+            uploadPath = String.format("/%s/%s", uploadPathPrefix, uploadFilename);
+            // 5. 上传图片到对象存储
             log.info("开始上传文件: key={}", uploadPath);
             FileInfo fileInfo = pictureStorageService.putPictureObject(file, uploadPathPrefix, uploadFilename);
-            // 5. 封装返回结果
-            return buildResult(originalFilename, file, fileInfo);
+            // 6. 封装返回结果
+            return buildResult(correctedFilename, file, fileInfo);
         } catch (BusinessException e) {
             // 业务拒绝（地址不安全、超量、类型不符）原样上抛，不能被包装成系统错误
             throw e;
