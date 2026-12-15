@@ -597,3 +597,11 @@ body:not(.admin-mode) .ant-message,
 body:not(.admin-mode) .ant-empty {
   font-family: var(--vs-font-sans);
 }
+
+/* 尊重减少动态偏好：悬停/按压位移关闭（materials.md 焦点/动效规则） */
+@media (prefers-reduced-motion: reduce) {
+  body:not(.admin-mode) .ant-btn-primary:not(:disabled):hover,
+  body:not(.admin-mode) .ant-btn-primary:not(:disabled):active {
+    transform: none !important;
+  }
+}
