@@ -7,6 +7,7 @@ import com.yuwen.visionspace.manager.cache.RecommendCandidateList;
 import com.yuwen.visionspace.mapper.PictureMapper;
 import com.yuwen.visionspace.model.entity.Picture;
 import com.yuwen.visionspace.model.entity.PictureStats;
+import com.yuwen.visionspace.model.enums.PictureReviewStatusEnum;
 import com.yuwen.visionspace.model.enums.ResourceTypeEnum;
 import com.yuwen.visionspace.model.vo.RecommendPageVO;
 import com.yuwen.visionspace.model.vo.RecommendPictureVO;
@@ -294,6 +295,12 @@ public class PictureRecommendServiceImpl implements PictureRecommendService {
         queryWrapper.lambda().in(Picture::getId, ids);
         resourceIsolationService.excludeQuarantined(queryWrapper, "id", ResourceTypeEnum.PICTURE.getValue());
         List<Picture> pictures = pictureMapper.selectList(queryWrapper);
+        // 候选快照建成后可能被撤审或移入空间：加载时按公开图库口径再复核一次，
+        // 与向量检索读侧「索引不是授权依据」的原则一致
+        Integer passStatus = PictureReviewStatusEnum.PASS.getValue();
+        pictures = pictures.stream()
+                .filter(p -> passStatus.equals(p.getReviewStatus()) && p.getSpaceId() == null)
+                .collect(Collectors.toList());
 
         // 按ID顺序排序
         Map<Long, Integer> orderMap = new java.util.HashMap<>();
