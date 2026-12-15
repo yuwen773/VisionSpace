@@ -73,6 +73,7 @@ public class AgentImageUploadService {
             if (!ImageContentValidator.sameFamily(sniffed, extension)) {
                 throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件内容与扩展名不符");
             }
+            ImageMetadataStripper.strip(tempFile);
             FileInfo fileInfo = pictureStorageService.putObject(tempFile, pathPrefix, filename);
 
             PictureFile record = new PictureFile();
