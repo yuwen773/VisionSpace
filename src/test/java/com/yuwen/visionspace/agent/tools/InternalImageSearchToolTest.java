@@ -52,7 +52,7 @@ class InternalImageSearchToolTest {
 
         assertEquals(PictureIndex.publicGalleryFilter(), request.getFilterExpression(),
                 "查询必须带上公开图库过滤，模型无法去掉它");
-        assertEquals(8, request.getTopK(), "未指定时默认返回 8 条");
+        assertEquals(24, request.getTopK(), "默认取 8 条，超取 3 倍用于复核后截断");
     }
 
     @Test
@@ -63,7 +63,7 @@ class InternalImageSearchToolTest {
 
         ArgumentCaptor<SearchRequest> captor = ArgumentCaptor.forClass(SearchRequest.class);
         verify(vectorStore).similaritySearch(captor.capture());
-        assertEquals(8, captor.getValue().getTopK(), "超过上限的 topK 回落到默认值");
+        assertEquals(24, captor.getValue().getTopK(), "超过上限的 topK 回落到默认值 8（超取 3 倍）");
     }
 
     @Test
@@ -85,6 +85,27 @@ class InternalImageSearchToolTest {
         assertEquals(1, results.size());
         assertEquals("https://example.com/a.png", results.get(0).getUrl());
         assertEquals("internal", results.get(0).getSource());
+    }
+
+    @Test
+    void resultsAreTruncatedToRequestedTopKAfterRecheck() {
+        Document d1 = new Document("picture_1", "a", Map.of("imageUrl", "https://example.com/1.png"));
+        List<Document> docs = List.of(d1, d1, d1, d1, d1);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(docs);
+        List<ImageResource> verified = java.util.stream.IntStream.range(0, 5)
+                .mapToObj(i -> ImageResource.builder()
+                        .category(ImageCategoryEnum.CONTENT)
+                        .url("https://example.com/" + i + ".png")
+                        .description("描述" + i)
+                        .source("internal")
+                        .build())
+                .toList();
+        when(reader.present(docs)).thenReturn(verified);
+
+        List<ImageResource> results = tool.searchInternalImages("蓝色", 2);
+
+        assertEquals(2, results.size(), "复核后截断到请求的 topK");
+        assertEquals("https://example.com/0.png", results.get(0).getUrl());
     }
 
     @Test
