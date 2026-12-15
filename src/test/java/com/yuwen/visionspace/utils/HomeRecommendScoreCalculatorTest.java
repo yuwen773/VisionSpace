@@ -7,7 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
+import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,7 +27,7 @@ class HomeRecommendScoreCalculatorTest {
 
     private Picture freshPicture() {
         Picture picture = new Picture();
-        picture.setCreateTime(LocalDateTime.now());
+        picture.setCreateTime(new Date());
         picture.setPicWidth(1920);
         picture.setPicHeight(1080);
         picture.setPicFormat("webp");
