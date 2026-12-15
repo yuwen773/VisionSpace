@@ -39,6 +39,8 @@
       <p class="auth-tagline">创意与创作的智能视觉空间</p>
 
       <section class="auth-card vs-glass vs-glass-g3 vs-shadow-3" aria-labelledby="auth-title">
+        <!-- G3 承载整张表单文字：内容垫实体 plate 保证最差底图下仍达对比度，玻璃只作外框 -->
+        <div class="vs-solid-plate auth-card__plate">
         <h1 id="auth-title" class="vs-visually-hidden">{{ title }}</h1>
 
         <!-- 全页唯一的注册入口：分段导航。页脚不再重复放注册链接 -->
@@ -63,6 +65,7 @@
 
         <div class="auth-slot">
           <slot />
+        </div>
         </div>
       </section>
 
@@ -245,13 +248,18 @@ onUnmounted(() => desktopViewport?.removeEventListener('change', updateBrandPlat
 }
 
 .auth-card {
+  width: 100%;
+  max-width: 460px;
+  border-radius: var(--vs-radius-brand);
+}
+
+.auth-card__plate {
   display: flex;
   flex-direction: column;
   gap: var(--vs-space-24);
-  width: 100%;
-  max-width: 460px;
+  height: 100%;
   padding: var(--vs-space-32) 36px 36px;
-  border-radius: var(--vs-radius-brand);
+  border-radius: inherit;
 }
 
 .auth-tabs {
@@ -317,8 +325,11 @@ onUnmounted(() => desktopViewport?.removeEventListener('change', updateBrandPlat
   }
 
   .auth-card {
-    padding: var(--vs-space-24) var(--vs-space-20);
     border-radius: var(--vs-radius-xl);
+  }
+
+  .auth-card__plate {
+    padding: var(--vs-space-24) var(--vs-space-20);
   }
 
   .auth-brand__logo {
