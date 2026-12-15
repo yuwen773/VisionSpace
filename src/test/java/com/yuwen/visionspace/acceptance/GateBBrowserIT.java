@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 仅作证据采集（断言文件生成），视觉签收由设计负责人对产物进行。
  */
 @IsolatedSpringBootTest
-class GateBScreenshotIT {
+class GateBBrowserIT {
 
     @LocalServerPort
     private int port;
