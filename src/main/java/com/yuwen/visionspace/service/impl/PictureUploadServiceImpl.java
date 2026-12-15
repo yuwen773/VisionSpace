@@ -193,8 +193,12 @@ public class PictureUploadServiceImpl implements PictureUploadService {
         UploadPictureResult uploadPictureResult;
         try {
             uploadPictureResult = pictureUploadTemplate.uploadPicture(inputSource, uploadPathPrefix);
+        } catch (BusinessException e) {
+            // 业务性拒绝（类型不符、尺寸超限、出站策略拒绝）计入当日尝试次数，不退还，
+            // 避免失败请求无限重试绕过日限流
+            throw e;
         } catch (RuntimeException e) {
-            // 存储失败不计入当日上传次数
+            // 基础设施失败（如存储不可用）不计入当日上传次数
             uploadQuotaManager.refundRate(loginUser.getId(), PictureFilePurposeEnum.GALLERY);
             throw e;
         }

@@ -539,7 +539,7 @@ class HttpStorageSwitchTest {
         body.write(("--" + boundary + "\r\n"
                 + "Content-Disposition: form-data; name=\"file\"; filename=\"pin.png\"\r\n"
                 + "Content-Type: image/png\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        body.write("acceptance-image-bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        body.write(AcceptanceImages.PNG_BYTES);
         body.write(("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var request = HttpRequest.newBuilder(uri(path, port))
                 .timeout(Duration.ofSeconds(10))

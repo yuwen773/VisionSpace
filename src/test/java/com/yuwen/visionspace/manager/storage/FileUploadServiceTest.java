@@ -13,7 +13,11 @@ import org.mockito.quality.Strictness;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,7 +62,7 @@ class FileUploadServiceTest {
         when(pictureStorageService.putObject(any(File.class), anyString(), anyString()))
                 .thenReturn(storedInfo());
         MockMultipartFile file = new MockMultipartFile("file", "My Photo.PNG",
-                "image/png", new byte[]{1, 2, 3});
+                "image/png", tinyImageBytes("png"));
 
         StoredFile stored = service().storeFile(file, "avatar/", 2L * 1024 * 1024, List.of("png"));
 
@@ -97,7 +101,7 @@ class FileUploadServiceTest {
                 .thenReturn(storedInfo());
 
         UploadPictureResult result = service().uploadFeedbackAttachment(
-                new MockMultipartFile("file", "shot.jpg", "image/jpeg", new byte[]{1, 2}), 42L);
+                new MockMultipartFile("file", "shot.jpg", "image/jpeg", tinyImageBytes("jpg")), 42L);
 
         verify(pictureStorageService).putObject(any(File.class), eq("temp/feedback/42/"), anyString());
         assertEquals("minio", result.getPlatform());
@@ -105,6 +109,20 @@ class FileUploadServiceTest {
         assertEquals("https://cdn.example.com/prefix/a.png", result.getUrl());
         assertEquals(3L, result.getPicSize());
         assertTrue(result.getPicName().endsWith(".jpg"), result.getPicName());
+    }
+
+    /** 生成真实小图片字节：内容校验要求魔数与图像头合法，假字节fixture会被上层以外的校验拒绝。 */
+    private static byte[] tinyImageBytes(String format) {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+            if (!ImageIO.write(image, format, out)) {
+                throw new IllegalStateException("no ImageIO writer for " + format);
+            }
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test
