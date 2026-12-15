@@ -29,6 +29,9 @@ public class PictureIndexTask implements Serializable {
     /** 同步失败，等待重试 */
     public static final int STATUS_FAILED = 1;
 
+    /** 失败次数达到上限，不再自动重试（需人工处置） */
+    public static final int STATUS_DEAD = 2;
+
     @TableId(type = IdType.AUTO)
     private Long id;
 
@@ -38,7 +41,7 @@ public class PictureIndexTask implements Serializable {
     /** 最近一次尝试的动作：UPSERT / DELETE */
     private String operation;
 
-    /** {@link #STATUS_SUCCEEDED} / {@link #STATUS_FAILED} */
+    /** {@link #STATUS_SUCCEEDED} / {@link #STATUS_FAILED} / {@link #STATUS_DEAD} */
     private Integer status;
 
     /** 已尝试次数 */
@@ -49,6 +52,9 @@ public class PictureIndexTask implements Serializable {
 
     /** 最近一次失败的原因（不含秘密值） */
     private String lastError;
+
+    /** 自动重试次数上限：达到后转入 {@link #STATUS_DEAD}，避免毒丸任务无限轮询 */
+    public static final int MAX_ATTEMPTS = 10;
 
     private Date createTime;
 
