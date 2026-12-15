@@ -13,8 +13,11 @@
         FROM picture p
         LEFT JOIN picture_stats s ON s.picture_id = p.id
         WHERE p.review_status = 1 AND p.space_id IS NULL AND p.is_delete = 0
-        ORDER BY (COALESCE(s.view_count, 0) + COALESCE(s.like_count, 0) + COALESCE(s.collect_count, 0)
-                  + COALESCE(s.download_count, 0) + COALESCE(s.share_count, 0)) DESC, p.id ASC
+        ORDER BY (0.15 * LN(1.0 + COALESCE(s.view_count, 0))
+                  + 0.15 * LN(1.0 + COALESCE(s.like_count, 0))
+                  + 0.15 * LN(1.0 + COALESCE(s.collect_count, 0))
+                  + 0.15 * LN(1.0 + COALESCE(s.download_count, 0))
+                  + 0.10 * LN(1.0 + COALESCE(s.share_count, 0))) DESC, p.id ASC
         LIMIT #{limit}
     </select>
 
