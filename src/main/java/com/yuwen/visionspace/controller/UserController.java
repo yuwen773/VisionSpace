@@ -18,6 +18,7 @@ import com.yuwen.visionspace.model.vo.LoginUserVO;
 import com.yuwen.visionspace.model.vo.PictureVO;
 import com.yuwen.visionspace.model.vo.UserPictureStatsResponse;
 import com.yuwen.visionspace.model.vo.UserVO;
+import io.swagger.v3.oas.annotations.Operation;
 import com.yuwen.visionspace.service.PictureService;
 import com.yuwen.visionspace.service.UserService;
 import lombok.extern.slf4j.Slf4j;
@@ -152,6 +153,7 @@ public class UserController {
      * 注销当前登录账号（自助）：擦除本人数据并撤销全部令牌
      */
     @PostMapping("/delete/self")
+    @Operation(hidden = true)
     public BaseResponse<Boolean> deleteSelf(HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
         boolean b = userService.deleteUser(loginUser.getId());
