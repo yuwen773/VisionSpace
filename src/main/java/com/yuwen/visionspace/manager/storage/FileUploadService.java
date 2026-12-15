@@ -76,6 +76,7 @@ public class FileUploadService {
                 if (!ImageContentValidator.sameFamily(sniffed, extension)) {
                     throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件内容与扩展名不符");
                 }
+                ImageMetadataStripper.strip(tempFile);
             }
             FileInfo info = pictureStorageService.putObject(tempFile, pathPrefix, filename);
             StoredFile stored = new StoredFile(info.getUrl(), info.getPlatform(),

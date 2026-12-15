@@ -7,6 +7,7 @@ import cn.hutool.core.util.RandomUtil;
 import com.yuwen.visionspace.exception.BusinessException;
 import com.yuwen.visionspace.exception.ErrorCode;
 import com.yuwen.visionspace.manager.storage.ImageContentValidator;
+import com.yuwen.visionspace.manager.storage.ImageMetadataStripper;
 import com.yuwen.visionspace.manager.storage.PictureStorageService;
 import com.yuwen.visionspace.model.dto.file.UploadPictureResult;
 import com.yuwen.visionspace.utils.strategy.ColorExtractStrategyFactory;
@@ -57,6 +58,8 @@ public abstract class PictureUploadTemplate {
             // 4. 内容校验：魔数嗅探真实类型 + 像素预算，未知类型/超限在入桶前拒绝；
             //    并以真实类型重建对象名后缀，URL 路径给出的任意后缀不进入对象键
             String canonicalFormat = ImageContentValidator.validate(file);
+            // 剥离定位元数据（EXIF/GPS）：原图经公开图库分发时不外泄拍摄位置
+            ImageMetadataStripper.strip(file);
             String baseName = (originalFilename == null || originalFilename.isBlank())
                     ? "image" : FileUtil.mainName(originalFilename);
             String correctedFilename = baseName + "." + canonicalFormat;

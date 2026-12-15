@@ -6,6 +6,7 @@ import com.yuwen.visionspace.exception.BusinessException;
 import com.yuwen.visionspace.exception.ErrorCode;
 import com.yuwen.visionspace.exception.ThrowUtils;
 import com.yuwen.visionspace.manager.storage.ImageContentValidator;
+import com.yuwen.visionspace.manager.storage.ImageMetadataStripper;
 import com.yuwen.visionspace.manager.storage.PictureStorageService;
 import com.yuwen.visionspace.manager.storage.UploadQuotaManager;
 import com.yuwen.visionspace.model.entity.PictureFile;
@@ -73,6 +74,7 @@ public class AgentImageUploadService {
             if (!ImageContentValidator.sameFamily(sniffed, extension)) {
                 throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件内容与扩展名不符");
             }
+            ImageMetadataStripper.strip(tempFile);
             FileInfo fileInfo = pictureStorageService.putObject(tempFile, pathPrefix, filename);
 
             PictureFile record = new PictureFile();
