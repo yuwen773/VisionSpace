@@ -72,7 +72,8 @@ jobs:
           EOF
           npx --yes serve frontend/dist -l 4173 -s --no-clipboard &
           sleep 3
-          NODE_PATH="$SHOT_TOOL/node_modules" node "$RUNNER_TEMP/capture.mjs"
+          cp "$RUNNER_TEMP/capture.mjs" "$SHOT_TOOL/capture.mjs"
+          node "$SHOT_TOOL/capture.mjs"
           ls -la shots/
       - name: Upload screenshots artifact
         uses: actions/upload-artifact@v7
