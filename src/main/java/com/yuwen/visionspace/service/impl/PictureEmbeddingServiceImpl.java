@@ -128,13 +128,16 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
         for (int i = 0; i < pictures.size(); i += BATCH_SIZE) {
             List<Picture> batch = pictures.subList(i, Math.min(i + BATCH_SIZE, pictures.size()));
             List<Document> docs = new ArrayList<>();
+            List<Long> docPictureIds = new ArrayList<>();
             for (Picture picture : batch) {
                 try {
                     Document document = buildDocument(picture);
                     if (document != null) {
                         docs.add(document);
+                        docPictureIds.add(picture.getId());
                     }
                 } catch (Exception e) {
+                    recordFailure(picture.getId(), PictureIndexState.Operation.UPSERT, e);
                     log.error("构建文档失败, pictureId={}", picture.getId(), e);
                 }
             }
@@ -147,6 +150,10 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
                 log.info("全量同步进度: {}/{}", Math.min(i + BATCH_SIZE, pictures.size()), pictures.size());
             } catch (Exception e) {
                 log.error("批量嵌入失败, offset={}", i, e);
+                // 整批失败时逐图登记待办，避免失败图片永久缺索引且无人知晓
+                for (Long pictureId : docPictureIds) {
+                    recordFailure(pictureId, PictureIndexState.Operation.UPSERT, e);
+                }
             }
         }
 

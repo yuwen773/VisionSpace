@@ -40,7 +40,7 @@ public class InternalImageSearchTool {
     @Tool(name = "searchInternalImages", description = "从站内图片库中通过语义搜索查找图片。适用于用户需要特定风格、主题、颜色或类型的站内已有图片。优先使用此工具搜索站内资源，结果不足时再使用外部搜索。")
     public List<ImageResource> searchInternalImages(
             @ToolParam(description = "搜索描述，使用自然语言描述想要的图片特征，例如：'科技感蓝色背景图'、'温暖的自然风光'、'简洁的商务插图'") String query,
-            @ToolParam(description = "返回结果数量，默认 5，最大 10", required = false) Integer topK
+            @ToolParam(description = "返回结果数量，默认 8，最大 10", required = false) Integer topK
     ) {
         int k = (topK != null && topK > 0 && topK <= 10) ? topK : 8;
 
