@@ -1,6 +1,6 @@
 import { API_BASE_URL, API_PREFIX } from '../config/env'
 import { describeError, NETWORK_ERROR_CODE } from '../logic/errors'
-import { getToken, getTokenName, clearToken } from './session'
+import { getToken, getTokenName, clearSession } from './session'
 
 const REQUEST_TIMEOUT_MS = 15000
 
@@ -51,6 +51,23 @@ export function request<T>(options: RequestOptions): Promise<T> {
       timeout: options.timeout ?? REQUEST_TIMEOUT_MS,
       header: buildHeader(auth),
       success(response) {
+        // 网关/反代层可能返回非 200：先按状态码映射，避免把 401/403/5xx 误判成 50000 死循环
+        const status = response.statusCode
+        if (status === 401) {
+          if (auth) {
+            clearSession()
+          }
+          reject(toApiError(40100))
+          return
+        }
+        if (status === 403) {
+          reject(toApiError(40101))
+          return
+        }
+        if (status < 200 || status >= 300) {
+          reject(toApiError(50000))
+          return
+        }
         const body = response.data as unknown
         if (!isBaseResponse<T>(body)) {
           reject(toApiError(50000, '响应格式异常'))
@@ -61,7 +78,8 @@ export function request<T>(options: RequestOptions): Promise<T> {
           return
         }
         if (body.code === 40100 && auth) {
-          clearToken()
+          // 令牌过期时完整清理：保留用户资料会短暂闪现上一账号身份
+          clearSession()
         }
         reject(toApiError(body.code, body.message))
       },

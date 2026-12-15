@@ -8,7 +8,21 @@
 const DEFAULT_API_BASE = 'https://visionspace.space'
 const API_BASE_OVERRIDE_KEY = 'vs_api_base'
 
+/** 只有开发版/体验版允许用本地存储覆盖 API 地址；正式版忽略，防止残留的覆盖项把令牌发到任意域名。 */
+function overrideAllowed(): boolean {
+  try {
+    const info = wx.getAccountInfoSync()
+    const envVersion = info?.miniProgram?.envVersion
+    return envVersion === 'develop' || envVersion === 'trial'
+  } catch (error) {
+    return false
+  }
+}
+
 function resolveApiBase(): string {
+  if (!overrideAllowed()) {
+    return DEFAULT_API_BASE
+  }
   let override = ''
   try {
     const stored = wx.getStorageSync(API_BASE_OVERRIDE_KEY)
@@ -16,6 +30,9 @@ function resolveApiBase(): string {
   } catch (error) {
     // 存储不可用时退回默认域名，不影响正常使用
     console.warn('读取 API 覆盖地址失败', error)
+  }
+  if (override === '' || !/^https?:\/\//i.test(override)) {
+    return DEFAULT_API_BASE
   }
   const base = override === '' ? DEFAULT_API_BASE : override
   return base.replace(/\/+$/, '')
