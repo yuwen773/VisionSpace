@@ -8,6 +8,7 @@ import org.springframework.ai.vectorstore.chroma.autoconfigure.ChromaVectorStore
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
@@ -33,12 +34,17 @@ public class RagVectorStoreConfiguration {
     @Bean
     public ResilientVectorStore vectorStore(ChromaApiProperties apiProperties,
                                             ChromaVectorStoreProperties storeProperties,
-                                            EmbeddingModel embeddingModel) {
+                                            ObjectProvider<EmbeddingModel> embeddingModelProvider) {
         ChromaApi chromaApi = ChromaApi.builder()
                 .baseUrl(apiProperties.getHost() + ":" + apiProperties.getPort())
                 .build();
 
         return new ResilientVectorStore(() -> {
+            EmbeddingModel embeddingModel = embeddingModelProvider.ifAvailable();
+            if (embeddingModel == null) {
+                throw new IllegalStateException("已请求 chroma 但未配置 embedding 模型"
+                        + "（spring.ai.model.embedding.text），向量链路不装配实际存储");
+            }
             // initializeImmediately=false 让构造期不连库；建集合这一步由这里显式触发，
             // 失败时异常落在 ResilientVectorStore 的退避重试里，而不是启动期。
             ChromaVectorStore store = ChromaVectorStore.builder(chromaApi, embeddingModel)
