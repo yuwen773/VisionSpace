@@ -41,31 +41,31 @@
       <section class="auth-card vs-glass vs-glass-g3 vs-shadow-3" aria-labelledby="auth-title">
         <!-- G3 承载整张表单文字：内容垫实体 plate 保证最差底图下仍达对比度，玻璃只作外框 -->
         <div class="vs-solid-plate auth-card__plate">
-        <h1 id="auth-title" class="vs-visually-hidden">{{ title }}</h1>
+          <h1 id="auth-title" class="vs-visually-hidden">{{ title }}</h1>
 
-        <!-- 全页唯一的注册入口：分段导航。页脚不再重复放注册链接 -->
-        <nav class="auth-tabs" aria-label="登录或注册">
-          <router-link
-            to="/user/login"
-            class="auth-tab vs-focus-ring"
-            :class="{ 'is-active': active === 'login' }"
-            :aria-current="active === 'login' ? 'page' : undefined"
-          >
-            登录
-          </router-link>
-          <router-link
-            to="/user/register"
-            class="auth-tab vs-focus-ring"
-            :class="{ 'is-active': active === 'register' }"
-            :aria-current="active === 'register' ? 'page' : undefined"
-          >
-            注册
-          </router-link>
-        </nav>
+          <!-- 全页唯一的注册入口：分段导航。页脚不再重复放注册链接 -->
+          <nav class="auth-tabs" aria-label="登录或注册">
+            <router-link
+              to="/user/login"
+              class="auth-tab vs-focus-ring"
+              :class="{ 'is-active': active === 'login' }"
+              :aria-current="active === 'login' ? 'page' : undefined"
+            >
+              登录
+            </router-link>
+            <router-link
+              to="/user/register"
+              class="auth-tab vs-focus-ring"
+              :class="{ 'is-active': active === 'register' }"
+              :aria-current="active === 'register' ? 'page' : undefined"
+            >
+              注册
+            </router-link>
+          </nav>
 
-        <div class="auth-slot">
-          <slot />
-        </div>
+          <div class="auth-slot">
+            <slot />
+          </div>
         </div>
       </section>
 
