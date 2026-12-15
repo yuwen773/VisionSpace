@@ -199,9 +199,21 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
         appendIfPresent(text, picture.getIntroduction());
         appendIfPresent(text, picture.getCategory());
         appendIfPresent(text, picture.getTags());
-        appendIfPresent(text, richCaption);
+        // 旧缓存/旧实现可能留下 "{}" 这类空对象哨兵，不能当成有效描述写进向量
+        if (isUsableRichCaption(richCaption)) {
+            appendIfPresent(text, richCaption);
+        }
         // Chroma 不接受空文本；没有可索引内容时不落库
         return text.isEmpty() ? null : text.toString();
+    }
+
+    /** 视觉描述是否有效：空、空 JSON 对象/数组与字符串 null 均视为无描述。 */
+    private static boolean isUsableRichCaption(String richCaption) {
+        if (richCaption == null || richCaption.isBlank()) {
+            return false;
+        }
+        String trimmed = richCaption.trim();
+        return !"{}".equals(trimmed) && !"[]".equals(trimmed) && !"null".equals(trimmed);
     }
 
     private void appendIfPresent(StringBuilder text, String value) {
