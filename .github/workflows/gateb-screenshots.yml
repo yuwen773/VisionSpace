@@ -1,0 +1,84 @@
+name: Gate B screenshots (manual capture)
+
+# 手动触发：构建当前前端静态产物，用无头 Chrome 采集公开页面截图（Landing/Login），
+# 双主题 × 双视口。截图作为 artifact 下载后由人工挑选入仓到 docs/design/ds3/evidence/。
+on:
+  push:
+    branches: [fix/gateb-screenshots]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.21.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build-only
+      - name: Install playwright-core
+        run: |
+          mkdir -p "$RUNNER_TEMP/shot-tool"
+          cd "$RUNNER_TEMP/shot-tool"
+          npm init -y >/dev/null
+          npm install playwright-core --ignore-scripts
+      - name: Capture screenshots
+        env:
+          SHOT_TOOL: ${{ runner.temp }}/shot-tool
+        run: |
+          cat > "$RUNNER_TEMP/capture.mjs" <<'EOF'
+          import { chromium } from 'playwright-core';
+          import { execSync } from 'node:child_process';
+          import fs from 'node:fs';
+          const chromePath = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']
+            .map((n) => { try { return execSync(`which ${n}`).toString().trim(); } catch { return ''; } })
+            .find(Boolean);
+          const browser = await chromium.launch({ executablePath: chromePath || undefined });
+          fs.mkdirSync('shots', { recursive: true });
+          const pages = [
+            { name: 'landing', path: '/' },
+            { name: 'auth-login', path: '/user/login' },
+          ];
+          const viewports = [
+            { label: '1440', width: 1440, height: 900 },
+            { label: '390', width: 390, height: 844 },
+          ];
+          for (const theme of ['pop', 'aurora']) {
+            for (const vp of viewports) {
+              for (const page of pages) {
+                const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+                await context.addInitScript((t) => localStorage.setItem('ycloud-theme', t), theme);
+                const pg = await context.newPage();
+                await pg.goto(`http://127.0.0.1:4173${page.path}`, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+                await pg.waitForTimeout(1500);
+                const file = `shots/${page.name}-${vp.label}-${theme}.png`;
+                await pg.screenshot({ path: file });
+                console.log('captured', file);
+                await context.close();
+              }
+            }
+          }
+          await browser.close();
+          EOF
+          npx --yes serve frontend/dist -l 4173 -s --no-clipboard &
+          sleep 3
+          cp "$RUNNER_TEMP/capture.mjs" "$SHOT_TOOL/capture.mjs"
+          node "$SHOT_TOOL/capture.mjs"
+          ls -la shots/
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: gateb-screenshots
+          path: shots/
+          if-no-files-found: error
+          retention-days: 14
