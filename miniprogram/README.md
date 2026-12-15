@@ -35,8 +35,8 @@
      本地设置」勾选「不校验合法域名」。清除该存储项即恢复默认。
 
 4. 合法域名配置（开发管理 → 开发设置 → 服务器域名）：把
-   `https://visionspace.space` 加到 **request** 与 **downloadFile** 两个合法域名。
-   公开图库的 `<image>` 走 request 域名，私有图片走 downloadFile 域名，缺一不可。
+   `https://visionspace.space` 加到 **request**、**downloadFile** 与 **uploadFile** 三个合法域名。
+   公开图库的 `<image>` 走 request 域名，私有图片走 downloadFile 域名，图片上传走 uploadFile 域名，缺一不可。
 
 ## 检查
 
