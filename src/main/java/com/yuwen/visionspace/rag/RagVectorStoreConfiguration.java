@@ -40,7 +40,7 @@ public class RagVectorStoreConfiguration {
                 .build();
 
         return new ResilientVectorStore(() -> {
-            EmbeddingModel embeddingModel = embeddingModelProvider.ifAvailable();
+            EmbeddingModel embeddingModel = embeddingModelProvider.getIfAvailable();
             if (embeddingModel == null) {
                 throw new IllegalStateException("已请求 chroma 但未配置 embedding 模型"
                         + "（spring.ai.model.embedding.text），向量链路不装配实际存储");
