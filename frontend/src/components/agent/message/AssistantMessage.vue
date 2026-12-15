@@ -377,8 +377,8 @@ const copyContent = async () => {
 .markdown-body :deep(blockquote) {
   margin: 8px 0;
   padding-left: 12px;
-  border-left: 3px solid var(--color-border-default);
-  color: var(--color-text-secondary);
+  border-left: 3px solid var(--vs-rule);
+  color: var(--vs-ink-muted);
 }
 
 .markdown-body :deep(p:last-child) {
@@ -386,7 +386,7 @@ const copyContent = async () => {
 }
 
 .markdown-body :deep(a) {
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
   text-decoration: none;
   font-weight: 500;
 }
@@ -396,28 +396,28 @@ const copyContent = async () => {
 }
 
 .markdown-body :deep(code:not(.hljs)) {
-  background: var(--color-bg-tertiary);
+  background: var(--vs-raised);
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 13px;
-  font-family: var(--font-mono);
+  font-family: var(--vs-font-mono);
 }
 
 /* ============ 代码块样式 - 双主题适配 ============ */
 .markdown-body :deep(.hljs.code-block) {
   position: relative;
-  background: var(--color-bg-tertiary);
+  background: var(--vs-raised);
   border-radius: 10px;
   margin: 12px 0;
   overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--vs-rule);
+  box-shadow: var(--vs-shadow-s1);
   transition: all 0.2s ease;
 }
 
 .markdown-body :deep(.hljs.code-block:hover) {
-  border-color: var(--color-border-default);
-  box-shadow: var(--shadow-md);
+  border-color: var(--vs-rule);
+  box-shadow: var(--vs-shadow-s2);
 }
 
 /* 语言标签 */
@@ -429,11 +429,11 @@ const copyContent = async () => {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
   padding: 3px 8px;
-  background: var(--color-bg-tertiary);
+  background: var(--vs-raised);
   border-radius: 4px;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--vs-rule);
 }
 
 /* 复制按钮 */
@@ -442,8 +442,8 @@ const copyContent = async () => {
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--vs-surface);
+  border-bottom: 1px solid var(--vs-rule);
 }
 
 .markdown-body :deep(.copy-btn) {
@@ -452,23 +452,23 @@ const copyContent = async () => {
   justify-content: center;
   gap: 4px;
   padding: 6px 14px !important;
-  background: linear-gradient(135deg, #9333ea 0%, #db2777 100%) !important;
+  background: var(--vs-accent) !important;
   border: none !important;
-  color: #fff !important;
+  color: var(--vs-ink-on-accent) !important;
   border-radius: 6px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(168, 85, 247, 0.4);
+  box-shadow: var(--vs-shadow-s1);
 }
 
 .markdown-body :deep(.copy-btn:hover) {
-  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.5) !important;
+  box-shadow: var(--vs-shadow-s2) !important;
 }
 
 .markdown-body :deep(.copy-btn.copied) {
-  background: var(--color-success) !important;
+  background: var(--vs-success) !important;
 }
 
 /* 代码内容 */
@@ -478,9 +478,9 @@ const copyContent = async () => {
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.5;
-  font-family: var(--font-mono);
+  font-family: var(--vs-font-mono);
   scrollbar-width: thin;
-  scrollbar-color: var(--color-border-default) transparent;
+  scrollbar-color: var(--vs-rule) transparent;
 }
 
 .markdown-body :deep(.hljs.code-block code::-webkit-scrollbar) {
@@ -492,7 +492,7 @@ const copyContent = async () => {
 }
 
 .markdown-body :deep(.hljs.code-block code::-webkit-scrollbar-thumb) {
-  background: var(--color-border-default);
+  background: var(--vs-rule);
   border-radius: 3px;
 }
 
@@ -500,17 +500,17 @@ const copyContent = async () => {
 .markdown-body :deep(.diagram-wrapper) {
   position: relative;
   margin: 12px 0;
-  background: var(--color-bg-secondary);
+  background: var(--vs-surface);
   border-radius: 10px;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--vs-rule);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--vs-shadow-s1);
   transition: all 0.2s ease;
 }
 
 .markdown-body :deep(.diagram-wrapper:hover) {
-  border-color: var(--color-border-default);
-  box-shadow: var(--shadow-md);
+  border-color: var(--vs-rule);
+  box-shadow: var(--vs-shadow-s2);
 }
 
 /* 图表 tab 容器 */
@@ -519,8 +519,8 @@ const copyContent = async () => {
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: var(--color-bg-tertiary);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--vs-raised);
+  border-bottom: 1px solid var(--vs-rule);
 }
 
 .markdown-body :deep(.diagram-tabs-left) {
@@ -536,7 +536,7 @@ const copyContent = async () => {
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-placeholder);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -544,14 +544,14 @@ const copyContent = async () => {
 }
 
 .markdown-body :deep(.diagram-tab:hover) {
-  color: var(--color-text-primary);
-  background: var(--color-bg-hover);
+  color: var(--vs-ink);
+  background: var(--vs-raised);
 }
 
 .markdown-body :deep(.diagram-tab.active) {
-  background: var(--color-primary-500);
+  background: var(--vs-accent);
   color: #fff;
-  border-color: var(--color-primary-500);
+  border-color: var(--vs-accent);
 }
 
 /* 图表内容区 */
@@ -566,9 +566,9 @@ const copyContent = async () => {
   align-items: center;
   min-height: 120px;
   padding: 12px;
-  background: var(--color-bg-tertiary);
+  background: var(--vs-raised);
   border-radius: 6px;
-  border: 1px dashed var(--color-border-subtle);
+  border: 1px dashed var(--vs-rule);
 }
 
 .markdown-body :deep(.diagram-preview svg),
@@ -601,7 +601,7 @@ const copyContent = async () => {
 .markdown-body :deep(.plantuml-source-hint) {
   margin-bottom: 8px;
   font-size: 12px;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-placeholder);
 }
 
 .markdown-body :deep(.plantuml-source pre.code-block) {
@@ -627,17 +627,17 @@ const copyContent = async () => {
 .markdown-body :deep(.diagram-code pre.code-block) {
   margin: 0;
   padding: 12px;
-  background: var(--color-bg-tertiary);
+  background: var(--vs-raised);
   border-radius: 6px;
   font-size: 12px;
   line-height: 1.5;
 }
 
 .markdown-body :deep(.diagram-code pre.code-block code) {
-  font-family: var(--font-mono);
+  font-family: var(--vs-font-mono);
   white-space: pre-wrap;
   word-break: break-all;
-  color: var(--color-text-secondary);
+  color: var(--vs-ink-muted);
 }
 
 /* 图表错误状态 */
@@ -646,10 +646,10 @@ const copyContent = async () => {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: var(--color-error-bg);
-  border: 1px solid var(--color-error);
+  background: color-mix(in srgb, var(--vs-danger) 12%, transparent);
+  border: 1px solid var(--vs-danger);
   border-radius: 6px;
-  color: var(--color-error);
+  color: var(--vs-danger);
   font-size: 13px;
 }
 
@@ -668,14 +668,14 @@ const copyContent = async () => {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--vs-ink);
   font-size: 14px;
 }
 
 .markdown-body :deep(.drawio-placeholder p) {
   margin: 0;
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: var(--vs-ink-muted);
 }
 
 .markdown-body :deep(.drawio-open-btn) {
@@ -683,7 +683,7 @@ const copyContent = async () => {
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  background: var(--color-primary-500);
+  background: var(--vs-accent);
   color: #fff;
   border-radius: 6px;
   text-decoration: none;
@@ -701,7 +701,7 @@ const copyContent = async () => {
 .typing-cursor {
   display: inline;
   animation: blink 1s step-end infinite;
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
   font-weight: 300;
   margin-left: 1px;
 }
@@ -718,7 +718,7 @@ const copyContent = async () => {
 }
 
 .source-preview :deep(.source-card) {
-  background: var(--color-bg-elevated);
+  background: var(--vs-raised);
 }
 
 @keyframes source-preview-in {
@@ -828,10 +828,10 @@ const copyContent = async () => {
   gap: 5px;
   margin-top: 10px;
   padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--vs-rule);
   border-radius: 16px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--vs-ink-muted);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -839,8 +839,8 @@ const copyContent = async () => {
 }
 
 .resource-trigger-btn:hover {
-  border-color: var(--color-primary-500);
-  color: var(--color-primary-500);
+  border-color: var(--vs-accent);
+  color: var(--vs-accent);
 }
 
 /* 操作按钮栏 */
@@ -879,11 +879,11 @@ const copyContent = async () => {
 
 .action-icon-btn:disabled:hover {
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--vs-ink-placeholder);
 }
 
 .action-icon-btn.liked {
-  color: var(--color-primary-500);
+  color: var(--vs-accent);
 }
 /* ============ 响应式 ============ */
 @media (max-width: 768px) {
