@@ -1,11 +1,6 @@
 <template>
   <div id="basicLayout" :class="{ 'full-screen-layout': $route.meta.fullScreen }">
-    <a
-      v-if="$route.name !== 'UserCenter'"
-      class="layout-skip-link"
-      href="#main-content"
-      @click.prevent="mainContent?.focus()"
-    >
+    <a class="layout-skip-link" href="#main-content" @click.prevent="mainContent?.focus()">
       跳到主要内容
     </a>
 

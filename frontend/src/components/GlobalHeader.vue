@@ -75,12 +75,20 @@
         </button>
 
         <!-- 登录态 -->
-        <a-dropdown v-if="isLoggedIn" placement="bottomRight" :trigger="['click']">
+        <a-dropdown
+          v-if="isLoggedIn"
+          placement="bottomRight"
+          :trigger="['click']"
+          :open="userMenuOpen"
+          @open-change="userMenuOpen = $event"
+        >
           <button
             type="button"
             class="user-trigger vs-focus-ring"
             aria-label="用户菜单"
             aria-haspopup="menu"
+            :aria-expanded="userMenuOpen"
+            @keydown.esc="closeUserMenu"
           >
             <a-avatar :src="loginUserStore.loginUser.userAvatar" :size="28" class="user-avatar">
               {{ avatarInitial }}
@@ -255,6 +263,10 @@ const { currentTheme, toggleTheme } = useTheme()
 const drawerOpen = ref(false)
 const drawerTrigger = ref<HTMLButtonElement | null>(null)
 const spaceMenuOpen = ref(false)
+const userMenuOpen = ref(false)
+const closeUserMenu = () => {
+  userMenuOpen.value = false
+}
 
 /*
  * antd 的 Dropdown 默认不响应 Esc（只处理 hover/click），

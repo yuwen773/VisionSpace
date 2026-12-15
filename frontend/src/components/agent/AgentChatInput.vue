@@ -54,11 +54,15 @@
               v-if="att.status === 'error'"
               class="retry-badge"
               @click.stop="retryUpload(att)"
-              aria-label="重试上传"
+              :aria-label="'重试上传 ' + att.name"
             >
               重试
             </button>
-            <button class="remove-badge" @click="removeAttachment(att)" aria-label="移除">
+            <button
+              class="remove-badge"
+              @click="removeAttachment(att)"
+              :aria-label="'移除 ' + att.name"
+            >
               &times;
             </button>
           </template>
@@ -80,7 +84,11 @@
               </svg>
             </div>
             <span class="file-name">{{ truncateName(att.name) }}</span>
-            <button class="remove-badge" @click="removeAttachment(att)" aria-label="移除">
+            <button
+              class="remove-badge"
+              @click="removeAttachment(att)"
+              :aria-label="'移除 ' + att.name"
+            >
               &times;
             </button>
           </template>
