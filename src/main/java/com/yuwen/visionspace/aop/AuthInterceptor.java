@@ -7,6 +7,7 @@ import com.yuwen.visionspace.model.entity.User;
 import com.yuwen.visionspace.model.enums.UserRoleEnum;
 import com.yuwen.visionspace.service.UserService;
 import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
