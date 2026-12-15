@@ -149,6 +149,16 @@ public class UserController {
     }
 
     /**
+     * 注销当前登录账号（自助）：擦除本人数据并撤销全部令牌
+     */
+    @PostMapping("/delete/self")
+    public BaseResponse<Boolean> deleteSelf(HttpServletRequest request) {
+        User loginUser = userService.getLoginUser(request);
+        boolean b = userService.deleteUser(loginUser.getId());
+        return ResultUtils.success(b);
+    }
+
+    /**
      * 更新用户
      */
     @PostMapping("/update")
