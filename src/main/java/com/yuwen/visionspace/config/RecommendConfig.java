@@ -1,5 +1,6 @@
 package com.yuwen.visionspace.config;
 
+import jakarta.annotation.PostConstruct;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -23,4 +24,20 @@ public class RecommendConfig {
     private double timeDecayRate = 0.05;
     /** 推荐结果缓存存活时间（单位：分钟） */
     private int cacheTtlMinutes = 5;
+
+    /** 权重配置合法性校验：任一权重为负、权重和不为 1 或衰减速率非正，启动即失败。 */
+    @PostConstruct
+    public void validate() {
+        double sum = engagementWeight + freshnessWeight + qualityWeight + conversionWeight + manualWeight;
+        if (engagementWeight < 0 || freshnessWeight < 0 || qualityWeight < 0
+                || conversionWeight < 0 || manualWeight < 0) {
+            throw new IllegalStateException("推荐权重不得为负: " + this);
+        }
+        if (Math.abs(sum - 1.0) > 0.001) {
+            throw new IllegalStateException("推荐权重之和必须为 1，当前为 " + sum);
+        }
+        if (timeDecayRate <= 0) {
+            throw new IllegalStateException("推荐时间衰减速率必须为正: " + timeDecayRate);
+        }
+    }
 }
