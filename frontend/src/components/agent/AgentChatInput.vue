@@ -11,7 +11,7 @@
     @dragleave.prevent="onDragLeave"
     @drop.prevent="onDrop"
   >
-    <div class="input-container vs-glass vs-glass-g3 vs-shadow-2">
+    <div class="input-container vs-glass vs-glass-g2 vs-shadow-2">
       <!-- Attachment preview strip -->
       <div v-if="attachments.length > 0" class="attachment-strip">
         <div
@@ -513,7 +513,7 @@ onUnmounted(() => {
   padding: 12px clamp(16px, 4vw, 24px) 8px;
 }
 
-/* ============ Input Container：G3 液态玻璃对话输入区（对齐 components/01-core） ============ */
+/* ============ Input Container：G2 液态玻璃对话输入区（DESIGN 定 Composer=G2；G3 未验证不得承载文字） ============ */
 .input-container {
   overflow: hidden;
   border-radius: var(--vs-radius-xl);
@@ -527,6 +527,9 @@ onUnmounted(() => {
     inset 0 1px 2px var(--vs-edge-highlight),
     var(--vs-shadow-s2),
     0 0 0 3px var(--vs-focus-halo);
+  /* 焦点轮廓不可由光晕代替（materials.md）：2px 实线 --vs-focus 作主指示，光晕保留为辅助 */
+  outline: 2px solid var(--vs-focus);
+  outline-offset: 2px;
 }
 
 /* ============ Attachment Strip ============ */
@@ -783,7 +786,8 @@ onUnmounted(() => {
   padding: var(--vs-space-16) var(--vs-space-20) var(--vs-space-8);
   border: 0;
   outline: none;
-  background: transparent;
+  /* 输入区垫实体底色：正文与占位符在任意玻璃底图下都按 surface 比值达标 */
+  background: var(--vs-surface);
   color: var(--vs-ink);
   font-family: var(--vs-font-sans);
   font-size: 15px;

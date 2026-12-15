@@ -78,7 +78,7 @@
       </div>
 
       <div class="landing-promo vs-glass vs-glass-g3 vs-shadow-2">
-        <div class="landing-promo__body">
+        <div class="landing-promo__body vs-solid-plate">
           <span class="landing-promo__icon" aria-hidden="true">
             <Sparkles :size="18" />
           </span>
@@ -387,6 +387,9 @@ onMounted(() => {
   align-items: center;
   gap: var(--vs-space-16);
   min-width: 0;
+  /* G3 容器内文字垫实体 plate，保证任意底图下标题/副文对比度达标 */
+  border-radius: var(--vs-radius-lg);
+  padding: var(--vs-space-12) var(--vs-space-16);
 }
 
 .landing-promo__icon {
