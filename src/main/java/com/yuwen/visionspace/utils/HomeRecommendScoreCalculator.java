@@ -27,6 +27,9 @@ public class HomeRecommendScoreCalculator {
     private static final double COLLECT_WEIGHT = 0.15;
     private static final double DOWNLOAD_WEIGHT = 0.15;
     private static final double SHARE_WEIGHT = 0.10;
+    /** 互动细分权重之和：归一化必须按它缩放，否则名义 0.40 权重实际只贡献不到 0.045 的摆幅。 */
+    private static final double ENGAGEMENT_SUB_WEIGHT_SUM =
+            VIEW_WEIGHT + LIKE_WEIGHT + COLLECT_WEIGHT + DOWNLOAD_WEIGHT + SHARE_WEIGHT;
     // 互动评分归一化分母 (假设 log1p 最大值约为 15)
     private static final double ENGAGEMENT_MAX_LOG_VALUE = 15.0;
 
@@ -57,9 +60,9 @@ public class HomeRecommendScoreCalculator {
         double downloadScore = Math.log1p(stats == null ? 0 : stats.getDownloadCount()) * DOWNLOAD_WEIGHT;
         double shareScore = Math.log1p(stats == null ? 0 : stats.getShareCount()) * SHARE_WEIGHT;
 
-        // 归一化到 [0, 1]
+        // 归一化到 [0, 1]：先扣掉子权重之和的量纲，让互动分项与其它分项同为 [0,1]
         double rawScore = viewScore + likeScore + collectScore + downloadScore + shareScore;
-        return rawScore / ENGAGEMENT_MAX_LOG_VALUE;
+        return Math.min(1.0, rawScore / (ENGAGEMENT_SUB_WEIGHT_SUM * ENGAGEMENT_MAX_LOG_VALUE));
     }
 
     /**
@@ -102,13 +105,14 @@ public class HomeRecommendScoreCalculator {
      * 转化评分 (基于 CTR)
      */
     private double calculateConversionScore(PictureStats stats) {
-        if (stats == null || stats.getImpressionCount() == null || stats.getImpressionCount() == 0) {
-            return 0.5; // 默认中等转化率
-        }
-        long clicks = (stats.getLikeCount() == null ? 0 : stats.getLikeCount())
+        long impressions = stats == null || stats.getImpressionCount() == null ? 0 : stats.getImpressionCount();
+        long clicks = stats == null ? 0
+                : (stats.getLikeCount() == null ? 0 : stats.getLikeCount())
                     + (stats.getCollectCount() == null ? 0 : stats.getCollectCount())
                     + (stats.getShareCount() == null ? 0 : stats.getShareCount());
-        double ctr = (double) clicks / stats.getImpressionCount();
+        // 带先验的平滑 CTR：无曝光新图不再是固定 0.5（与有真实转化同等），
+        // 先验 1 次点击 / 50 次曝光（2% 基准），避免小样本噪声直接拉满或清零
+        double ctr = (clicks + 1.0) / (impressions + 50.0);
         return Math.min(1.0, ctr * 10); // CTR 10% 为满分
     }
 
@@ -116,7 +120,7 @@ public class HomeRecommendScoreCalculator {
      * 人工评分 (预留字段, 管理员可以手动调整)
      */
     private double calculateManualScore() {
-        // TODO: 后续实现管理员手动评分功能
-        return 0.5;
+        // 人工评分尚未实现：返回 0 而非常量 0.5，避免给所有图片叠加一个无意义的固定分
+        return 0.0;
     }
 }
