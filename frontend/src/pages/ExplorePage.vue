@@ -1218,11 +1218,11 @@ onUnmounted(() => {
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid color-mix(in srgb, var(--vs-surface) 72%, transparent);
   border-radius: var(--vs-radius-pill);
-  background: rgba(255, 255, 255, 0.86);
+  background: color-mix(in srgb, var(--vs-surface) 86%, transparent);
   box-shadow: 0 4px 14px -2px rgba(30, 26, 70, 0.18);
-  color: #17182a;
+  color: var(--vs-ink);
   cursor: pointer;
   -webkit-backdrop-filter: blur(10px) saturate(140%);
   backdrop-filter: blur(10px) saturate(140%);
@@ -1234,7 +1234,7 @@ onUnmounted(() => {
 }
 
 .explore-card__action:hover {
-  background: #ffffff;
+  background: var(--vs-surface);
   color: var(--vs-accent);
   transform: translateY(-1px);
 }

@@ -396,14 +396,14 @@ onMounted(() => {
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background-image: linear-gradient(140deg, #ede9fe 0%, #e0e7ff 55%, #fce7f3 100%);
-  color: #6d28d9;
+  background-color: var(--vs-accent-soft);
+  color: var(--vs-accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .landing:not(.is-light) .landing-promo__icon {
-  background-image: linear-gradient(140deg, rgba(109, 40, 217, 0.45), rgba(79, 70, 229, 0.3));
-  color: #ddd6fe;
+  background-color: color-mix(in srgb, var(--vs-accent) 45%, transparent);
+  color: var(--vs-accent);
 }
 
 .landing-promo__copy {
