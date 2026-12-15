@@ -111,15 +111,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     @Override
     public LoginUserVO userLogin(String userAccount, String userPassword, HttpServletRequest request) {
         User user = authenticateForPassword(userAccount, userPassword);
-        // 防会话固定：登录成功即轮换 Session ID（保留属性与 CSRF 令牌），
-        // 预置的旧会话 Cookie 在登录后立即失效
+        // 防会话固定：仅在匿名会话首次登录时轮换 Session ID（保留属性与 CSRF 令牌），
+        // 预置的旧会话 Cookie 在登录后立即失效；已登录会话重复登录不再轮换，
+        // 否则同一会话上的其它标签页/协作连接持有的旧会话标识会被误伤
+        HttpSession existing = request.getSession(false);
+        boolean alreadyLoggedIn = existing != null
+                && existing.getAttribute(UserConstant.USER_LOGIN_STATE) != null;
         HttpSession session = request.getSession();
-        try {
-            request.changeSessionId();
-        } catch (IllegalStateException e) {
-            // 个别容器/代理不支持轮换时退化：重建会话并迁移属性
-            session.invalidate();
-            session = request.getSession(true);
+        if (!alreadyLoggedIn) {
+            try {
+                request.changeSessionId();
+            } catch (IllegalStateException e) {
+                // 个别容器/代理不支持轮换时退化：重建会话
+                session.invalidate();
+                session = request.getSession(true);
+            }
         }
         // 保存用户的登录态
         session.setAttribute(UserConstant.USER_LOGIN_STATE, user);
