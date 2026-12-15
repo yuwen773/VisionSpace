@@ -1,10 +1,11 @@
 package com.yuwen.visionspace.manager.websocket;
 
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
-import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
+import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean;
 
 import jakarta.annotation.Resource;
 
@@ -40,13 +41,17 @@ public class WebSocketConfig implements WebSocketConfigurer {
     }
 
     /**
-     * 传输层硬限额：协议只有 type/editAction 两字段，8KB 足够（契约量级）；
-     * 发送限时与缓冲上限避免慢接收者在消费/广播线程上无限占用。
+     * 容器层硬限额：协议只有 type/editAction 两字段，8KB 足够（契约量级）；
+     * 异步发送超时避免慢接收者在消费/广播线程上无限占用。
+     * plain WebSocketConfigurer 无传输配置钩子，限额走标准 Servlet 容器工厂。
      */
-    @Override
-    public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
-        registration.setMessageSizeLimit(8192);
-        registration.setSendTimeLimit(5000);
-        registration.setSendBufferSizeLimit(65536);
+    @Bean
+    public ServletServerContainerFactoryBean createWebSocketContainer() {
+        ServletServerContainerFactoryBean container = new ServletServerContainerFactoryBean();
+        container.setMaxTextMessageBufferSize(8192);
+        container.setMaxBinaryMessageBufferSize(8192);
+        container.setAsyncSendTimeout(5000L);
+        container.setMaxSessionIdleTimeout(120_000L);
+        return container;
     }
 }
