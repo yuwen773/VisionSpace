@@ -1,5 +1,7 @@
 name: Compile check (temporary diagnostic)
 on:
+  push:
+    branches: [fix/websocket-hardening]
   workflow_dispatch:
 permissions:
   contents: read
