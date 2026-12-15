@@ -6,7 +6,6 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.yuwen.visionspace.annotation.AuthCheck;
-import com.yuwen.visionspace.api.aliyunai.AliYunAiApi;
 import com.yuwen.visionspace.api.aliyunai.model.CreateOutPaintingTaskResponse;
 import com.yuwen.visionspace.api.aliyunai.model.GetOutPaintingTaskResponse;
 import com.yuwen.visionspace.api.imagesearch.ImageSearchApiFacade;
@@ -77,9 +76,6 @@ public class PictureController {
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
-
-    @Resource
-    private AliYunAiApi aliYunAiApi;
 
     @Resource
     private SpaceAuthority spaceAuthority;
@@ -465,9 +461,11 @@ public class PictureController {
      * 查询 AI 扩图任务
      */
     @GetMapping("/out_painting/get_task")
-    public BaseResponse<GetOutPaintingTaskResponse> getPictureOutPaintingTask(@RequestParam("taskId") String taskId) {
+    public BaseResponse<GetOutPaintingTaskResponse> getPictureOutPaintingTask(@RequestParam("taskId") String taskId,
+                                                                              HttpServletRequest request) {
         ThrowUtils.throwIf(StrUtil.isBlank(taskId), ErrorCode.PARAMS_ERROR);
-        GetOutPaintingTaskResponse task = aliYunAiApi.getOutPaintingTask(taskId);
+        User loginUser = userService.getLoginUser(request);
+        GetOutPaintingTaskResponse task = pictureService.getPictureOutPaintingTask(taskId, loginUser);
         return ResultUtils.success(task);
     }
 }

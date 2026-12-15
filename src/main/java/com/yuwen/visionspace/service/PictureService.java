@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.yuwen.visionspace.api.aliyunai.model.CreateOutPaintingTaskResponse;
+import com.yuwen.visionspace.api.aliyunai.model.GetOutPaintingTaskResponse;
 import com.yuwen.visionspace.model.dto.picture.*;
 import com.yuwen.visionspace.model.entity.Picture;
 import com.yuwen.visionspace.model.entity.User;
@@ -122,6 +123,11 @@ public interface PictureService extends IService<Picture> {
      * @param loginUser
      */
     CreateOutPaintingTaskResponse createPictureOutPaintingTask(CreatePictureOutPaintingTaskRequest createPictureOutPaintingTaskRequest, User loginUser);
+
+    /**
+     * 查询扩图任务（只对任务创建者或管理员可见）
+     */
+    GetOutPaintingTaskResponse getPictureOutPaintingTask(String taskId, User loginUser);
 
     /**
      * 查询所有审核通过的公开图片

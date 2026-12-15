@@ -12,6 +12,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.yuwen.visionspace.api.aliyunai.AliYunAiApi;
 import com.yuwen.visionspace.api.aliyunai.model.CreateOutPaintingTaskRequest;
 import com.yuwen.visionspace.api.aliyunai.model.CreateOutPaintingTaskResponse;
+import com.yuwen.visionspace.api.aliyunai.model.GetOutPaintingTaskResponse;
+import com.yuwen.visionspace.model.enums.UserRoleEnum;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import com.yuwen.visionspace.exception.BusinessException;
 import com.yuwen.visionspace.exception.ErrorCode;
 import com.yuwen.visionspace.exception.ThrowUtils;
@@ -44,6 +47,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import java.awt.*;
+import java.time.Duration;
 import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -87,6 +91,13 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
     @Resource
     private AliYunAiApi aliYunAiApi;
+
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+
+    /** 扩图任务归属键前缀：任务结果直链只对创建者本人（或管理员）可见。 */
+    private static final String OUT_PAINTING_OWNER_KEY_PREFIX = "vision-space:outpainting:owner:";
+    private static final Duration OUT_PAINTING_OWNER_TTL = Duration.ofDays(7);
 
     @Resource
     private SpaceAuthority spaceAuthority;
@@ -461,7 +472,30 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         createOutPaintingTaskRequest.setInput(input);
         createOutPaintingTaskRequest.setParameters(createPictureOutPaintingTaskRequest.getParameters());
         // 创建任务
-        return aliYunAiApi.createOutPaintingTask(createOutPaintingTaskRequest);
+        CreateOutPaintingTaskResponse response = aliYunAiApi.createOutPaintingTask(createOutPaintingTaskRequest);
+        // 登记任务归属：查询端点据此只向创建者本人（或管理员）返回结果
+        if (response != null && response.getOutput() != null
+                && StrUtil.isNotBlank(response.getOutput().getTaskId())) {
+            stringRedisTemplate.opsForValue().set(
+                    OUT_PAINTING_OWNER_KEY_PREFIX + response.getOutput().getTaskId(),
+                    String.valueOf(loginUser.getId()),
+                    OUT_PAINTING_OWNER_TTL);
+        }
+        return response;
+    }
+
+    @Override
+    public GetOutPaintingTaskResponse getPictureOutPaintingTask(String taskId, User loginUser) {
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.NOT_LOGIN_ERROR);
+        ThrowUtils.throwIf(StrUtil.isBlank(taskId), ErrorCode.PARAMS_ERROR);
+        String ownerId = stringRedisTemplate.opsForValue().get(OUT_PAINTING_OWNER_KEY_PREFIX + taskId);
+        boolean isAdmin = UserRoleEnum.ADMIN.getValue().equals(loginUser.getUserRole());
+        // 归属未知（不存在或已过期）按不存在处理，不泄露任务存在性
+        ThrowUtils.throwIf(ownerId == null, ErrorCode.NOT_FOUND_ERROR, "任务不存在");
+        if (!isAdmin && !ownerId.equals(String.valueOf(loginUser.getId()))) {
+            throw new BusinessException(ErrorCode.NO_AUTH_ERROR, "无权查看该任务");
+        }
+        return aliYunAiApi.getOutPaintingTask(taskId);
     }
 
     @Override
