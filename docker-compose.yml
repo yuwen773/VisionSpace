@@ -57,7 +57,19 @@ services:
     # 不发布 ports：Redis 只留在 internal 网络
     expose:
       - "6379"
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
+    # 显式持久化与内存上限：会话（30 天）存 Redis，丢卷=全员重登录；AOF 每秒落盘收敛丢失窗口
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
     volumes:
       - redis-data:/data
     healthcheck:

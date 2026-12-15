@@ -87,7 +87,7 @@
   --vs-radius-pill: 999px;
 
   /* ---- 控件尺寸（DESIGN.md components） ---- */
-  --vs-control-height-button: 40px;
+  --vs-control-height-button: 44px;
   --vs-control-height-input: 44px;
   --vs-control-height-search: 52px;
   --vs-control-height-chip: 34px;
@@ -180,22 +180,22 @@
     transparent 92%
   );
 
-  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 64%, transparent);
-  --vs-glass-g1-blur: 14px;
-  --vs-glass-g1-saturate: 145%;
+  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 84%, transparent);
+  --vs-glass-g1-blur: 8px;
+  --vs-glass-g1-saturate: 115%;
 
-  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 74%, transparent);
-  --vs-glass-g2-blur: 22px;
-  --vs-glass-g2-saturate: 160%;
+  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 90%, transparent);
+  --vs-glass-g2-blur: 16px;
+  --vs-glass-g2-saturate: 125%;
 
-  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 46%, transparent);
-  --vs-glass-g3-blur: 18px;
-  --vs-glass-g3-saturate: 180%;
+  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 60%, transparent);
+  --vs-glass-g3-blur: 12px;
+  --vs-glass-g3-saturate: 140%;
 
   /* ---- 高频控件表面（轻盈胶囊、柔润输入、丝滑主按钮） ---- */
   --vs-chip-bg: rgba(255, 255, 255, 0.82);
   --vs-chip-bg-hover: rgba(255, 255, 255, 0.96);
-  --vs-chip-border: rgba(109, 40, 217, 0.09);
+  --vs-chip-border: var(--vs-control-border);
   --vs-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px -2px rgba(88, 60, 165, 0.08);
   --vs-chip-selected-bg: linear-gradient(135deg, #efe7ff 0%, #e1d4ff 100%);
   --vs-chip-selected-ink: var(--vs-accent);
@@ -203,11 +203,12 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 4px 14px -3px rgba(109, 40, 217, 0.22);
 
   --vs-input-bg: rgba(255, 255, 255, 0.72);
-  --vs-input-border: rgba(109, 40, 217, 0.14);
+  --vs-input-border: var(--vs-control-border);
   --vs-input-shadow: inset 0 1px 2px rgba(30, 26, 70, 0.03), 0 2px 8px -2px rgba(88, 60, 165, 0.06);
 
-  --vs-cta-bg: linear-gradient(135deg, #7c3aed 0%, #6d28d9 52%, #8b5cf6 100%);
-  --vs-cta-bg-hover: linear-gradient(135deg, #6d28d9 0%, #5b21b6 52%, #7c3aed 100%);
+  /* 主按钮纯色 accent（DESIGN button-primary）：渐变最浅端点曾跌破 4.5:1 文字对比度 */
+  --vs-cta-bg: var(--vs-accent);
+  --vs-cta-bg-hover: #5b21b6;
   --vs-cta-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 22px -4px rgba(109, 40, 217, 0.34);
   --vs-focus-halo: rgba(109, 40, 217, 0.18);
@@ -281,22 +282,22 @@
     transparent 92%
   );
 
-  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 68%, transparent);
-  --vs-glass-g1-blur: 14px;
-  --vs-glass-g1-saturate: 145%;
+  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 88%, transparent);
+  --vs-glass-g1-blur: 8px;
+  --vs-glass-g1-saturate: 115%;
 
-  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 78%, transparent);
-  --vs-glass-g2-blur: 22px;
-  --vs-glass-g2-saturate: 155%;
+  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 92%, transparent);
+  --vs-glass-g2-blur: 16px;
+  --vs-glass-g2-saturate: 125%;
 
-  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 48%, transparent);
-  --vs-glass-g3-blur: 18px;
-  --vs-glass-g3-saturate: 180%;
+  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 65%, transparent);
+  --vs-glass-g3-blur: 12px;
+  --vs-glass-g3-saturate: 140%;
 
   /* ---- 高频控件表面（深色版本：深邃半透明磨砂底，保证叠在光带上依然清晰） ---- */
   --vs-chip-bg: rgba(23, 27, 45, 0.72);
   --vs-chip-bg-hover: rgba(36, 40, 64, 0.88);
-  --vs-chip-border: rgba(255, 255, 255, 0.14);
+  --vs-chip-border: var(--vs-control-border);
   --vs-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
   --vs-chip-selected-bg: linear-gradient(
     135deg,
@@ -308,11 +309,12 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 16px -3px rgba(139, 92, 246, 0.34);
 
   --vs-input-bg: rgba(255, 255, 255, 0.05);
-  --vs-input-border: rgba(255, 255, 255, 0.14);
+  --vs-input-border: var(--vs-control-border);
   --vs-input-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px -2px rgba(0, 0, 0, 0.26);
 
-  --vs-cta-bg: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 55%, #8b5cf6 100%);
-  --vs-cta-bg-hover: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 55%, #a78bfa 100%);
+  /* 主按钮纯色 accent（DESIGN button-primary）：渐变最浅端点曾跌破 4.5:1 文字对比度 */
+  --vs-cta-bg: var(--vs-accent);
+  --vs-cta-bg-hover: #ddd6fe;
   --vs-cta-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 24px -4px rgba(139, 92, 246, 0.36);
   --vs-focus-halo: rgba(196, 181, 253, 0.24);

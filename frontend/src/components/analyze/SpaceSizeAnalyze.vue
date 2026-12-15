@@ -75,13 +75,22 @@ watchEffect(() => {
 
 const options = computed(() => {
   const isDark = currentTheme.value === 'aurora'
-  const ink = isDark ? '#F5F5FC' : '#17182A'
-  const muted = isDark ? '#BEC3D8' : '#555A70'
-  const surface = isDark ? '#171B2D' : '#FFFFFF'
-  const rule = isDark ? 'rgba(196, 181, 253, 0.14)' : 'rgba(109, 40, 217, 0.12)'
-  const pieColors = isDark
-    ? ['#C4B5FD', '#93C5FD', '#6EE7B7', '#FCD34D', '#FCA5A5']
-    : ['#6D28D9', '#1D4ED8', '#047857', '#B45309', '#B91C1C']
+  // 图表色从当前主题的语义令牌读取（读取失败时用对应主题的已知角色值兜底）
+  const rootStyle =
+    typeof document !== 'undefined' ? getComputedStyle(document.documentElement) : null
+  const token = (name: string, fallback: string) =>
+    rootStyle?.getPropertyValue(name).trim() || fallback
+  const ink = token('--vs-ink', isDark ? '#F5F5FC' : '#17182A')
+  const muted = token('--vs-ink-muted', isDark ? '#BEC3D8' : '#555A70')
+  const surface = token('--vs-surface', isDark ? '#171B2D' : '#FFFFFF')
+  const rule = token('--vs-rule', isDark ? 'rgba(196, 181, 253, 0.14)' : 'rgba(109, 40, 217, 0.12)')
+  const pieColors = [
+    token('--vs-accent', isDark ? '#C4B5FD' : '#6D28D9'),
+    token('--vs-info', isDark ? '#93C5FD' : '#1D4ED8'),
+    token('--vs-success', isDark ? '#6EE7B7' : '#047857'),
+    token('--vs-warning', isDark ? '#FCD34D' : '#B45309'),
+    token('--vs-danger', isDark ? '#FCA5A5' : '#B91C1C'),
+  ]
 
   const pieData =
     dataList.value?.map((item, index: number) => ({

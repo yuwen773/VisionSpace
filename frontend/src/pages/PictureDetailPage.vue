@@ -1097,12 +1097,12 @@ watch(
 
 .detail-nav,
 .detail-controls {
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  background-color: rgba(255, 255, 255, 0.84);
+  border: 1px solid color-mix(in srgb, var(--vs-surface) 80%, transparent);
+  background-color: color-mix(in srgb, var(--vs-surface) 84%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
     0 8px 24px -4px rgba(30, 26, 70, 0.16);
-  color: #17182a;
+  color: var(--vs-ink);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
   backdrop-filter: blur(14px) saturate(150%);
 }

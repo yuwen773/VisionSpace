@@ -96,6 +96,9 @@ REQUIRED_DEPLOY_FILES = [
     "flyway-migrate.sh",
     "postflight-check.sh",
     "backup-db.sh",
+    "vision-space-backup.service",
+    "vision-space-backup.timer",
+    "backup-from-app-env.sh",
 ]
 
 

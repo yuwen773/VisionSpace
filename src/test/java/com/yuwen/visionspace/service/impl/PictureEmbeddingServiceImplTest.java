@@ -122,6 +122,21 @@ class PictureEmbeddingServiceImplTest {
     }
 
     @Test
+    void emptyJsonSentinelCaptionIsNotIndexedAsText() {
+        Picture picture = approved(null);
+        picture.setIntroduction(null);
+        picture.setCategory(null);
+        picture.setTags(null);
+        givenPicture(picture);
+        when(vlCaptionService.generateRichCaption(anyString())).thenReturn("{}");
+
+        service.syncPictureIndexNow(PICTURE_ID);
+
+        verify(vectorStore).delete(List.of("picture_7"));
+        verify(vectorStore, never()).add(any());
+    }
+
+    @Test
     void failedWriteKeepsThePreviousDocumentAndRecordsRetry() {
         givenPicture(approved("科技感蓝色背景"));
         when(vlCaptionService.generateRichCaption(anyString())).thenReturn("蓝色渐变");

@@ -121,13 +121,13 @@ components:
     textColor: '{colors.light.on-accent}'
     rounded: '{rounded.md}'
     typography: '{typography.control}'
-    height: 40px
+    height: 44px
   button-secondary-light:
     backgroundColor: '{colors.light.raised}'
     textColor: '{colors.light.ink}'
     rounded: '{rounded.md}'
     typography: '{typography.control}'
-    height: 40px
+    height: 44px
   input-light:
     backgroundColor: '{colors.light.surface}'
     textColor: '{colors.light.ink}'
@@ -177,13 +177,13 @@ components:
     textColor: '{colors.dark.on-accent}'
     rounded: '{rounded.md}'
     typography: '{typography.control}'
-    height: 40px
+    height: 44px
   button-secondary-dark:
     backgroundColor: '{colors.dark.raised}'
     textColor: '{colors.dark.ink}'
     rounded: '{rounded.md}'
     typography: '{typography.control}'
-    height: 40px
+    height: 44px
   input-dark:
     backgroundColor: '{colors.dark.surface}'
     textColor: '{colors.dark.ink}'

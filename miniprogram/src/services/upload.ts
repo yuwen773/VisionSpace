@@ -8,7 +8,7 @@
 import { API_BASE_URL, API_PREFIX } from '../config/env'
 import { isLoginExpired, NETWORK_ERROR_CODE } from '../logic/errors'
 import type { PictureVO } from './types'
-import { clearToken, getToken, getTokenName } from './session'
+import { clearSession, getToken, getTokenName } from './session'
 import { ApiError, isBaseResponse, toApiError } from './http'
 
 const UPLOAD_TIMEOUT_MS = 60000
@@ -43,7 +43,7 @@ export function uploadPictureFile(params: UploadPictureParams): Promise<PictureV
         const parsed = parseResponse(response.statusCode, response.data)
         if (parsed instanceof ApiError) {
           if (isLoginExpired(parsed.code)) {
-            clearToken()
+            clearSession()
           }
           reject(parsed)
           return
@@ -65,6 +65,12 @@ export function uploadPictureFile(params: UploadPictureParams): Promise<PictureV
 
 /** 只把「确定的业务错误」当 ApiError 返回，成功时直接给 data。 */
 function parseResponse(statusCode: number, raw: string): PictureVO | ApiError {
+  if (statusCode === 401) {
+    return toApiError(40100)
+  }
+  if (statusCode === 403) {
+    return toApiError(40101)
+  }
   if (statusCode < 200 || statusCode >= 300) {
     return toApiError(50000, '上传服务暂时不可用')
   }

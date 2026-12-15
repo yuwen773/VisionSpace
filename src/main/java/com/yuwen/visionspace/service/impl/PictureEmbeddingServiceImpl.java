@@ -128,13 +128,16 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
         for (int i = 0; i < pictures.size(); i += BATCH_SIZE) {
             List<Picture> batch = pictures.subList(i, Math.min(i + BATCH_SIZE, pictures.size()));
             List<Document> docs = new ArrayList<>();
+            List<Long> docPictureIds = new ArrayList<>();
             for (Picture picture : batch) {
                 try {
                     Document document = buildDocument(picture);
                     if (document != null) {
                         docs.add(document);
+                        docPictureIds.add(picture.getId());
                     }
                 } catch (Exception e) {
+                    recordFailure(picture.getId(), PictureIndexState.Operation.UPSERT, e);
                     log.error("构建文档失败, pictureId={}", picture.getId(), e);
                 }
             }
@@ -147,6 +150,10 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
                 log.info("全量同步进度: {}/{}", Math.min(i + BATCH_SIZE, pictures.size()), pictures.size());
             } catch (Exception e) {
                 log.error("批量嵌入失败, offset={}", i, e);
+                // 整批失败时逐图登记待办，避免失败图片永久缺索引且无人知晓
+                for (Long pictureId : docPictureIds) {
+                    recordFailure(pictureId, PictureIndexState.Operation.UPSERT, e);
+                }
             }
         }
 
@@ -199,9 +206,21 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
         appendIfPresent(text, picture.getIntroduction());
         appendIfPresent(text, picture.getCategory());
         appendIfPresent(text, picture.getTags());
-        appendIfPresent(text, richCaption);
+        // 旧缓存/旧实现可能留下 "{}" 这类空对象哨兵，不能当成有效描述写进向量
+        if (isUsableRichCaption(richCaption)) {
+            appendIfPresent(text, richCaption);
+        }
         // Chroma 不接受空文本；没有可索引内容时不落库
         return text.isEmpty() ? null : text.toString();
+    }
+
+    /** 视觉描述是否有效：空、空 JSON 对象/数组与字符串 null 均视为无描述。 */
+    private static boolean isUsableRichCaption(String richCaption) {
+        if (richCaption == null || richCaption.isBlank()) {
+            return false;
+        }
+        String trimmed = richCaption.trim();
+        return !"{}".equals(trimmed) && !"[]".equals(trimmed) && !"null".equals(trimmed);
     }
 
     private void appendIfPresent(StringBuilder text, String value) {
@@ -233,7 +252,10 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
         try {
             int attempts = currentAttempts(pictureId) + 1;
             Date nextRetry = new Date(System.currentTimeMillis() + backoffMinutes(attempts) * 60_000L);
-            taskMapper.recordFailure(pictureId, operation.name(), PictureIndexTask.STATUS_FAILED,
+            // 达到上限转死信状态：selectRetryable 只取 FAILED，毒丸任务不再无限轮询
+            int status = attempts >= PictureIndexTask.MAX_ATTEMPTS
+                    ? PictureIndexTask.STATUS_DEAD : PictureIndexTask.STATUS_FAILED;
+            taskMapper.recordFailure(pictureId, operation.name(), status,
                     attempts, summarize(failure), nextRetry);
         } catch (Exception e) {
             log.error("索引重试待办登记失败, pictureId={}", pictureId, e);

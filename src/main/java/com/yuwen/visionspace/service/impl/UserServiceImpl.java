@@ -28,7 +28,19 @@ import com.yuwen.visionspace.service.PasswordHasher;
 import com.yuwen.visionspace.service.PictureService;
 import com.yuwen.visionspace.service.UserService;
 import com.yuwen.visionspace.service.VipRedemptionService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.yuwen.visionspace.mapper.AgentMessageMapper;
+import com.yuwen.visionspace.mapper.AgentSessionMapper;
+import com.yuwen.visionspace.mapper.UserFeedbackMapper;
 import com.yuwen.visionspace.mapper.UserMapper;
+import com.yuwen.visionspace.mapper.UserPictureActionMapper;
+import com.yuwen.visionspace.mapper.UserPreferenceMapper;
+import com.yuwen.visionspace.model.entity.AgentMessage;
+import com.yuwen.visionspace.model.entity.AgentSession;
+import com.yuwen.visionspace.model.entity.UserFeedback;
+import com.yuwen.visionspace.model.entity.UserPictureAction;
+import com.yuwen.visionspace.model.entity.UserPreference;
+import com.yuwen.visionspace.service.PictureDeletionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -111,8 +123,24 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     @Override
     public LoginUserVO userLogin(String userAccount, String userPassword, HttpServletRequest request) {
         User user = authenticateForPassword(userAccount, userPassword);
+        // 防会话固定：仅在匿名会话首次登录时轮换 Session ID（保留属性与 CSRF 令牌），
+        // 预置的旧会话 Cookie 在登录后立即失效；已登录会话重复登录不再轮换，
+        // 否则同一会话上的其它标签页/协作连接持有的旧会话标识会被误伤
+        HttpSession existing = request.getSession(false);
+        boolean alreadyLoggedIn = existing != null
+                && existing.getAttribute(UserConstant.USER_LOGIN_STATE) != null;
+        HttpSession session = request.getSession();
+        if (!alreadyLoggedIn) {
+            try {
+                request.changeSessionId();
+            } catch (IllegalStateException e) {
+                // 个别容器/代理不支持轮换时退化：重建会话
+                session.invalidate();
+                session = request.getSession(true);
+            }
+        }
         // 保存用户的登录态
-        request.getSession().setAttribute(UserConstant.USER_LOGIN_STATE, user);
+        session.setAttribute(UserConstant.USER_LOGIN_STATE, user);
         // 记录用户登录态到 Sa-token，便于空间鉴权时使用，注意保证该用户信息与 SpringSession 中的信息过期时间一致
         StpKit.SPACE.login(user.getId());
         StpKit.SPACE.getSession().set(UserConstant.USER_LOGIN_STATE, user);
@@ -157,11 +185,70 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 换绑新账号又撞唯一索引（40103），两头都走不通。
         // 两步必须同一事务：解绑成功而删除失败会留下「账号还在、绑定没了」的中间态。
         // 解绑的 UPDATE 会锁住该行，并发绑定只能在它前后排队，不会插进两步之间。
+        // 擦除编排：先删该用户图片/Agent 会话/偏好/反馈/行为记录，再逻辑删账号并解绑微信
+        eraseUserData(this.getById(id));
         this.lambdaUpdate()
                 .set(User::getWxOpenId, null)
                 .eq(User::getId, id)
                 .update();
-        return this.removeById(id);
+        boolean removed = this.removeById(id);
+        if (removed) {
+            // 显式撤销该账号的全部 Sa-Token 令牌：不再依赖各调用方回查 DB 才拒绝
+            StpKit.SPACE.kickout(id);
+        }
+        return removed;
+    }
+
+    /**
+     * 用户级数据擦除（best-effort）：逐项删除图片、Agent 会话与消息、偏好、反馈、行为记录。
+     * 单项失败只记录日志并继续，不阻断账号删除；图片走完整删除路径（含对象清理与索引出库）。
+     */
+    private void eraseUserData(User user) {
+        if (user == null || user.getId() == null) {
+            return;
+        }
+        Long userId = user.getId();
+        try {
+            for (Picture picture : pictureService.lambdaQuery().eq(Picture::getUserId, userId).list()) {
+                try {
+                    pictureDeletionService.deletePicture(picture.getId(), user);
+                } catch (Exception e) {
+                    log.warn("删除用户图片失败(擦除继续): pictureId={}, userId={}", picture.getId(), userId, e);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("删除用户图片失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            List<AgentSession> sessions = agentSessionMapper.selectList(
+                    new LambdaQueryWrapper<AgentSession>().eq(AgentSession::getUserId, userId));
+            for (AgentSession session : sessions) {
+                agentMessageMapper.delete(new LambdaQueryWrapper<AgentMessage>()
+                        .eq(AgentMessage::getSessionId, session.getSessionId()));
+            }
+            agentSessionMapper.delete(new LambdaQueryWrapper<AgentSession>()
+                    .eq(AgentSession::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户 Agent 会话失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            userPreferenceMapper.delete(new LambdaQueryWrapper<UserPreference>()
+                    .eq(UserPreference::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户偏好失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            userFeedbackMapper.delete(new LambdaQueryWrapper<UserFeedback>()
+                    .eq(UserFeedback::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户反馈失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            userPictureActionMapper.delete(new LambdaQueryWrapper<UserPictureAction>()
+                    .eq(UserPictureAction::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户行为记录失败(擦除继续): userId={}", userId, e);
+        }
     }
 
     /**
@@ -393,6 +480,30 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     @jakarta.annotation.Resource
     @Lazy
     private PictureService pictureService;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private PictureDeletionService pictureDeletionService;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private AgentSessionMapper agentSessionMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private AgentMessageMapper agentMessageMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private UserPreferenceMapper userPreferenceMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private UserFeedbackMapper userFeedbackMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private UserPictureActionMapper userPictureActionMapper;
 
     @jakarta.annotation.Resource
     @Lazy

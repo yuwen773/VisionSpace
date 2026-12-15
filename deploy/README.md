@@ -15,7 +15,8 @@
 | `init-production-db.sh` | 任意（建议 `/opt/visionspace/`） | **独立空库**初始化：角色、库、扩展、授权 |
 | `flyway-migrate.sh` | 任意 | 对目标库执行 Flyway `migrate` + `validate` |
 | `postflight-check.sh` | 任意 | 部署后自检：监听面 / readiness / 最小权限 / Flyway 状态 |
-| `backup-db.sh` | 任意 | `pg_dump -Fc` 备份，产物 600，**只读不清理** |
+| `backup-db.sh` | 任意 | `pg_dump -Fc` 备份，产物 600；默认不清理，`VS_BACKUP_KEEP>0` 时按份数轮转 |
+| `vision-space-backup.service` / `.timer` | `/etc/systemd/system/` | 每日定时备份（随机延迟、开机补跑），保留 7 天（ADR-0004） |
 
 ## 2. 键名对照表
 
@@ -81,7 +82,7 @@ VS_DB_NAME=vision_space_prod ./deploy/postflight-check.sh
 
 验收期用的是 `vision_space`（里面留着 4 个账号、1 个空间、38 张图、10 条 agent session）。**它不是生产库**，也不应该在清理之前直接拿来上线。正确顺序：
 
-1. **备份**：`./deploy/backup-db.sh` 做 `pg_dump -Fc` 备份到 `/opt/visionspace/backup/`（600）。这份备份**长期保留**——它既是验收期证据，也是回退锚点，脚本不会自动删它。
+1. **备份**：`./deploy/backup-db.sh` 做 `pg_dump -Fc` 备份到 `/opt/visionspace/backup/`（600）。脚本默认不清理；上线的定时备份（`vision-space-backup.timer`，每日一次、`VS_BACKUP_KEEP=7` 只保留最近 7 份）覆盖的是生产库，验收期手工备份的证据文件靠保留份数自然留存（份数未超上限前不删）。`flyway-migrate.sh` 执行迁移前会自动先备份一次（备份失败中止迁移；`VS_SKIP_PRE_MIGRATE_BACKUP=1` 可显式跳过）。
 2. **独立空库**：`init-production-db.sh` 建 `vision_space_prod`。脚本只新建库，**不 drop、不 truncate、不改既有库**；目标库已存在时直接拒绝。
 3. **建表与切换**：`flyway-migrate.sh` 对新库跑 `migrate` + `validate`，然后把 `app.env` 的 `SPRING_DATASOURCE_URL` 切到新库并重启，readiness UP 后再谈清理验收库。
 

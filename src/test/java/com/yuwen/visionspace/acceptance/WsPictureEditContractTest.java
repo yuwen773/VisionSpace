@@ -300,7 +300,9 @@ class WsPictureEditContractTest {
         String boundary = "----collab" + System.nanoTime();
         var body = new ByteArrayOutputStream();
         body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"stale.png\"\r\n"
-                + "Content-Type: image/png\r\n\r\nacceptance-image-bytes\r\n--" + boundary
+                + "Content-Type: image/png\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        body.write(AcceptanceImages.PNG_BYTES);
+        body.write(("\r\n--" + boundary
                 + "\r\nContent-Disposition: form-data; name=\"id\"\r\n\r\n" + pictureId
                 + "\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"collaborationToken\"\r\n\r\n"
                 + token + "\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));

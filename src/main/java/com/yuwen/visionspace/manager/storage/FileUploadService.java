@@ -70,6 +70,14 @@ public class FileUploadService {
         try {
             tempFile = File.createTempFile("upload-", "." + extension);
             file.transferTo(tempFile);
+            // 内容校验：图片类扩展名必须与实际字节一致（魔数+像素预算），入桶前拒绝伪装内容
+            if (IMAGE_FORMATS.contains(extension)) {
+                String sniffed = ImageContentValidator.validate(tempFile);
+                if (!ImageContentValidator.sameFamily(sniffed, extension)) {
+                    throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件内容与扩展名不符");
+                }
+                ImageMetadataStripper.strip(tempFile);
+            }
             FileInfo info = pictureStorageService.putObject(tempFile, pathPrefix, filename);
             StoredFile stored = new StoredFile(info.getUrl(), info.getPlatform(),
                     PictureStorageService.objectKey(info), filename, info.getSize());
