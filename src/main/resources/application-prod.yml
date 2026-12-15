@@ -24,6 +24,12 @@ spring:
       minimum-idle: 1
       # 与 MySQL 的 REPEATABLE READ 明确区分：统一 READ COMMITTED
       transaction-isolation: TRANSACTION_READ_COMMITTED
+  # 主登录态在 Spring Session 的 SESSION Cookie 上：与 sa-token Cookie 同口径
+  session:
+    cookie:
+      secure: true
+      http-only: true
+      same-site: strict
   # Flyway 不在运行时依赖里；这里显式关闭，防止未来误引入 starter 后启动自动迁移
   flyway:
     enabled: false
