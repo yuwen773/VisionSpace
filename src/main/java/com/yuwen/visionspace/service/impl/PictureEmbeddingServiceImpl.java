@@ -233,7 +233,10 @@ public class PictureEmbeddingServiceImpl implements PictureEmbeddingService {
         try {
             int attempts = currentAttempts(pictureId) + 1;
             Date nextRetry = new Date(System.currentTimeMillis() + backoffMinutes(attempts) * 60_000L);
-            taskMapper.recordFailure(pictureId, operation.name(), PictureIndexTask.STATUS_FAILED,
+            // 达到上限转死信状态：selectRetryable 只取 FAILED，毒丸任务不再无限轮询
+            int status = attempts >= PictureIndexTask.MAX_ATTEMPTS
+                    ? PictureIndexTask.STATUS_DEAD : PictureIndexTask.STATUS_FAILED;
+            taskMapper.recordFailure(pictureId, operation.name(), status,
                     attempts, summarize(failure), nextRetry);
         } catch (Exception e) {
             log.error("索引重试待办登记失败, pictureId={}", pictureId, e);
