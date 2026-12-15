@@ -49,7 +49,7 @@
         FROM picture p
         WHERE p.review_status = 1 AND p.space_id IS NULL AND p.is_delete = 0
           AND p.pic_width IS NOT NULL AND p.pic_height IS NOT NULL
-          AND p.pic_width * p.pic_height > #{minPixels}
+          AND p.pic_width::bigint * p.pic_height > #{minPixels}
     </select>
 
 </mapper>
