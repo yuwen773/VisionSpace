@@ -55,6 +55,12 @@ class CheckFailed(Exception):
     pass
 
 
+def expected_history_count():
+    """Flyway 历史行数 = 迁移文件份数（V1+V2+...），不写死。"""
+    migration_dir = ROOT / "src" / "main" / "resources" / "db" / "migration"
+    return len(list(migration_dir.glob("V*.sql")))
+
+
 def expected_table_count():
     """业务表数量从基线迁移脚本数出来，不写死字面量。
 
@@ -300,7 +306,7 @@ def verify_existing_role_branch(run_dir, nonce):
             raise CheckFailed(f"生产库业务表数量异常：{prod_tables}（期望 {EXPECTED_TABLES}）")
         prod_history = count(container, PRODUCTION_DB, MIGRATOR_USER, nonce,
                              "SELECT count(*) FROM flyway_schema_history")
-        if prod_history != "1":
+        if prod_history != str(expected_history_count()):
             raise CheckFailed(f"生产库 Flyway 历史行数异常：{prod_history}")
         prod_users = count(container, PRODUCTION_DB, APP_USER, nonce, "SELECT count(*) FROM app_user")
         if prod_users != "0":

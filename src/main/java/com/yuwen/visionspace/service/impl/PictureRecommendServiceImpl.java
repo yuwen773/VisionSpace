@@ -138,10 +138,11 @@ public class PictureRecommendServiceImpl implements PictureRecommendService {
         // 公开推荐只包含公共图库：空间图片不进入匿名可见的推荐流
         queryWrapper.lambda().eq(Picture::getReviewStatus, 1).isNull(Picture::getSpaceId);
         if ("quality".equals(type)) {
-            queryWrapper.apply("pic_width * pic_height > " + qualityMinPixels);
-            queryWrapper.orderByDesc("pic_width", "pic_height");
+            queryWrapper.apply("pic_width::bigint * pic_height > " + qualityMinPixels);
+            queryWrapper.orderByDesc("pic_width::bigint * pic_height", "id");
         } else {
-            queryWrapper.orderByDesc("create_time");
+            // create_time 为秒级精度，同秒多行需 id 决胜列保证分页边界稳定
+            queryWrapper.orderByDesc("create_time", "id");
         }
         long offset = (long) (page - 1) * size;
         queryWrapper.last("LIMIT " + size + " OFFSET " + offset);
