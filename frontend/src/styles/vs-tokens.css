@@ -87,7 +87,7 @@
   --vs-radius-pill: 999px;
 
   /* ---- 控件尺寸（DESIGN.md components） ---- */
-  --vs-control-height-button: 40px;
+  --vs-control-height-button: 44px;
   --vs-control-height-input: 44px;
   --vs-control-height-search: 52px;
   --vs-control-height-chip: 34px;
@@ -180,17 +180,17 @@
     transparent 92%
   );
 
-  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 64%, transparent);
-  --vs-glass-g1-blur: 14px;
-  --vs-glass-g1-saturate: 145%;
+  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 84%, transparent);
+  --vs-glass-g1-blur: 8px;
+  --vs-glass-g1-saturate: 115%;
 
-  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 74%, transparent);
-  --vs-glass-g2-blur: 22px;
-  --vs-glass-g2-saturate: 160%;
+  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 90%, transparent);
+  --vs-glass-g2-blur: 16px;
+  --vs-glass-g2-saturate: 125%;
 
-  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 46%, transparent);
-  --vs-glass-g3-blur: 18px;
-  --vs-glass-g3-saturate: 180%;
+  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 60%, transparent);
+  --vs-glass-g3-blur: 12px;
+  --vs-glass-g3-saturate: 140%;
 
   /* ---- 高频控件表面（轻盈胶囊、柔润输入、丝滑主按钮） ---- */
   --vs-chip-bg: rgba(255, 255, 255, 0.82);
@@ -282,17 +282,17 @@
     transparent 92%
   );
 
-  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 68%, transparent);
-  --vs-glass-g1-blur: 14px;
-  --vs-glass-g1-saturate: 145%;
+  --vs-glass-g1-bg: color-mix(in oklab, var(--vs-surface) 88%, transparent);
+  --vs-glass-g1-blur: 8px;
+  --vs-glass-g1-saturate: 115%;
 
-  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 78%, transparent);
-  --vs-glass-g2-blur: 22px;
-  --vs-glass-g2-saturate: 155%;
+  --vs-glass-g2-bg: color-mix(in oklab, var(--vs-surface) 92%, transparent);
+  --vs-glass-g2-blur: 16px;
+  --vs-glass-g2-saturate: 125%;
 
-  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 48%, transparent);
-  --vs-glass-g3-blur: 18px;
-  --vs-glass-g3-saturate: 180%;
+  --vs-glass-g3-bg: color-mix(in oklab, var(--vs-surface) 65%, transparent);
+  --vs-glass-g3-blur: 12px;
+  --vs-glass-g3-saturate: 140%;
 
   /* ---- 高频控件表面（深色版本：深邃半透明磨砂底，保证叠在光带上依然清晰） ---- */
   --vs-chip-bg: rgba(23, 27, 45, 0.72);
