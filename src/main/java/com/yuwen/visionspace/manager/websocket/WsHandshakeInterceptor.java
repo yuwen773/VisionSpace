@@ -55,6 +55,11 @@ public class WsHandshakeInterceptor implements HandshakeInterceptor {
      */
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler wsHandler, Map<String, Object> attributes) throws Exception {
+        if (!(request instanceof ServletServerHttpRequest)) {
+            // 非 Servlet 握手没有登录会话与参数上下文，无法按既有规则校验：一律拒绝（fail-closed）
+            log.error("非 Servlet 类型的握手请求，拒绝握手");
+            return false;
+        }
         if (request instanceof ServletServerHttpRequest) {
             HttpServletRequest httpServletRequest = ((ServletServerHttpRequest) request).getServletRequest();
             // 从请求中获取参数
@@ -112,8 +117,14 @@ public class WsHandshakeInterceptor implements HandshakeInterceptor {
             attributes.put("userId", loginUser.getId());
             attributes.put("pictureId", pictureId);
             // 记录 HTTP 会话 id：每条消息复核登录态时用它定位 Redis 会话，
-            // 注销（会话失效）后即使 WebSocket 连接还在也不能继续编辑
-            attributes.put("httpSessionId", httpServletRequest.getSession().getId());
+            // 注销（会话失效）后即使 WebSocket 连接还在也不能继续编辑。
+            // 只取已有会话：无会话即未真正登录建态，拒绝且不在 Redis 里多留空会话
+            jakarta.servlet.http.HttpSession httpSession = httpServletRequest.getSession(false);
+            if (httpSession == null) {
+                log.error("登录会话不存在，拒绝握手");
+                return false;
+            }
+            attributes.put("httpSessionId", httpSession.getId());
         }
         return true;
     }

@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
+import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 
 import jakarta.annotation.Resource;
 
@@ -36,5 +37,16 @@ public class WebSocketConfig implements WebSocketConfigurer {
                 .addInterceptors(wsOriginHandshakeInterceptor, wsHandshakeInterceptor)
                 // 来源由上面的拦截器按同源规则判定；容器层不再做一遍静态白名单
                 .setAllowedOriginPatterns("*");
+    }
+
+    /**
+     * 传输层硬限额：协议只有 type/editAction 两字段，8KB 足够（契约量级）；
+     * 发送限时与缓冲上限避免慢接收者在消费/广播线程上无限占用。
+     */
+    @Override
+    public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
+        registration.setMessageSizeLimit(8192);
+        registration.setSendTimeLimit(5000);
+        registration.setSendBufferSizeLimit(65536);
     }
 }
