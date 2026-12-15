@@ -177,7 +177,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
                 .set(User::getWxOpenId, null)
                 .eq(User::getId, id)
                 .update();
-        return this.removeById(id);
+        boolean removed = this.removeById(id);
+        if (removed) {
+            // 显式撤销该账号的全部 Sa-Token 令牌：不再依赖各调用方回查 DB 才拒绝
+            StpKit.SPACE.kickout(id);
+        }
+        return removed;
     }
 
     /**
