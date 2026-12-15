@@ -114,6 +114,13 @@ final class PictureEditMessages {
         return message;
     }
 
+    /** 心跳响应：只证明连接活着，不携带任何状态。 */
+    static PictureEditResponseMessage pong() {
+        PictureEditResponseMessage message = new PictureEditResponseMessage();
+        message.setType(PictureEditMessageTypeEnum.PONG.getValue());
+        return message;
+    }
+
     static PictureEditResponseMessage error(String text, boolean leaseLost) {
         PictureEditResponseMessage message = new PictureEditResponseMessage();
         message.setType(PictureEditMessageTypeEnum.ERROR.getValue());

@@ -125,6 +125,41 @@ public class PictureEditHandler extends TextWebSocketHandler {
     // 保存所有连接的会话，key: pictureId, value: 用户会话集合
     private final Map<Long, Set<WebSocketSession>> pictureSessions = new ConcurrentHashMap<>();
 
+    /** 单条入站消息上限（字节）：协议只有 type/editAction 两字段，超限直接拒绝不解析。 */
+    private static final int MAX_PAYLOAD_BYTES = 8192;
+
+    /** EDIT_ACTION 入口令牌桶：容量与补充速率。缩放/旋转按钮的合法节奏远低于此，线速洪泛在此被廉价丢弃。 */
+    private static final double EDIT_ACTION_BUCKET_CAPACITY = 120;
+    private static final double EDIT_ACTION_REFILL_PER_SECOND = 60;
+
+    /** 每连接最近入站时间（nanoTime）：心跳闲置检测依据。 */
+    private final Map<String, Long> lastInboundNanos = new ConcurrentHashMap<>();
+
+    /** 每连接 EDIT_ACTION 令牌桶。 */
+    private final Map<String, TokenBucket> editActionBuckets = new ConcurrentHashMap<>();
+
+    /** 简单同步令牌桶：synchronized 保证并发消息下额度记账一致，入队前 O(1) 判定。 */
+    private static final class TokenBucket {
+        private double tokens;
+        private long lastRefillNanos;
+
+        TokenBucket(double capacity, long nowNanos) {
+            this.tokens = capacity;
+            this.lastRefillNanos = nowNanos;
+        }
+
+        synchronized boolean tryAcquire(long nowNanos) {
+            double elapsedSeconds = (nowNanos - lastRefillNanos) / 1_000_000_000.0;
+            tokens = Math.min(EDIT_ACTION_BUCKET_CAPACITY, tokens + elapsedSeconds * EDIT_ACTION_REFILL_PER_SECOND);
+            lastRefillNanos = nowNanos;
+            if (tokens >= 1.0) {
+                tokens -= 1.0;
+                return true;
+            }
+            return false;
+        }
+    }
+
     /**
      * 连接建立成功
      */
@@ -137,6 +172,8 @@ public class PictureEditHandler extends TextWebSocketHandler {
         }
         User user = (User) session.getAttributes().get("user");
         Long pictureId = (Long) session.getAttributes().get("pictureId");
+        lastInboundNanos.put(session.getId(), System.nanoTime());
+        editActionBuckets.put(session.getId(), new TokenBucket(EDIT_ACTION_BUCKET_CAPACITY, System.nanoTime()));
         pictureSessions.compute(pictureId, (id, sessions) -> {
             if (sessions == null) sessions = ConcurrentHashMap.newKeySet();
             sessions.add(session);
@@ -169,6 +206,12 @@ public class PictureEditHandler extends TextWebSocketHandler {
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
         monitor.onReceived();
+        lastInboundNanos.put(session.getId(), System.nanoTime());
+        if (message.getPayloadLength() > MAX_PAYLOAD_BYTES) {
+            monitor.onInvalidMessage();
+            sendError(session, "消息过长");
+            return;
+        }
         // 获取消息内容，将 JSON 转换为 PictureEditRequestMessage
         PictureEditRequestMessage pictureEditRequestMessage;
         try {
@@ -179,11 +222,66 @@ public class PictureEditHandler extends TextWebSocketHandler {
             sendError(session, "消息格式错误");
             return;
         }
+        // 心跳：只更新存活时间并回 PONG，不进队列、不触发任何编辑语义
+        if (PictureEditMessageTypeEnum.PING.getValue().equals(pictureEditRequestMessage.getType())) {
+            try {
+                synchronized (session) {
+                    session.sendMessage(new TextMessage(objectMapper.writeValueAsString(PictureEditMessages.pong())));
+                }
+            } catch (Exception e) {
+                log.warn("发送心跳响应失败: sessionId={}", session.getId(), e);
+            }
+            return;
+        }
+        // EDIT_ACTION 是扇出放大面（每条触发逐接收者复核+同步发送）：入口令牌桶超限直接丢弃，
+        // 不回错（洪泛时逐条回错本身也是写放大）。ENTER/EXIT 豁免，保证通道可用性语义不变。
+        if (PictureEditMessageTypeEnum.EDIT_ACTION.getValue().equals(pictureEditRequestMessage.getType())) {
+            TokenBucket bucket = editActionBuckets.computeIfAbsent(session.getId(),
+                    id -> new TokenBucket(EDIT_ACTION_BUCKET_CAPACITY, System.nanoTime()));
+            if (!bucket.tryAcquire(System.nanoTime())) {
+                return;
+            }
+        }
         // 从 Session 属性中获取到公共参数
         User user = (User) session.getAttributes().get("user");
         Long pictureId = (Long) session.getAttributes().get("pictureId");
         // 生产消息到 Disruptor 环形队列（满时拒绝并反馈，不阻塞 IO 线程）
         pictureEditEventProducer.publishEvent(pictureEditRequestMessage, session, user, pictureId);
+    }
+
+    /**
+     * 关闭入站闲置超限的连接（半开检测）：TCP 静默死亡后容器可能迟迟不察觉，
+     * 无入站心跳即主动关闭，走正常关闭清理（释放租约、移除会话），
+     * 使「断线租约按 TTL 过期接管」的故障转移承诺真正成立。
+     * 由续期任务周期调用。
+     */
+    public void closeIdleSessions(Duration idleTimeout) {
+        long now = System.nanoTime();
+        long timeoutNanos = idleTimeout.toNanos();
+        pictureSessions.forEach((pictureId, sessions) -> {
+            for (WebSocketSession session : sessions) {
+                Long last = lastInboundNanos.get(session.getId());
+                if (last == null || now - last <= timeoutNanos || !session.isOpen()) {
+                    continue;
+                }
+                try {
+                    log.info("协作连接入站闲置超限，关闭连接: sessionId={}, pictureId={}", session.getId(), pictureId);
+                    session.close(CloseStatus.GOING_AWAY);
+                } catch (Exception e) {
+                    log.warn("关闭闲置协作连接失败: sessionId={}", session.getId(), e);
+                }
+            }
+        });
+    }
+
+    @Override
+    public void handleTransportError(WebSocketSession session, Throwable exception) throws Exception {
+        log.warn("协作连接传输错误，主动关闭: sessionId={}", session.getId(), exception);
+        try {
+            session.close(CloseStatus.SERVER_ERROR);
+        } catch (Exception e) {
+            log.warn("传输错误后关闭连接失败: sessionId={}", session.getId(), e);
+        }
     }
 
     /**
@@ -298,11 +396,15 @@ public class PictureEditHandler extends TextWebSocketHandler {
             monitor.onBroadcastFailure();
             log.warn("关闭连接时广播退出编辑失败: pictureId={}", pictureId, e);
         }
-        // 删除会话
-        pictureSessions.computeIfPresent(pictureId, (id, sessions) -> {
-            sessions.remove(session);
-            return sessions.isEmpty() ? null : sessions;
-        });
+        // 删除会话（pictureId 为空时跳过集合清理，避免 ConcurrentHashMap 空键异常中断清理）
+        lastInboundNanos.remove(session.getId());
+        editActionBuckets.remove(session.getId());
+        if (pictureId != null) {
+            pictureSessions.computeIfPresent(pictureId, (id, sessions) -> {
+                sessions.remove(session);
+                return sessions.isEmpty() ? null : sessions;
+            });
+        }
         // 通知其他用户，该用户已经离开编辑
         try {
             PictureEditResponseMessage pictureEditResponseMessage = PictureEditMessages.info(
@@ -370,6 +472,8 @@ public class PictureEditHandler extends TextWebSocketHandler {
                 continue;
             }
             if (!session.isOpen()) {
+                // 死会话即时摘除，不再为它支付逐接收者复核成本（关闭回调也会清，这里先行收敛）
+                sessionSet.remove(session);
                 continue;
             }
             try {

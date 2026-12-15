@@ -13,10 +13,14 @@ export interface PictureEditMessage {
   [key: string]: unknown
 }
 
+/** 心跳间隔：服务端按 45s 入站闲置判定半开连接，15s 一跳留足抖动余量。 */
+const PING_INTERVAL_MS = 15000
+
 export default class PictureEditWebSocket {
   private pictureId: number
   private socket: WebSocket | null
   private eventHandlers: Record<string, Array<(data?: unknown) => void>>
+  private pingTimer: ReturnType<typeof setInterval> | null = null
 
   constructor(pictureId: number) {
     this.pictureId = pictureId // 当前编辑的图片 ID
@@ -40,6 +44,7 @@ export default class PictureEditWebSocket {
     // 监听连接成功事件
     this.socket.onopen = () => {
       console.log('WebSocket 连接已建立')
+      this.startPing()
       this.triggerEvent('open')
     }
 
@@ -66,6 +71,7 @@ export default class PictureEditWebSocket {
     // 监听连接关闭事件
     this.socket.onclose = (event) => {
       console.log('WebSocket 连接已关闭:', event)
+      this.stopPing()
       this.triggerEvent('close', event)
     }
 
@@ -80,9 +86,27 @@ export default class PictureEditWebSocket {
    * 关闭 WebSocket 连接
    */
   disconnect() {
+    this.stopPing()
     if (this.socket) {
       this.socket.close()
       console.log('WebSocket 连接已手动关闭')
+    }
+  }
+
+  /** 周期心跳：让服务端区分「活着但闲置」与「半开死亡连接」，后者会被服务端关闭并释放租约。 */
+  private startPing() {
+    this.stopPing()
+    this.pingTimer = setInterval(() => {
+      if (this.socket?.readyState === WebSocket.OPEN) {
+        this.socket.send(JSON.stringify({ type: 'PING' }))
+      }
+    }, PING_INTERVAL_MS)
+  }
+
+  private stopPing() {
+    if (this.pingTimer !== null) {
+      clearInterval(this.pingTimer)
+      this.pingTimer = null
     }
   }
 

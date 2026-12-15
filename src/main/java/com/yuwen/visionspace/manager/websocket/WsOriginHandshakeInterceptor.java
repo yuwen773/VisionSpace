@@ -35,7 +35,10 @@ public class WsOriginHandshakeInterceptor implements HandshakeInterceptor {
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
                                    WebSocketHandler wsHandler, Map<String, Object> attributes) {
         if (!(request instanceof ServletServerHttpRequest servletRequest)) {
-            return true;
+            // 非 Servlet 握手拿不到 Host/Origin 上下文，无法按同源规则判定：一律拒绝（fail-closed）
+            log.warn("拒绝非 Servlet 类型的 WebSocket 握手: requestType={}", request.getClass().getName());
+            response.setStatusCode(HttpStatus.FORBIDDEN);
+            return false;
         }
         HttpServletRequest http = servletRequest.getServletRequest();
         boolean trusted = RequestOriginPolicy.isTrusted(
