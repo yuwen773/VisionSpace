@@ -1,0 +1,12 @@
+[Unit]
+Description=每日触发 VisionSpace 数据库备份
+
+[Timer]
+OnCalendar=daily
+# 错峰随机延迟，避免整点与其它任务撞车；Persistent 保证关机错过后开机补跑
+RandomizedDelaySec=1800
+Persistent=true
+Unit=vision-space-backup.service
+
+[Install]
+WantedBy=timers.target

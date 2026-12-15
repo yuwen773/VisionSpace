@@ -33,6 +33,20 @@ fi
 
 url="jdbc:postgresql://${VS_PG_HOST}:${VS_PG_PORT}/${VS_DB_NAME}"
 
+# 迁移前备份（ADR-0004：每次迁移前 pg_dump -Fc）：同目录存在 backup-db.sh 时先备份再迁移，
+# 备份失败即中止迁移（set -e）。可用 VS_SKIP_PRE_MIGRATE_BACKUP=1 显式跳过（须自证已有备份）。
+if [ -z "${VS_SKIP_PRE_MIGRATE_BACKUP:-}" ]; then
+  backup_script="$(dirname "$0")/backup-db.sh"
+  if [ -f "$backup_script" ]; then
+    echo "== pre-migrate backup =="
+    PGPASSWORD="${PGPASSWORD:-$FLYWAY_PASSWORD}" VS_APP_ROLE="$VS_FLYWAY_USER" \
+      VS_DB_NAME="$VS_DB_NAME" VS_PG_HOST="$VS_PG_HOST" VS_PG_PORT="$VS_PG_PORT" \
+      bash "$backup_script"
+  else
+    echo "WARN: 未找到 $backup_script，跳过迁移前备份（建议补齐 backup-db.sh）" >&2
+  fi
+fi
+
 echo "== migrate =="
 "$flyway_bin" -configFiles="$VS_FLYWAY_CONF" -url="$url" -user="$VS_FLYWAY_USER" migrate
 

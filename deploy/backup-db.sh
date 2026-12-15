@@ -16,6 +16,9 @@
 #   VS_PG_PORT        数据库端口（默认 5432）
 #   VS_APP_ROLE       连接角色（默认 vision_app）
 #   VS_BACKUP_PREFIX  文件名前缀（默认取库名）
+#   VS_BACKUP_KEEP    保留份数（默认 0=不限，长期保留）：>0 时备份成功后删除同前缀
+#                     超出份数的最旧文件。定时服务（vision-space-backup.timer）传 7，
+#                     对应 ADR-0004「每日一次，保留 7 天」；手动执行不传则不删。
 set -euo pipefail
 
 VS_DB_NAME="${VS_DB_NAME:-vision_space_prod}"
@@ -24,6 +27,7 @@ VS_PG_HOST="${VS_PG_HOST:-127.0.0.1}"
 VS_PG_PORT="${VS_PG_PORT:-5432}"
 VS_APP_ROLE="${VS_APP_ROLE:-vision_app}"
 VS_BACKUP_PREFIX="${VS_BACKUP_PREFIX:-$VS_DB_NAME}"
+VS_BACKUP_KEEP="${VS_BACKUP_KEEP:-0}"
 
 if ! printf '%s' "$VS_DB_NAME" | grep -Eq '^[a-z_][a-z0-9_]{0,62}$'; then
   echo "FAIL: 库名只允许小写字母、数字与下划线：$VS_DB_NAME" >&2
@@ -62,4 +66,17 @@ fi
 
 SIZE=$(du -h "$OUT" | cut -f1)
 echo "OK: 备份完成 $OUT（$SIZE）"
-echo "提醒：这份备份默认长期保留，清理是单独的人工决定。"
+
+# 轮转：只在显式要求保留份数时删除同前缀最旧文件（文件名含时间戳，字典序即时间序）
+if printf '%s' "$VS_BACKUP_KEEP" | grep -Eq '^[0-9]+$' && [ "$VS_BACKUP_KEEP" -gt 0 ]; then
+  mapfile -t dumps < <(ls -1 "$VS_BACKUP_DIR/${VS_BACKUP_PREFIX}-"*.dump 2>/dev/null | sort)
+  excess=$(( ${#dumps[@]} - VS_BACKUP_KEEP ))
+  i=0
+  while [ "$i" -lt "$excess" ]; do
+    echo "轮转删除旧备份：${dumps[$i]}"
+    rm -f -- "${dumps[$i]}"
+    i=$((i + 1))
+  done
+else
+  echo "提醒：这份备份默认长期保留，清理是单独的人工决定（VS_BACKUP_KEEP>0 时按份数轮转）。"
+fi
