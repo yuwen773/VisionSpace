@@ -95,8 +95,9 @@ const onToggle = (event: MouseEvent, selected: boolean) => {
 }
 
 .vs-chip--selected .vs-chip__count {
+  /* 不透明：opacity 叠加后对比度跌破 4.5:1，分层靠字重而非透明度 */
   color: var(--vs-chip-selected-ink);
-  opacity: 0.85;
+  opacity: 1;
 }
 
 @media (pointer: coarse) {
