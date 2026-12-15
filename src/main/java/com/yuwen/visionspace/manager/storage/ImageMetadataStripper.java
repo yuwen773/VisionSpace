@@ -90,7 +90,8 @@ public final class ImageMetadataStripper {
         int pos = 8;
         while (pos + 8 <= data.length) {
             long chunkLength = readUint32BE(data, pos);
-            long total = 4L + chunkLength + 4L;
+            // chunk 布局：length(4) + type(4) + data(chunkLength) + crc(4)
+            long total = 12L + chunkLength;
             if (chunkLength > Integer.MAX_VALUE || pos + total > data.length) {
                 return null;
             }
