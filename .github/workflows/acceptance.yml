@@ -50,10 +50,3 @@ jobs:
           path: ${{ runner.temp }}/srf-artifacts/
           if-no-files-found: error
           retention-days: 14
-      - name: Upload raw log on failure (temporary diagnostic)
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: raw-log-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/srf-acceptance.raw.log
-          retention-days: 3
