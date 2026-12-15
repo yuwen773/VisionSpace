@@ -643,8 +643,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 2px solid var(--vs-surface);
   border-radius: 50%;
@@ -667,8 +667,8 @@ onUnmounted(() => {
 
 .attachment-card:has(.file-icon) .remove-badge {
   position: static;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border: 0;
   border-radius: var(--vs-radius-xs);
   background: transparent;
@@ -721,6 +721,9 @@ onUnmounted(() => {
   position: absolute;
   bottom: -8px;
   left: 50%;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   padding: 2px 8px;
   border: 0;
   border-radius: var(--vs-radius-pill);

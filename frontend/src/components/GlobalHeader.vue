@@ -646,6 +646,13 @@ const drawerBrowseItems = computed<DrawerItem[]>(() => {
     background: var(--vs-accent-pressed);
     transform: translateY(0.5px);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
 }
 
 .user-trigger {
