@@ -57,7 +57,7 @@ public class VlCaptionServiceImpl implements VlCaptionService {
     public String generateRichCaption(String imageUrl) {
         if (imageUrl == null || imageUrl.isBlank()) {
             log.warn("imageUrl 为空，跳过 VlCaption 生成");
-            return "{}";
+            return null;
         }
 
         String cacheKey = CACHE_PREFIX + DigestUtils.md5DigestAsHex(imageUrl.getBytes());
@@ -83,7 +83,7 @@ public class VlCaptionServiceImpl implements VlCaptionService {
                     .build();
         } catch (Exception e) {
             log.warn("图片地址无法加载，跳过 VlCaption 生成, imageUrl={}", imageUrl, e);
-            return "{}";
+            return null;
         }
 
         // 3. 调用轻量视觉模型
@@ -99,7 +99,7 @@ public class VlCaptionServiceImpl implements VlCaptionService {
 
             if (response == null || response.isBlank()) {
                 log.warn("AI 返回为空, imageUrl={}", imageUrl);
-                return "{}";
+                return null;
             }
 
             // 4. 缓存 7 天
@@ -113,7 +113,7 @@ public class VlCaptionServiceImpl implements VlCaptionService {
             return response;
         } catch (Exception e) {
             log.error("VlCaption 生成失败, imageUrl={}", imageUrl, e);
-            return "{}";
+            return null;
         }
     }
 
