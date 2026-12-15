@@ -28,7 +28,19 @@ import com.yuwen.visionspace.service.PasswordHasher;
 import com.yuwen.visionspace.service.PictureService;
 import com.yuwen.visionspace.service.UserService;
 import com.yuwen.visionspace.service.VipRedemptionService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.yuwen.visionspace.mapper.AgentMessageMapper;
+import com.yuwen.visionspace.mapper.AgentSessionMapper;
+import com.yuwen.visionspace.mapper.UserFeedbackMapper;
 import com.yuwen.visionspace.mapper.UserMapper;
+import com.yuwen.visionspace.mapper.UserPictureActionMapper;
+import com.yuwen.visionspace.mapper.UserPreferenceMapper;
+import com.yuwen.visionspace.model.entity.AgentMessage;
+import com.yuwen.visionspace.model.entity.AgentSession;
+import com.yuwen.visionspace.model.entity.UserFeedback;
+import com.yuwen.visionspace.model.entity.UserPictureAction;
+import com.yuwen.visionspace.model.entity.UserPreference;
+import com.yuwen.visionspace.service.PictureDeletionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -173,6 +185,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 换绑新账号又撞唯一索引（40103），两头都走不通。
         // 两步必须同一事务：解绑成功而删除失败会留下「账号还在、绑定没了」的中间态。
         // 解绑的 UPDATE 会锁住该行，并发绑定只能在它前后排队，不会插进两步之间。
+        // 擦除编排：先删该用户图片/Agent 会话/偏好/反馈/行为记录，再逻辑删账号并解绑微信
+        eraseUserData(this.getById(id));
         this.lambdaUpdate()
                 .set(User::getWxOpenId, null)
                 .eq(User::getId, id)
@@ -183,6 +197,58 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             StpKit.SPACE.kickout(id);
         }
         return removed;
+    }
+
+    /**
+     * 用户级数据擦除（best-effort）：逐项删除图片、Agent 会话与消息、偏好、反馈、行为记录。
+     * 单项失败只记录日志并继续，不阻断账号删除；图片走完整删除路径（含对象清理与索引出库）。
+     */
+    private void eraseUserData(User user) {
+        if (user == null || user.getId() == null) {
+            return;
+        }
+        Long userId = user.getId();
+        try {
+            for (Picture picture : pictureService.lambdaQuery().eq(Picture::getUserId, userId).list()) {
+                try {
+                    pictureDeletionService.deletePicture(picture.getId(), user);
+                } catch (Exception e) {
+                    log.warn("删除用户图片失败(擦除继续): pictureId={}, userId={}", picture.getId(), userId, e);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("删除用户图片失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            List<AgentSession> sessions = agentSessionMapper.selectList(
+                    new LambdaQueryWrapper<AgentSession>().eq(AgentSession::getUserId, userId));
+            for (AgentSession session : sessions) {
+                agentMessageMapper.delete(new LambdaQueryWrapper<AgentMessage>()
+                        .eq(AgentMessage::getSessionId, session.getSessionId()));
+            }
+            agentSessionMapper.delete(new LambdaQueryWrapper<AgentSession>()
+                    .eq(AgentSession::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户 Agent 会话失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            userPreferenceMapper.delete(new LambdaQueryWrapper<UserPreference>()
+                    .eq(UserPreference::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户偏好失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            userFeedbackMapper.delete(new LambdaQueryWrapper<UserFeedback>()
+                    .eq(UserFeedback::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户反馈失败(擦除继续): userId={}", userId, e);
+        }
+        try {
+            userPictureActionMapper.delete(new LambdaQueryWrapper<UserPictureAction>()
+                    .eq(UserPictureAction::getUserId, userId));
+        } catch (Exception e) {
+            log.warn("删除用户行为记录失败(擦除继续): userId={}", userId, e);
+        }
     }
 
     /**
@@ -414,6 +480,30 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     @jakarta.annotation.Resource
     @Lazy
     private PictureService pictureService;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private PictureDeletionService pictureDeletionService;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private AgentSessionMapper agentSessionMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private AgentMessageMapper agentMessageMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private UserPreferenceMapper userPreferenceMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private UserFeedbackMapper userFeedbackMapper;
+
+    @jakarta.annotation.Resource
+    @Lazy
+    private UserPictureActionMapper userPictureActionMapper;
 
     @jakarta.annotation.Resource
     @Lazy
