@@ -195,6 +195,9 @@ psql --no-psqlrc -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$ACCEP
         $env:FLYWAY_URL = "jdbc:postgresql://127.0.0.1:$postgresPort/$database"
         $env:FLYWAY_USER = 'vision_migrator'
         $env:FLYWAY_PASSWORD = $nonce
+        # V3 使用 CREATE INDEX CONCURRENTLY（事务外迁移）；必须关闭 Flyway 的
+        # PostgreSQL 事务级锁，否则锁连接会阻塞并发建索引。
+        $env:FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = 'false'
         try {
             # Flyway 的 locations 是相对路径（filesystem:src/main/resources/db/migration），
             # 必须在仓库根目录执行，否则换个工作目录就会「找不到迁移文件」。
@@ -208,7 +211,7 @@ psql --no-psqlrc -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$ACCEP
                 Pop-Location
             }
         } finally {
-            Remove-Item Env:FLYWAY_URL, Env:FLYWAY_USER, Env:FLYWAY_PASSWORD -ErrorAction SilentlyContinue
+            Remove-Item Env:FLYWAY_URL, Env:FLYWAY_USER, Env:FLYWAY_PASSWORD, Env:FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK -ErrorAction SilentlyContinue
         }
         & docker exec $redisContainer redis-cli -a $nonce -n 15 SET acceptance:instance $nonce *> (Join-Path $runDir 'redis-marker.log')
         if ($LASTEXITCODE -ne 0) { throw 'Redis marker creation failed.' }

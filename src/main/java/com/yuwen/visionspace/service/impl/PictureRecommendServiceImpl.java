@@ -246,7 +246,13 @@ public class PictureRecommendServiceImpl implements PictureRecommendService {
     private List<Long> hotCandidateIds() {
         int limit = Math.max(1, candidateLimit);
         int engagementQuota = Math.max(1, (int) Math.round(limit * engagementCandidateRatio));
-        LinkedHashSet<Long> pool = new LinkedHashSet<>(pictureMapper.selectEngagementCandidateIds(engagementQuota));
+        // 正互动分候选能取满名额时，0 分（无统计行）候选不可能进入前 engagementQuota 名，
+        // 可直接走索引快速路径；否则回退到完整合并查询保证零分候选按 id 参与排序。
+        List<Long> positiveIds = pictureMapper.selectPositiveEngagementCandidateIds(engagementQuota);
+        List<Long> engagementIds = positiveIds.size() >= engagementQuota
+                ? positiveIds
+                : pictureMapper.selectEngagementCandidateIds(engagementQuota);
+        LinkedHashSet<Long> pool = new LinkedHashSet<>(engagementIds);
         int remaining = limit - pool.size();
         if (remaining > 0) {
             for (Long id : pictureMapper.selectRecentCandidateIds(limit)) {

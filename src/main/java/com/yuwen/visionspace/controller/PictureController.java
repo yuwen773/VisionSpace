@@ -287,14 +287,20 @@ public class PictureController {
         // 查询数据库。短词搜索把计数与列表分流：计数走字符集合索引，列表保留原 ILIKE，
         // 这样常见词也能按排序索引提前满足 LIMIT，避免全量随机读放大。
         Page<Picture> picturePage = new Page<>(current, size);
-        if (pictureService.usesShortSearchCount(pictureQueryRequest)) {
+        if (pictureService.usesShortSearchCount(pictureQueryRequest) && current >= 1 && size > 0) {
             QueryWrapper<Picture> countWrapper = pictureService.getCountQueryWrapper(pictureQueryRequest);
             if (spaceId == null) {
                 resourceIsolationService.excludeQuarantined(countWrapper, "id", ResourceTypeEnum.PICTURE.getValue());
             }
-            picturePage.setSearchCount(false);
-            picturePage.setTotal(pictureService.count(countWrapper));
-            pictureService.page(picturePage, queryWrapper);
+            long total = pictureService.count(countWrapper);
+            picturePage.setTotal(total);
+            // 与分页插件保持一致：空结果或越界页不再执行列表查询
+            if (total <= 0 || current > (total - 1) / size + 1) {
+                picturePage.setRecords(List.of());
+            } else {
+                picturePage.setSearchCount(false);
+                pictureService.page(picturePage, queryWrapper);
+            }
         } else {
             picturePage = pictureService.page(picturePage, queryWrapper);
         }

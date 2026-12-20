@@ -18,6 +18,8 @@
 | `backup-db.sh` | 任意 | `pg_dump -Fc` 备份，产物 600；默认不清理，`VS_BACKUP_KEEP>0` 时按份数轮转 |
 | `vision-space-backup.service` / `.timer` | `/etc/systemd/system/` | 每日定时备份（随机延迟、开机补跑），保留 7 天（ADR-0004） |
 
+> 迁移目录里与 `.sql` 同名的 `.conf`（例如 `V3__gallery_perf_indexes.sql.conf`）是 Flyway 脚本级配置（V3 用它声明事务外执行以支持 `CREATE INDEX CONCURRENTLY`），必须和对应 `.sql` 一起部署到 `/opt/visionspace/migrations`。
+
 ## 2. 键名对照表
 
 | 用途 | compose 口径（`.env.example`） | 原生口径（`deploy/app.env.example`） | Spring 属性 | 生产必填 |

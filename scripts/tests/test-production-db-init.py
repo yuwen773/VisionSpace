@@ -166,6 +166,7 @@ def flyway_migrate(port, database, password, user=MIGRATOR_USER):
     env["FLYWAY_URL"] = f"jdbc:postgresql://127.0.0.1:{port}/{database}"
     env["FLYWAY_USER"] = user
     env["FLYWAY_PASSWORD"] = password
+    env["FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK"] = "false"
     mvn_exe = "mvn.cmd" if os.name == "nt" else "mvn"
     result = subprocess.run([mvn_exe, "-B", "-N", "--no-transfer-progress",
                              f"{FLYWAY_PLUGIN}:migrate"],

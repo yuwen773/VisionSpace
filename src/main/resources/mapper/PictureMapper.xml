@@ -39,6 +39,24 @@
         LIMIT #{limit}
     </select>
 
+    <!--
+      正互动分候选快速路径：命中互动分表达式索引有序扫描，取满即停。
+      只有返回数量达到 limit 时调用方才采用本结果，否则回退到完整的两支合并查询。
+    -->
+    <select id="selectPositiveEngagementCandidateIds" resultType="java.lang.Long">
+        SELECT p.id
+        FROM picture_stats s
+        JOIN picture p ON p.id = s.picture_id
+        WHERE p.review_status = 1 AND p.space_id IS NULL AND p.is_delete = 0
+          AND (0.15 * ln(1.0 + s.view_count) + 0.15 * ln(1.0 + s.like_count)
+               + 0.15 * ln(1.0 + s.collect_count) + 0.15 * ln(1.0 + s.download_count)
+               + 0.10 * ln(1.0 + s.share_count)) > 0
+        ORDER BY (0.15 * ln(1.0 + s.view_count) + 0.15 * ln(1.0 + s.like_count)
+                  + 0.15 * ln(1.0 + s.collect_count) + 0.15 * ln(1.0 + s.download_count)
+                  + 0.10 * ln(1.0 + s.share_count)) DESC, p.id ASC
+        LIMIT #{limit}
+    </select>
+
     <!-- 按创建时间取候选：给热门候选池补入新内容 -->
     <select id="selectRecentCandidateIds" resultType="java.lang.Long">
         SELECT p.id

@@ -61,7 +61,7 @@ function Wait-AcceptanceDockerReady([string]$Container, [string]$Database, [stri
 function Invoke-AcceptanceFlyway([int]$PostgresPort, [string]$Database, [string]$Nonce) {
     # 唯一建表入口：Flyway 以迁移角色 vision_migrator 执行基线。口令走环境变量，
     # 不写进命令行（避免出现在进程列表与日志里）。
-    $names = @('FLYWAY_URL', 'FLYWAY_USER', 'FLYWAY_PASSWORD')
+    $names = @('FLYWAY_URL', 'FLYWAY_USER', 'FLYWAY_PASSWORD', 'FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK')
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
     $repo = Split-Path $PSScriptRoot -Parent
@@ -70,6 +70,9 @@ function Invoke-AcceptanceFlyway([int]$PostgresPort, [string]$Database, [string]
         $env:FLYWAY_URL = "jdbc:postgresql://127.0.0.1:$PostgresPort/$Database"
         $env:FLYWAY_USER = 'vision_migrator'
         $env:FLYWAY_PASSWORD = $Nonce
+        # V3 使用 CREATE INDEX CONCURRENTLY（事务外迁移）；必须关闭 Flyway 的
+        # PostgreSQL 事务级锁，否则锁连接会阻塞并发建索引。
+        $env:FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = 'false'
         & mvn -B -N --no-transfer-progress "org.flywaydb:flyway-maven-plugin:$($script:FlywayVersion):migrate"
         if ($LASTEXITCODE -ne 0) { throw 'BLOCKED_ENV: Flyway migrate failed.' }
         & mvn -B -N --no-transfer-progress "org.flywaydb:flyway-maven-plugin:$($script:FlywayVersion):validate"

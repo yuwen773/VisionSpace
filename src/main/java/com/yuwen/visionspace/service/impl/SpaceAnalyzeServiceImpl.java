@@ -2,6 +2,7 @@ package com.yuwen.visionspace.service.impl;
 
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.yuwen.visionspace.exception.BusinessException;
@@ -18,9 +19,12 @@ import com.yuwen.visionspace.service.PictureService;
 import com.yuwen.visionspace.service.SpaceAnalyzeService;
 import com.yuwen.visionspace.service.SpaceService;
 import com.yuwen.visionspace.service.UserService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.Resource;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +34,7 @@ import java.util.stream.Collectors;
  * @author 李鱼皮
  * @createDate 2024-12-18 19:53:34
  */
+@Slf4j
 @Service
 public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         implements SpaceAnalyzeService {
@@ -131,15 +136,60 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         checkSpaceAnalyzeAuth(spaceTagAnalyzeRequest, loginUser);
 
         // 在数据库内展开 JSON 标签数组并分组统计，避免整列标签拉进 JVM 再逐行解析
-        List<Map<String, Object>> tagRows = pictureMapper.selectTagCounts(
-                spaceTagAnalyzeRequest.isQueryAll(),
-                spaceTagAnalyzeRequest.isQueryPublic(),
-                spaceTagAnalyzeRequest.getSpaceId());
-        return tagRows.stream()
-                .map(row -> new SpaceTagAnalyzeResponse(
-                        String.valueOf(row.get("tag")),
-                        toLong(row.get("count"))))
+        try {
+            List<Map<String, Object>> tagRows = pictureMapper.selectTagCounts(
+                    spaceTagAnalyzeRequest.isQueryAll(),
+                    spaceTagAnalyzeRequest.isQueryPublic(),
+                    spaceTagAnalyzeRequest.getSpaceId());
+            return tagRows.stream()
+                    .map(row -> new SpaceTagAnalyzeResponse(
+                            String.valueOf(row.get("tag")),
+                            toLong(row.get("count"))))
+                    .collect(Collectors.toList());
+        } catch (DataAccessException e) {
+            // 存量标签若含 jsonb 无法表示的转义（如 \u0000），保留原逐行解析路径保证结果不变
+            if (!isDataException(e)) {
+                throw e;
+            }
+            log.warn("标签 SQL 聚合遇到无法转换的历史标签，回退逐行解析: {}", e.getMessage());
+            return getSpaceTagAnalyzeLegacy(spaceTagAnalyzeRequest);
+        }
+    }
+
+    /**
+     * 兼容路径：逐行读取标签 JSON 并在 JVM 内统计（与原实现一致）。
+     */
+    private List<SpaceTagAnalyzeResponse> getSpaceTagAnalyzeLegacy(SpaceTagAnalyzeRequest spaceTagAnalyzeRequest) {
+        QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
+        fillAnalyzeQueryWrapper(spaceTagAnalyzeRequest, queryWrapper);
+        queryWrapper.select("tags");
+        List<String> tagsJsonList = pictureService.getBaseMapper().selectObjs(queryWrapper)
+                .stream()
+                .filter(ObjUtil::isNotNull)
+                .map(Object::toString)
+                // 与 SQL 路径的空串处理保持一致：空白标签视为空数组
+                .filter(tagsJson -> !tagsJson.isBlank())
                 .collect(Collectors.toList());
+        Map<String, Long> tagCountMap = tagsJsonList.stream()
+                .flatMap(tagsJson -> JSONUtil.toList(tagsJson, String.class).stream())
+                .collect(Collectors.groupingBy(tag -> tag, Collectors.counting()));
+        return tagCountMap.entrySet().stream()
+                .sorted((e1, e2) -> Long.compare(e2.getValue(), e1.getValue()))
+                .map(entry -> new SpaceTagAnalyzeResponse(entry.getKey(), entry.getValue()))
+                .collect(Collectors.toList());
+    }
+
+    private static boolean isDataException(Throwable throwable) {
+        Throwable current = throwable;
+        while (current != null) {
+            if (current instanceof SQLException sqlException
+                    && sqlException.getSQLState() != null
+                    && sqlException.getSQLState().startsWith("22")) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     @Override

@@ -33,6 +33,10 @@ fi
 
 url="jdbc:postgresql://${VS_PG_HOST}:${VS_PG_PORT}/${VS_DB_NAME}"
 
+# V3 使用 CREATE INDEX CONCURRENTLY（事务外迁移）；关闭 Flyway 的 PostgreSQL 事务级锁，
+# 否则持锁连接会阻塞并发建索引。
+export FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK=false
+
 # 迁移前备份（ADR-0004：每次迁移前 pg_dump -Fc）：同目录存在 backup-db.sh 时先备份再迁移，
 # 备份失败即中止迁移（set -e）。可用 VS_SKIP_PRE_MIGRATE_BACKUP=1 显式跳过（须自证已有备份）。
 if [ -z "${VS_SKIP_PRE_MIGRATE_BACKUP:-}" ]; then

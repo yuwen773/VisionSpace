@@ -29,6 +29,17 @@ public interface PictureMapper extends BaseMapper<Picture> {
     List<Long> selectEngagementCandidateIds(@Param("limit") int limit);
 
     /**
+     * 取正互动分候选：只包含已有统计行且互动分严格大于 0 的公开图片。
+     *
+     * <p>当这一支能取满候选数时，0 分（无统计行）候选不可能进入前 limit 名，
+     * 可以直接跳过无统计行的反连接分支。
+     *
+     * @param limit 最多返回的候选数
+     * @return 候选图片 id（按互动分降序、id 升序）
+     */
+    List<Long> selectPositiveEngagementCandidateIds(@Param("limit") int limit);
+
+    /**
      * 按创建时间取有界候选：用于给热门候选池补入新内容。
      *
      * @param limit 最多返回的候选数
