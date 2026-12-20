@@ -169,6 +169,9 @@ def main():
         flyway_env["FLYWAY_URL"] = f"jdbc:postgresql://127.0.0.1:{postgres_port}/{database}"
         flyway_env["FLYWAY_USER"] = MIGRATOR_USER
         flyway_env["FLYWAY_PASSWORD"] = nonce
+        # V3 使用 CREATE INDEX CONCURRENTLY（事务外迁移）；关闭 Flyway 的
+        # PostgreSQL 事务级锁，避免锁连接阻塞并发建索引。
+        flyway_env["FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK"] = "false"
         mvn_exe = "mvn.cmd" if os.name == "nt" else "mvn"
         migrate = subprocess.run([mvn_exe, "-B", "-N", "--no-transfer-progress",
                                   f"{FLYWAY_PLUGIN}:migrate"],

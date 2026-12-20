@@ -119,6 +119,28 @@ public class PictureContentServiceImpl implements PictureContentService {
         }
     }
 
+    @Override
+    public Map<Long, String> thumbnailEndpoints(Collection<Long> pictureIds) {
+        if (pictureIds == null || pictureIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> ids = pictureIds.stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Map<String, PictureFile>> filesByPicture = indexActiveFiles(ids);
+        Map<Long, String> endpoints = new HashMap<>();
+        for (Long pictureId : ids) {
+            Map<String, PictureFile> files = filesByPicture.getOrDefault(pictureId, Map.of());
+            if (available(ContentKind.THUMBNAIL, files)) {
+                endpoints.put(pictureId, endpoint(pictureId, ContentKind.THUMBNAIL));
+            }
+        }
+        return endpoints;
+    }
+
     private boolean available(ContentKind kind, Map<String, PictureFile> files) {
         if (files.containsKey(kind.value())) {
             return true;

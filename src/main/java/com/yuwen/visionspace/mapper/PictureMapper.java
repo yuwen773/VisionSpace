@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author 李鱼皮
@@ -26,6 +27,17 @@ public interface PictureMapper extends BaseMapper<Picture> {
      * @return 候选图片 id（按互动量降序）
      */
     List<Long> selectEngagementCandidateIds(@Param("limit") int limit);
+
+    /**
+     * 取正互动分候选：只包含已有统计行且互动分严格大于 0 的公开图片。
+     *
+     * <p>当这一支能取满候选数时，0 分（无统计行）候选不可能进入前 limit 名，
+     * 可以直接跳过无统计行的反连接分支。
+     *
+     * @param limit 最多返回的候选数
+     * @return 候选图片 id（按互动分降序、id 升序）
+     */
+    List<Long> selectPositiveEngagementCandidateIds(@Param("limit") int limit);
 
     /**
      * 按创建时间取有界候选：用于给热门候选池补入新内容。
@@ -53,6 +65,21 @@ public interface PictureMapper extends BaseMapper<Picture> {
      * @return 图片数
      */
     long countQualityCandidates(@Param("minPixels") long minPixels);
+
+    /**
+     * 按查询范围统计图片标签使用次数（标签列为 JSON 数组字符串）。
+     *
+     * <p>过滤口径与空间分析的查询范围一致：queryAll 查询全部未删除图片，
+     * queryPublic 只查公共图库，否则查指定空间。
+     *
+     * @param queryAll    是否查询全空间
+     * @param queryPublic 是否查询公共图库
+     * @param spaceId     指定空间 id（非 queryAll/queryPublic 时生效）
+     * @return 每行包含 tag 与 count 两个键
+     */
+    List<Map<String, Object>> selectTagCounts(@Param("queryAll") boolean queryAll,
+                                              @Param("queryPublic") boolean queryPublic,
+                                              @Param("spaceId") Long spaceId);
 
     /**
      * 统计公开推荐范围内的图片数。

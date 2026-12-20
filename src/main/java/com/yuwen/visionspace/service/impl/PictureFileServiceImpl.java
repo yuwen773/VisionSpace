@@ -1,6 +1,7 @@
 package com.yuwen.visionspace.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.yuwen.visionspace.exception.ErrorCode;
 import com.yuwen.visionspace.exception.ThrowUtils;
@@ -202,16 +203,13 @@ public class PictureFileServiceImpl extends ServiceImpl<PictureFileMapper, Pictu
             return 0L;
         }
         // 只统计仍然占用存储的记录：被替换的旧对象已删除，不应继续计入额度
-        return this.lambdaQuery()
-                .eq(PictureFile::getOwnerUserId, ownerUserId)
-                .in(PictureFile::getStatus, PictureFileStatusEnum.TEMP.getValue(),
-                        PictureFileStatusEnum.ACTIVE.getValue())
-                .list()
-                .stream()
-                .map(PictureFile::getFileSize)
-                .filter(java.util.Objects::nonNull)
-                .mapToLong(Long::longValue)
-                .sum();
+        QueryWrapper<PictureFile> queryWrapper = new QueryWrapper<>();
+        queryWrapper.select("COALESCE(SUM(file_size), 0) AS used_bytes")
+                .eq("owner_user_id", ownerUserId)
+                .in("status", PictureFileStatusEnum.TEMP.getValue(), PictureFileStatusEnum.ACTIVE.getValue());
+        List<Object> rows = this.getBaseMapper().selectObjs(queryWrapper);
+        Object total = rows.isEmpty() ? null : rows.get(0);
+        return total instanceof Number number ? number.longValue() : 0L;
     }
 
     @Override

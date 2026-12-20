@@ -7,17 +7,53 @@
       候选查询都要带 LIMIT，候选池与评分都保持有界。
     -->
 
-    <!-- 按互动量取候选：互动量是热门评分里权重最高的一项，用作候选预选 -->
+    <!--
+      按互动量取候选：互动量是热门评分里权重最高的一项，用作候选预选。
+      拆成「有统计行」与「无统计行」两支再合并取前 limit：
+      - 有统计行的一支按 picture_stats 互动分表达式索引有序扫描，取满即停；
+      - 无统计行的一支互动分为 0，单独按 id 取前 limit；
+      - 两支互斥，合并后仍按互动分降序、id 升序截断，
+        与原先 LEFT JOIN + COALESCE 的排序结果逐位一致。
+    -->
     <select id="selectEngagementCandidateIds" resultType="java.lang.Long">
+        SELECT id
+        FROM (
+            (SELECT p.id AS id,
+                    (0.15 * ln(1.0 + s.view_count) + 0.15 * ln(1.0 + s.like_count)
+                     + 0.15 * ln(1.0 + s.collect_count) + 0.15 * ln(1.0 + s.download_count)
+                     + 0.10 * ln(1.0 + s.share_count)) AS score
+             FROM picture_stats s
+             JOIN picture p ON p.id = s.picture_id
+             WHERE p.review_status = 1 AND p.space_id IS NULL AND p.is_delete = 0
+             ORDER BY score DESC, p.id ASC
+             LIMIT #{limit})
+            UNION ALL
+            (SELECT p.id AS id, 0::numeric AS score
+             FROM picture p
+             WHERE p.review_status = 1 AND p.space_id IS NULL AND p.is_delete = 0
+               AND NOT EXISTS (SELECT 1 FROM picture_stats s WHERE s.picture_id = p.id)
+             ORDER BY p.id ASC
+             LIMIT #{limit})
+        ) ranked
+        ORDER BY score DESC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!--
+      正互动分候选快速路径：命中互动分表达式索引有序扫描，取满即停。
+      只有返回数量达到 limit 时调用方才采用本结果，否则回退到完整的两支合并查询。
+    -->
+    <select id="selectPositiveEngagementCandidateIds" resultType="java.lang.Long">
         SELECT p.id
-        FROM picture p
-        LEFT JOIN picture_stats s ON s.picture_id = p.id
+        FROM picture_stats s
+        JOIN picture p ON p.id = s.picture_id
         WHERE p.review_status = 1 AND p.space_id IS NULL AND p.is_delete = 0
-        ORDER BY (0.15 * LN(1.0 + COALESCE(s.view_count, 0))
-                  + 0.15 * LN(1.0 + COALESCE(s.like_count, 0))
-                  + 0.15 * LN(1.0 + COALESCE(s.collect_count, 0))
-                  + 0.15 * LN(1.0 + COALESCE(s.download_count, 0))
-                  + 0.10 * LN(1.0 + COALESCE(s.share_count, 0))) DESC, p.id ASC
+          AND (0.15 * ln(1.0 + s.view_count) + 0.15 * ln(1.0 + s.like_count)
+               + 0.15 * ln(1.0 + s.collect_count) + 0.15 * ln(1.0 + s.download_count)
+               + 0.10 * ln(1.0 + s.share_count)) > 0
+        ORDER BY (0.15 * ln(1.0 + s.view_count) + 0.15 * ln(1.0 + s.like_count)
+                  + 0.15 * ln(1.0 + s.collect_count) + 0.15 * ln(1.0 + s.download_count)
+                  + 0.10 * ln(1.0 + s.share_count)) DESC, p.id ASC
         LIMIT #{limit}
     </select>
 
@@ -53,6 +89,28 @@
         WHERE p.review_status = 1 AND p.space_id IS NULL AND p.is_delete = 0
           AND p.pic_width IS NOT NULL AND p.pic_height IS NOT NULL
           AND p.pic_width::bigint * p.pic_height > #{minPixels}
+    </select>
+
+    <!-- 空间分析标签统计：在数据库内展开 JSON 数组并分组，避免整列拉进 JVM -->
+    <select id="selectTagCounts" resultType="java.util.Map">
+        SELECT t.tag AS tag, COUNT(*) AS count
+        FROM picture p
+        CROSS JOIN LATERAL jsonb_array_elements_text(
+            CASE WHEN p.tags IS NULL OR btrim(p.tags) = '' THEN '[]'::jsonb ELSE p.tags::jsonb END
+        ) AS t(tag)
+        WHERE p.is_delete = 0
+        <if test="queryAll == false">
+            <choose>
+                <when test="queryPublic">
+                    AND p.space_id IS NULL
+                </when>
+                <otherwise>
+                    AND p.space_id = #{spaceId}
+                </otherwise>
+            </choose>
+        </if>
+        GROUP BY t.tag
+        ORDER BY count DESC
     </select>
 
 </mapper>

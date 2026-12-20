@@ -339,17 +339,18 @@ try {
     }
     Add-Content -LiteralPath $startupDiagnostic 'stage=postgres-health status=healthy'
     $previousFlyway = @{}
-    foreach ($name in @('FLYWAY_URL', 'FLYWAY_USER', 'FLYWAY_PASSWORD')) {
+    foreach ($name in @('FLYWAY_URL', 'FLYWAY_USER', 'FLYWAY_PASSWORD', 'FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK')) {
         $previousFlyway[$name] = [Environment]::GetEnvironmentVariable($name)
     }
     try {
         $env:FLYWAY_URL = "jdbc:postgresql://postgres:5432/vs45_$nonce"
         $env:FLYWAY_USER = 'vision_migrator'
         $env:FLYWAY_PASSWORD = $migratorPassword
+        $env:FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = 'false'
         # Flyway 镜像原生读取 FLYWAY_URL / FLYWAY_USER / FLYWAY_PASSWORD，
         # 不把连接串与口令写进 compose 参数（进程列表可见）。
         Invoke-StartupCompose 'flyway-migrate' @('--profile', 'tools', 'run', '--rm', '--no-deps',
-            '-e', 'FLYWAY_URL', '-e', 'FLYWAY_USER', '-e', 'FLYWAY_PASSWORD', 'flyway',
+            '-e', 'FLYWAY_URL', '-e', 'FLYWAY_USER', '-e', 'FLYWAY_PASSWORD', '-e', 'FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK', 'flyway',
             '-locations=filesystem:/flyway/sql', '-validateOnMigrate=true', '-cleanDisabled=true', 'migrate') 180
     } finally {
         foreach ($name in $previousFlyway.Keys) { [Environment]::SetEnvironmentVariable($name, $previousFlyway[$name]) }

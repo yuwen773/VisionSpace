@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.yuwen.visionspace.exception.BusinessException;
 import com.yuwen.visionspace.exception.ErrorCode;
 import com.yuwen.visionspace.exception.ThrowUtils;
+import com.yuwen.visionspace.mapper.PictureMapper;
 import com.yuwen.visionspace.mapper.SpaceMapper;
 import com.yuwen.visionspace.model.dto.space.analyze.*;
 import com.yuwen.visionspace.model.entity.Picture;
@@ -18,9 +19,12 @@ import com.yuwen.visionspace.service.PictureService;
 import com.yuwen.visionspace.service.SpaceAnalyzeService;
 import com.yuwen.visionspace.service.SpaceService;
 import com.yuwen.visionspace.service.UserService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.Resource;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +34,7 @@ import java.util.stream.Collectors;
  * @author 李鱼皮
  * @createDate 2024-12-18 19:53:34
  */
+@Slf4j
 @Service
 public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         implements SpaceAnalyzeService {
@@ -43,6 +48,9 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
     @Resource
     private PictureService pictureService;
 
+    @Resource
+    private PictureMapper pictureMapper;
+
     @Override
     public SpaceUsageAnalyzeResponse getSpaceUsageAnalyze(SpaceUsageAnalyzeRequest spaceUsageAnalyzeRequest, User loginUser) {
         // 校验参数
@@ -50,14 +58,15 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         if (spaceUsageAnalyzeRequest.isQueryAll() || spaceUsageAnalyzeRequest.isQueryPublic()) {
             // 权限校验，仅管理员可以访问
             checkSpaceAnalyzeAuth(spaceUsageAnalyzeRequest, loginUser);
-            // 统计图库的使用空间
+            // 统计图库的使用空间：在数据库内聚合，避免把整列图片体积拉进 JVM
             QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
-            queryWrapper.select("pic_size");
+            queryWrapper.select("COUNT(*) AS used_count", "COALESCE(SUM(pic_size), 0) AS used_size");
             // 补充查询范围
             fillAnalyzeQueryWrapper(spaceUsageAnalyzeRequest, queryWrapper);
-            List<Object> pictureObjList = pictureService.getBaseMapper().selectObjs(queryWrapper);
-            long usedSize = pictureObjList.stream().mapToLong(obj -> (Long) obj).sum();
-            long usedCount = pictureObjList.size();
+            List<Map<String, Object>> aggregateRows = pictureService.getBaseMapper().selectMaps(queryWrapper);
+            Map<String, Object> aggregate = aggregateRows.isEmpty() ? Map.of() : aggregateRows.get(0);
+            long usedCount = toLong(aggregate.get("used_count"));
+            long usedSize = toLong(aggregate.get("used_size"));
             // 封装返回结果
             SpaceUsageAnalyzeResponse spaceUsageAnalyzeResponse = new SpaceUsageAnalyzeResponse();
             spaceUsageAnalyzeResponse.setUsedSize(usedSize);
@@ -126,28 +135,61 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         // 检查权限
         checkSpaceAnalyzeAuth(spaceTagAnalyzeRequest, loginUser);
 
-        // 构造查询条件
+        // 在数据库内展开 JSON 标签数组并分组统计，避免整列标签拉进 JVM 再逐行解析
+        try {
+            List<Map<String, Object>> tagRows = pictureMapper.selectTagCounts(
+                    spaceTagAnalyzeRequest.isQueryAll(),
+                    spaceTagAnalyzeRequest.isQueryPublic(),
+                    spaceTagAnalyzeRequest.getSpaceId());
+            return tagRows.stream()
+                    .map(row -> new SpaceTagAnalyzeResponse(
+                            String.valueOf(row.get("tag")),
+                            toLong(row.get("count"))))
+                    .collect(Collectors.toList());
+        } catch (DataAccessException e) {
+            // 存量标签若含 jsonb 无法表示的转义（如 \u0000），保留原逐行解析路径保证结果不变
+            if (!isDataException(e)) {
+                throw e;
+            }
+            log.warn("标签 SQL 聚合遇到无法转换的历史标签，回退逐行解析: {}", e.getMessage());
+            return getSpaceTagAnalyzeLegacy(spaceTagAnalyzeRequest);
+        }
+    }
+
+    /**
+     * 兼容路径：逐行读取标签 JSON 并在 JVM 内统计（与原实现一致）。
+     */
+    private List<SpaceTagAnalyzeResponse> getSpaceTagAnalyzeLegacy(SpaceTagAnalyzeRequest spaceTagAnalyzeRequest) {
         QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
         fillAnalyzeQueryWrapper(spaceTagAnalyzeRequest, queryWrapper);
-        // 查询所有符合条件的标签
         queryWrapper.select("tags");
         List<String> tagsJsonList = pictureService.getBaseMapper().selectObjs(queryWrapper)
                 .stream()
                 .filter(ObjUtil::isNotNull)
                 .map(Object::toString)
+                // 与 SQL 路径的空串处理保持一致：空白标签视为空数组
+                .filter(tagsJson -> !tagsJson.isBlank())
                 .collect(Collectors.toList());
-
-        // 解析标签并统计
         Map<String, Long> tagCountMap = tagsJsonList.stream()
-                // ["Java", "Python"], ["Java", "PHP"] => "Java", "Python", "Java", "PHP"
                 .flatMap(tagsJson -> JSONUtil.toList(tagsJson, String.class).stream())
                 .collect(Collectors.groupingBy(tag -> tag, Collectors.counting()));
-
-        // 转换为响应对象，按照使用次数进行排序
         return tagCountMap.entrySet().stream()
-                .sorted((e1, e2) -> Long.compare(e2.getValue(), e1.getValue())) // 降序排序
+                .sorted((e1, e2) -> Long.compare(e2.getValue(), e1.getValue()))
                 .map(entry -> new SpaceTagAnalyzeResponse(entry.getKey(), entry.getValue()))
                 .collect(Collectors.toList());
+    }
+
+    private static boolean isDataException(Throwable throwable) {
+        Throwable current = throwable;
+        while (current != null) {
+            if (current instanceof SQLException sqlException
+                    && sqlException.getSQLState() != null
+                    && sqlException.getSQLState().startsWith("22")) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     @Override
@@ -156,25 +198,23 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         // 检查权限
         checkSpaceAnalyzeAuth(spaceSizeAnalyzeRequest, loginUser);
 
-        // 构造查询条件
+        // 在数据库内分桶计数，避免把整列图片体积拉进 JVM 再多次扫描
         QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
+        queryWrapper.select(
+                "COUNT(*) FILTER (WHERE pic_size IS NOT NULL AND pic_size < 102400) AS lt_100kb",
+                "COUNT(*) FILTER (WHERE pic_size >= 102400 AND pic_size < 512000) AS b100_500kb",
+                "COUNT(*) FILTER (WHERE pic_size >= 512000 AND pic_size < 1048576) AS b500kb_1mb",
+                "COUNT(*) FILTER (WHERE pic_size >= 1048576) AS gt_1mb");
         fillAnalyzeQueryWrapper(spaceSizeAnalyzeRequest, queryWrapper);
-
-        // 查询所有符合条件的图片大小
-        queryWrapper.select("pic_size");
-        // 100、120、1000
-        List<Long> picSizeList = pictureService.getBaseMapper().selectObjs(queryWrapper)
-                .stream()
-                .filter(ObjUtil::isNotNull)
-                .map(size -> (Long) size)
-                .collect(Collectors.toList());
+        List<Map<String, Object>> sizeRows = pictureService.getBaseMapper().selectMaps(queryWrapper);
+        Map<String, Object> sizeRow = sizeRows.isEmpty() ? Map.of() : sizeRows.get(0);
 
         // 定义分段范围，注意使用有序的 Map
         Map<String, Long> sizeRanges = new LinkedHashMap<>();
-        sizeRanges.put("<100KB", picSizeList.stream().filter(size -> size < 100 * 1024).count());
-        sizeRanges.put("100KB-500KB", picSizeList.stream().filter(size -> size >= 100 * 1024 && size < 500 * 1024).count());
-        sizeRanges.put("500KB-1MB", picSizeList.stream().filter(size -> size >= 500 * 1024 && size < 1 * 1024 * 1024).count());
-        sizeRanges.put(">1MB", picSizeList.stream().filter(size -> size >= 1 * 1024 * 1024).count());
+        sizeRanges.put("<100KB", toLong(sizeRow.get("lt_100kb")));
+        sizeRanges.put("100KB-500KB", toLong(sizeRow.get("b100_500kb")));
+        sizeRanges.put("500KB-1MB", toLong(sizeRow.get("b500kb_1mb")));
+        sizeRanges.put(">1MB", toLong(sizeRow.get("gt_1mb")));
 
         // 转换为响应对象
         return sizeRanges.entrySet().stream()
@@ -290,5 +330,9 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
             return;
         }
         throw new BusinessException(ErrorCode.PARAMS_ERROR, "未指定查询范围");
+    }
+
+    private static long toLong(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
     }
 }
