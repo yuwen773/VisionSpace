@@ -53,6 +53,24 @@ public interface PictureService extends IService<Picture> {
      */
     QueryWrapper<Picture> getQueryWrapper(PictureQueryRequest pictureQueryRequest);
 
+    /**
+     * 分页计数查询专用的查询对象：1-2 字符纯文本搜索追加字符集合 GIN 条件缩小计数范围；
+     * 其他查询与 {@link #getQueryWrapper(PictureQueryRequest)} 相同。
+     *
+     * @param pictureQueryRequest 查询请求
+     * @return 查询对象
+     */
+    QueryWrapper<Picture> getCountQueryWrapper(PictureQueryRequest pictureQueryRequest);
+
+    /**
+     * 该查询是否为「短词搜索计数与列表分流」场景：
+     * 计数使用字符集合索引，列表仍使用原 ILIKE 以便按排序索引提前停止。
+     *
+     * @param pictureQueryRequest 查询请求
+     * @return 是否需要分流
+     */
+    boolean usesShortSearchCount(PictureQueryRequest pictureQueryRequest);
+
 
     /**
      * 图片审核

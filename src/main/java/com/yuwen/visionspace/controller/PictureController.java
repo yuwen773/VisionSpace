@@ -284,8 +284,20 @@ public class PictureController {
             // 公开图库不展示隔离中的内容：隔离后公开读取按隔离规则拒绝
             resourceIsolationService.excludeQuarantined(queryWrapper, "id", ResourceTypeEnum.PICTURE.getValue());
         }
-        // 查询数据库
-        Page<Picture> picturePage = pictureService.page(new Page<>(current, size), queryWrapper);
+        // 查询数据库。短词搜索把计数与列表分流：计数走字符集合索引，列表保留原 ILIKE，
+        // 这样常见词也能按排序索引提前满足 LIMIT，避免全量随机读放大。
+        Page<Picture> picturePage = new Page<>(current, size);
+        if (pictureService.usesShortSearchCount(pictureQueryRequest)) {
+            QueryWrapper<Picture> countWrapper = pictureService.getCountQueryWrapper(pictureQueryRequest);
+            if (spaceId == null) {
+                resourceIsolationService.excludeQuarantined(countWrapper, "id", ResourceTypeEnum.PICTURE.getValue());
+            }
+            picturePage.setSearchCount(false);
+            picturePage.setTotal(pictureService.count(countWrapper));
+            pictureService.page(picturePage, queryWrapper);
+        } else {
+            picturePage = pictureService.page(picturePage, queryWrapper);
+        }
         // 获取封装类
         return ResultUtils.success(pictureService.getPictureVOPage(picturePage, request));
     }

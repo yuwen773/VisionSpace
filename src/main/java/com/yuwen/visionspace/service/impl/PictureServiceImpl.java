@@ -147,6 +147,31 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
     @Override
     public QueryWrapper<Picture> getQueryWrapper(PictureQueryRequest pictureQueryRequest) {
+        return buildQueryWrapper(pictureQueryRequest, false, true);
+    }
+
+    @Override
+    public QueryWrapper<Picture> getCountQueryWrapper(PictureQueryRequest pictureQueryRequest) {
+        return buildQueryWrapper(pictureQueryRequest, true, false);
+    }
+
+    @Override
+    public boolean usesShortSearchCount(PictureQueryRequest pictureQueryRequest) {
+        return pictureQueryRequest != null
+                && StrUtil.isNotBlank(pictureQueryRequest.getSearchText())
+                && isPlainShortSearch(pictureQueryRequest.getSearchText());
+    }
+
+    /**
+     * 构建查询对象。
+     *
+     * @param applyShortSearchIndex 是否对 1-2 字符纯文本搜索追加字符集合索引条件（只用于计数/管理查询；
+     *                              列表查询保留原 ILIKE，便于按排序索引提前满足 LIMIT）
+     * @param includeOrderBy        是否包含排序子句（计数查询不排序，聚合列不能按非分组列排序）
+     */
+    private QueryWrapper<Picture> buildQueryWrapper(PictureQueryRequest pictureQueryRequest,
+                                                    boolean applyShortSearchIndex,
+                                                    boolean includeOrderBy) {
         QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
         if (pictureQueryRequest == null) {
             return queryWrapper;
@@ -179,11 +204,35 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             // and (name ilike "%xxx%" or introduction ilike "%xxx%")
             // PG 的 LIKE 区分大小写，模糊搜索统一用 ILIKE 保持与 MySQL CI 排序规则一致的体验
             String likeText = "%" + searchText + "%";
-            queryWrapper.and(
-                    qw -> qw.apply("name ILIKE {0}", likeText)
-                            .or()
-                            .apply("introduction ILIKE {0}", likeText)
-            );
+            if (applyShortSearchIndex && isPlainShortSearch(searchText)) {
+                // 1-2 字符的纯文本词（常见中文短词）提取不出 pg_trgm 三元组：
+                // 先用字符集合 GIN 索引缩小范围，再保留原 ILIKE 做精确匹配。
+                // 字符集合包含是子串匹配的必要条件，两个条件同时成立与单用 ILIKE 等价。
+                queryWrapper.and(
+                        qw -> qw.apply(
+                                        "(name ILIKE {0} AND string_to_array(lower(name), NULL) @> string_to_array(lower({1}), NULL))",
+                                        likeText, searchText)
+                                .or()
+                                .apply(
+                                        "(introduction ILIKE {0} AND string_to_array(lower(introduction), NULL) @> string_to_array(lower({1}), NULL))",
+                                        likeText, searchText)
+                );
+            } else if (isPlainLongSearch(searchText)) {
+                // 3 字符及以上的纯文本词走 lower(...) 的 pg_trgm 索引；
+                // 索引表达式与 1-2 字符短词使用的原列 ILIKE 不同，短词不会误选 trigram 全索引扫描。
+                queryWrapper.and(
+                        qw -> qw.apply("(name ILIKE {0} AND lower(name) ILIKE lower({1}))", likeText, likeText)
+                                .or()
+                                .apply("(introduction ILIKE {0} AND lower(introduction) ILIKE lower({1}))",
+                                        likeText, likeText)
+                );
+            } else {
+                queryWrapper.and(
+                        qw -> qw.apply("name ILIKE {0}", likeText)
+                                .or()
+                                .apply("introduction ILIKE {0}", likeText)
+                );
+            }
         }
         queryWrapper.eq(ObjUtil.isNotEmpty(id), "id", id);
         queryWrapper.eq(ObjUtil.isNotEmpty(userId), "user_id", userId);
@@ -213,7 +262,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         }
         // 排序
         SortKeyResolver.Sort sort = SortKeyResolver.resolve(SortKeyResolver.PICTURE_KEYS, sortField, sortOrder);
-        if (!sort.isEmpty()) {
+        if (includeOrderBy && !sort.isEmpty()) {
             if (sort.ascending()) {
                 queryWrapper.orderByAsc(sort.column());
             } else {
@@ -221,6 +270,32 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             }
         }
         return queryWrapper;
+    }
+
+    /**
+     * 1-2 个字符且不含 LIKE 通配符或转义符的纯文本搜索词。
+     * 含通配符时保持原 ILIKE 语义，不追加字符集合条件。
+     */
+    private static boolean isPlainShortSearch(String searchText) {
+        int codePoints = searchText.codePointCount(0, searchText.length());
+        return codePoints >= 1 && codePoints <= 2 && hasNoLikeWildcard(searchText);
+    }
+
+    /**
+     * 3 个及以上字符且不含 LIKE 通配符或转义符的纯文本搜索词（走 pg_trgm 索引）。
+     */
+    private static boolean isPlainLongSearch(String searchText) {
+        return searchText.codePointCount(0, searchText.length()) >= 3 && hasNoLikeWildcard(searchText);
+    }
+
+    private static boolean hasNoLikeWildcard(String searchText) {
+        for (int i = 0; i < searchText.length(); i++) {
+            char c = searchText.charAt(i);
+            if (c == '%' || c == '_' || c == '\\') {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override

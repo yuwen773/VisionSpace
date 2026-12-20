@@ -4,7 +4,9 @@ import com.yuwen.visionspace.model.entity.Picture;
 import com.yuwen.visionspace.model.entity.User;
 import com.yuwen.visionspace.model.vo.PictureVO;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 图片实际内容的统一入口。
@@ -82,4 +84,15 @@ public interface PictureContentService {
      * 批量填充内容入口地址。
      */
     void fillContentUrls(List<PictureVO> pictureVOs, List<Picture> pictures);
+
+    /**
+     * 批量解析缩略图入口地址。
+     *
+     * <p>与逐条调用 {@link #contentUrl(Picture, ContentKind)} 的 THUMBNAIL 口径一致：
+     * 只有存在有效缩略图资源记录的图片才有入口，缺失时返回 null。
+     *
+     * @param pictureIds 图片 id 集合
+     * @return 图片 id 到缩略图入口的映射，没有缩略图的图片不在映射中
+     */
+    Map<Long, String> thumbnailEndpoints(Collection<Long> pictureIds);
 }

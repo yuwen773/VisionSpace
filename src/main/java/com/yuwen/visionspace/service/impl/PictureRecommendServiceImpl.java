@@ -135,6 +135,8 @@ public class PictureRecommendServiceImpl implements PictureRecommendService {
 
     private List<Long> databasePagedIds(String type, int page, int size) {
         QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
+        // 只取 id：完整行在 loadRecords 里按当前可见性统一加载
+        queryWrapper.select("id");
         // 公开推荐只包含公共图库：空间图片不进入匿名可见的推荐流
         queryWrapper.lambda().eq(Picture::getReviewStatus, 1).isNull(Picture::getSpaceId);
         if ("quality".equals(type)) {
@@ -313,10 +315,11 @@ public class PictureRecommendServiceImpl implements PictureRecommendService {
         List<RecommendPictureVO> records = pictures.stream()
                 .map(RecommendPictureVO::objToVo)
                 .collect(Collectors.toList());
-        // 推荐列表同样只返回受控内容入口
-        for (int i = 0; i < records.size(); i++) {
-            records.get(i).setThumbnailEndpoint(
-                    pictureContentService.contentUrl(pictures.get(i), PictureContentService.ContentKind.THUMBNAIL));
+        // 推荐列表同样只返回受控内容入口；批量解析缩略图，避免每张图一次资源查询
+        Map<Long, String> thumbnailEndpoints = pictureContentService.thumbnailEndpoints(
+                pictures.stream().map(Picture::getId).collect(Collectors.toList()));
+        for (RecommendPictureVO record : records) {
+            record.setThumbnailEndpoint(thumbnailEndpoints.get(record.getId()));
         }
         return records;
     }

@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author 李鱼皮
@@ -53,6 +54,21 @@ public interface PictureMapper extends BaseMapper<Picture> {
      * @return 图片数
      */
     long countQualityCandidates(@Param("minPixels") long minPixels);
+
+    /**
+     * 按查询范围统计图片标签使用次数（标签列为 JSON 数组字符串）。
+     *
+     * <p>过滤口径与空间分析的查询范围一致：queryAll 查询全部未删除图片，
+     * queryPublic 只查公共图库，否则查指定空间。
+     *
+     * @param queryAll    是否查询全空间
+     * @param queryPublic 是否查询公共图库
+     * @param spaceId     指定空间 id（非 queryAll/queryPublic 时生效）
+     * @return 每行包含 tag 与 count 两个键
+     */
+    List<Map<String, Object>> selectTagCounts(@Param("queryAll") boolean queryAll,
+                                              @Param("queryPublic") boolean queryPublic,
+                                              @Param("spaceId") Long spaceId);
 
     /**
      * 统计公开推荐范围内的图片数。
